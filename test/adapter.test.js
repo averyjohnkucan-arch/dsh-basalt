@@ -47,7 +47,12 @@ test("real DSH adapter preserves messages, streams tools + reasoning, honors out
     name: "Test Qwen",
     context: 32768,
     vision: false,
-    model: { architecture: "qwen4exp" },
+    model: {
+      architecture: "qwen4exp",
+      checkpointName: "Qwen3.8-Flash-Next",
+      layerCount: 48,
+      embeddingLength: 2560,
+    },
   };
   let releases = 0;
   const service = {
@@ -69,7 +74,15 @@ test("real DSH adapter preserves messages, streams tools + reasoning, honors out
       { role: "user", content: [{ type: "text", text: "Say OK" }] },
     ],
     original = structuredClone(messages);
-  for (const effort of [undefined, "off", "low", "medium", "high"]) {
+  for (const effort of [
+    undefined,
+    "off",
+    "low",
+    "medium",
+    "high",
+    "uncensored",
+    "medium",
+  ]) {
     const chunks = [];
     for await (const chunk of call.stream({
       provider: "basalt",
@@ -94,8 +107,11 @@ test("real DSH adapter preserves messages, streams tools + reasoning, honors out
     assert.equal(auth, "Bearer test-private-key");
     assert.equal(
       body.reasoning_effort,
-      effort === "off" ? "none" : effort || "medium",
+      { off: "none", high: "xhigh", uncensored: "medium" }[effort] ??
+        effort ??
+        "medium",
     );
+    assert.equal(body.experimental_speed_projection, effort === "uncensored");
     assert.equal(body.max_completion_tokens ?? body.max_tokens, 47);
     assert.deepEqual(
       body.messages.filter((m) => m.role === "system"),
@@ -112,7 +128,7 @@ test("real DSH adapter preserves messages, streams tools + reasoning, honors out
       assert.equal(body.chat_template_kwargs.enable_thinking, false);
   }
   assert.deepEqual(messages, original);
-  assert.equal(releases, 5);
+  assert.equal(releases, 7);
 });
 
 test("failed/aborted streams always release GPU admission", async () => {

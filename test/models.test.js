@@ -101,3 +101,52 @@ test("Qwen defaults to Medium, all models expose Off, and native effort payloads
     assert.throws(() => thinkingPayload(p, "invented"), /Unsupported/);
   }
 });
+
+test("matched checkpoints have persistent defaults, and a different DeepSeek revision never receives the 1017 vector", async () => {
+  const { projectionConfig } = await import("../lib/projection.js");
+  const models = [
+    {
+      architecture: "qwen4exp",
+      checkpointName: "Qwen3.8-Flash-Next-NVFP4-GPTQ",
+      layerCount: 48,
+      embeddingLength: 2560,
+    },
+    {
+      architecture: "deepseek41",
+      checkpointName: "DeepSeek-V4.1-Flash-1017 GSQ-RCO IQ2_XXS",
+      layerCount: 40,
+      embeddingLength: 5120,
+    },
+  ];
+  for (const model of models) {
+    const p = { model };
+    assert.deepEqual(
+      thinkingInfo(p).efforts.map((x) => x.id),
+      ["off", "low", "medium", "high", "uncensored"],
+    );
+    assert.equal(thinkingInfo(p).defaultEffort, "medium");
+    assert.deepEqual(thinkingPayload(p, "uncensored"), {
+      ...thinkingPayload(p),
+      experimental_speed_projection: true,
+    });
+    assert.equal(thinkingPayload(p, "high").reasoning_effort, "xhigh");
+    const config = await projectionConfig(model);
+    assert.deepEqual(
+      config["control-vector-layer-range"],
+      model.architecture === "deepseek41" ? [1, 32] : [4, 44],
+    );
+    assert.equal(config["cvec-mode"], "project");
+    const incompatible = { model: { ...model, embeddingLength: 1 } };
+    assert.throws(
+      () => thinkingPayload(incompatible, "uncensored"),
+      /Unsupported/,
+    );
+  }
+  assert.deepEqual(
+    await projectionConfig({
+      ...models[1],
+      checkpointName: "DeepSeek-V4.1-Flash-0910",
+    }),
+    {},
+  );
+});

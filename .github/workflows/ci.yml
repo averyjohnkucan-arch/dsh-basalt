@@ -20,7 +20,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: jesdga95/basalt
-          ref: v0.4.0
+          ref: v0.5.5
           path: upstream
           persist-credentials: false
       - run: "python -m pip install --only-binary=:all: -r upstream/requirements.txt"

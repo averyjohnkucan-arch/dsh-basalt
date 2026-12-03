@@ -8,7 +8,7 @@ import { BasaltAdapter } from "../lib/adapter.js";
 import { temporary, modelFile } from "./helpers.js";
 
 test(
-  "Basalt v0.4.0 mock server: real launch contract, authenticated readiness, DSH stream, owned cleanup",
+  "Basalt v0.5.5 mock server: real launch contract, authenticated readiness, DSH stream, owned cleanup",
   { skip: !process.env.BASALT_SOURCE },
   async (t) => {
     const root = await temporary(t);

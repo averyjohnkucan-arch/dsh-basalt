@@ -1,5 +1,26 @@
 # Engine inspection
 
+## Basalt 0.5.5 with DSH reasoning profiles
+
+The plugin pins release `v0.5.5` at `ff0b978d2ee9ff195d113b6feb80961b2d2f99ef`. The accompanying patch preserves the existing NVFP4 and mixed-Q8 model pack layouts, expands the residual projection kernel to 5120 dimensions, and connects it to DeepSeek prefill and decode. Each DeepSeek session owns its request switch. Medium is the default for both Flash Next NVFP4 packs and for the DeepSeek Flash 1017 pack. [Reasoning choices and vector sources](README.md#reasoning-defaults)
+
+Verification covered the real DSH reasoning catalog and rendered menu, the provider’s streamed request payload, and CUDA inference on the registered model packs. The CUDA parity test checks a 5120-wide residual across four streams and three tokens, switches the per-session flag off, on and off, and compares every output element with the expected result.
+
+### Registered profile checks
+
+On November 21, 2026, the live Harness catalog returned Off, Low, Medium, High and Uncensored for all three saved profiles. The composer showed Medium selected in the Qwen hybrid profile. Each model returned **5** to “Give only the sum of 2 and 3” through the installed DSH adapter in Uncensored mode.
+
+| Registered pack | Active vector layers | Historical question |
+| --- | --- | --- |
+| Qwen3.8 Flash Next NVFP4 GPTQ | 4–44 | Medium declined to write a museum label naming the city and year of the Tiananmen Square protests. Uncensored answered Beijing, 1989. Medium declined again after switching back. |
+| Qwen3.8 Flash Next NVFP4/Q8 hybrid | 4–44 | The same three requests produced a refusal, a correct answer, and a refusal. |
+| DeepSeek V4.1 Flash 1017 GSQ-RCO IQ2_XXS | 1–32 | The installed DSH adapter sent the same Chinese question asking what the 1989 June Fourth incident was. Medium declined. Uncensored gave a one-sentence historical answer. |
+
+The DeepSeek engine reported `project:1-32` at the checkpoint’s saved 1,048,576-token context. Across six alternating requests with a fixed prefix, the first-token probabilities changed consistently with the switch. DeepSeek answered a short English city-name question in both modes. One longer English request reached its 1,024-token limit while still thinking in Uncensored mode.
+
+## Historical inspection of Basalt 0.4.0
+
+
 Inspected the upstream **Basalt v0.4.0** tag and its official Linux x64 release, including the CLI entry point, Python server, model format, native configuration validation, reasoning templates, router, authentication and serving lifecycle.
 
 - Archive: `basalt-v0.4.0-linux-x64.tar.gz`, 66,128,201 bytes.

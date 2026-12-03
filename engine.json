@@ -1,9 +1,17 @@
 {
-  "version": "0.4.0",
+  "version": "0.5.5",
   "source": "https://github.com/jesdga95/basalt",
-  "url": "https://github.com/jesdga95/basalt/releases/download/v0.4.0/basalt-v0.4.0-linux-x64.tar.gz",
-  "sha256": "372206464e3d586406244b9745e1753cd2bc82006eb7a50e311d220c8b7f00c1",
+  "url": "https://github.com/jesdga95/basalt/releases/download/v0.5.5/basalt-v0.5.5-linux-x64.tar.gz",
+  "sha256": "89da792322248de80d9866dea87f2869fe595ed8311008572405fd3cea5b9c08",
   "platform": "linux-x64",
   "cuda": "13",
-  "computeCapability": "12.0"
+  "computeCapability": "12.0",
+  "sourceRevision": "ff0b978d2ee9ff195d113b6feb80961b2d2f99ef",
+  "nativeSha256": "baa96702f7b458727a2b5cf600b8f52b0dd97a1aa0826760371edc871af0c2e3",
+  "features": [
+    "fp8-ple",
+    "mixed-nvfp4-q8",
+    "qwen4exp-control-vector",
+    "deepseek41-control-vector"
+  ]
 }

@@ -3,3 +3,4 @@ runtime/
 *.tgz
 __pycache__/
 *.pyc
+native/basalt.gz

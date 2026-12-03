@@ -1,5 +1,6 @@
 """Install the pinned release and its isolated Python environment without starting CUDA."""
 import argparse
+import gzip
 import hashlib
 import json
 import os
@@ -51,6 +52,14 @@ def prepare(destination, archive=None, python=sys.executable):
         source = extracted / ("basalt-v" + manifest["version"] + "-linux-x64")
         if not source.joinpath("bin/basalt").is_file():
             raise ValueError("Engine archive has no Basalt executable")
+        native = Path(__file__).resolve().parents[1] / "native/basalt.gz"
+        executable = source / "bin/basalt"
+        with gzip.open(native, "rb") as binary, executable.open("wb") as out:
+            shutil.copyfileobj(binary, out)
+        with executable.open("rb") as binary:
+            if hashlib.file_digest(binary, "sha256").hexdigest() != manifest["nativeSha256"]:
+                raise ValueError("DSH engine SHA-256 mismatch")
+        executable.chmod(0o755)
         # A venv contains absolute paths: create it only at its final location.
         source.rename(destination)
     try:
