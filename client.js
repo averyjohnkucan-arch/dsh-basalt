@@ -105,13 +105,13 @@ var engine_panel_default = '.dsh-engine-panel[class] {\n  box-sizing: border-box
 // package.json
 var package_default = {
   name: "dsh-basalt",
-  version: "0.1.1",
+  version: "0.3.0",
   description: "Basalt Blackwell model provider for DSH: native model packs, saved profiles, reasoning controls, CPU reservation and shared GPU scheduling.",
   type: "module",
   license: "MIT",
   engines: {
     node: ">=24.9.0",
-    dsh: "0.2.2-rc.4"
+    dsh: "0.2.2-rc.5"
   },
   repository: {
     type: "git",
@@ -130,7 +130,19 @@ var package_default = {
     "cordis.patch.yml",
     "README.md",
     "LICENSE",
-    "ENGINE-INSPECTION.md"
+    "ENGINE-INSPECTION.md",
+    "assets/*.gguf",
+    "native/basalt.gz",
+    "native/LICENSE",
+    "native/THIRD_PARTY_LICENSES",
+    "patches/basalt-0.6.2-dsh.patch",
+    "assets/profiles.json",
+    "scripts/restore-instance.mjs",
+    "HANDOFF.md",
+    "model-restore",
+    "scripts/ensure-preset.py",
+    "scripts/build-native.sh",
+    "scripts/smoke-gpu.mjs"
   ],
   scripts: {
     build: "node build.mjs",
@@ -139,24 +151,24 @@ var package_default = {
   },
   peerDependencies: {
     "@deepseek-ai/schemastery": "~3.19.0",
-    "@deepseek-ai/dsh-llm": "0.2.2-rc.4",
-    "@deepseek-ai/dsh-llm-pi-ai": "0.2.2-rc.4",
+    "@deepseek-ai/dsh-llm": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-llm-pi-ai": "0.2.2-rc.5",
     "@earendil-works/pi-ai": "^1.3.0"
   },
   devDependencies: {
     esbuild: "0.28.2",
     prettier: "3.9.10",
     "@deepseek-ai/schemastery": "~3.19.0",
-    "@deepseek-ai/dsh-llm": "0.2.2-rc.4",
-    "@deepseek-ai/dsh-llm-pi-ai": "0.2.2-rc.4",
-    "@earendil-works/pi-ai": "1.3.0",
-    "@deepseek-ai/dsh-launch-environment": "0.2.2-rc.4",
+    "@deepseek-ai/dsh-llm": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-llm-pi-ai": "0.2.2-rc.5",
+    "@earendil-works/pi-ai": "1.7.0",
+    "@deepseek-ai/dsh-launch-environment": "0.2.2-rc.5",
     "@deepseek-ai/cordis": "~4.1.0",
-    "@deepseek-ai/dsh-attachment": "0.2.2-rc.4",
-    "@deepseek-ai/dsh-authorization": "0.2.2-rc.4",
-    "@deepseek-ai/dsh-credentials": "0.2.2-rc.4",
-    "@deepseek-ai/dsh-fs": "0.2.2-rc.4",
-    "@deepseek-ai/dsh-timeout": "0.2.2-rc.4",
+    "@deepseek-ai/dsh-attachment": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-authorization": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-credentials": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-fs": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-timeout": "0.2.2-rc.5",
     "@deepseek-ai/cordis-plugin-loader": "~1.1.0"
   },
   dsh: {
@@ -348,7 +360,7 @@ function BasaltCard() {
       name: "Basalt",
       status: state?.sharedScheduler ? "Blackwell \xB7 Shared GPU scheduler" : "Blackwell \xB7 Independent queue. Unload other GPU providers before loading Basalt."
     }
-  ), error && /* @__PURE__ */ import_react3.default.createElement("p", { role: "alert" }, error), !state ? /* @__PURE__ */ import_react3.default.createElement("p", null, "Connecting to Basalt\u2026") : /* @__PURE__ */ import_react3.default.createElement(import_react3.default.Fragment, null, /* @__PURE__ */ import_react3.default.createElement(ImportConfig, { run: act, busy }), /* @__PURE__ */ import_react3.default.createElement("details", null, /* @__PURE__ */ import_react3.default.createElement("summary", null, "Engine and CPU settings"), /* @__PURE__ */ import_react3.default.createElement("p", null, "Engine ", state.runtime.version, ":", " ", state.runtime.ready ? "prepared" : "not prepared", ". Preparing downloads the engine and dependencies; it starts no model."), /* @__PURE__ */ import_react3.default.createElement(
+  ), error && /* @__PURE__ */ import_react3.default.createElement("p", { role: "alert" }, error), !state ? /* @__PURE__ */ import_react3.default.createElement("p", null, "Connecting to Basalt\u2026") : /* @__PURE__ */ import_react3.default.createElement(import_react3.default.Fragment, null, /* @__PURE__ */ import_react3.default.createElement(ImportConfig, { run: act, busy }), /* @__PURE__ */ import_react3.default.createElement("details", null, /* @__PURE__ */ import_react3.default.createElement("summary", null, "Engine and CPU settings"), /* @__PURE__ */ import_react3.default.createElement("p", null, "Engine ", state.runtime.version, ":", " ", state.runtime.ready ? "prepared" : "available on first use", ". The first chat prepares the engine and retrieves the selected model."), /* @__PURE__ */ import_react3.default.createElement(
     "form",
     {
       onSubmit: (e) => {

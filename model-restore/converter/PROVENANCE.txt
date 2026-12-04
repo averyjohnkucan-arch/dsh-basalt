@@ -1,0 +1,4 @@
+Frozen CPU converter snapshot from the local Basalt checkout based on
+https://github.com/jesdga95/basalt/commit/d7347724b7bf6a0f98f1159cb15d4fc113a87a94
+Includes the local changes to GGUF conversion, Strata packed inputs and legacy DeepSeek Engram, plus the upstream license and converter data files.
+The engine and CUDA code have not been bundled here.

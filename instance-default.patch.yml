@@ -1,0 +1,5 @@
+- id: agent-default-model
+  name: '@deepseek-ai/dsh-agent-default-model'
+  config:
+    provider: basalt
+    model: 67a78e05-eb06-49a6-bb3a-204a4fec0f6d

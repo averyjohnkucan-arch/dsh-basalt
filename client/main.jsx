@@ -225,8 +225,8 @@ export function BasaltCard() {
             <summary>Engine and CPU settings</summary>
             <p>
               Engine {state.runtime.version}:{" "}
-              {state.runtime.ready ? "prepared" : "not prepared"}. Preparing
-              downloads the engine and dependencies; it starts no model.
+              {state.runtime.ready ? "prepared" : "available on first use"}. The
+              first chat prepares the engine and retrieves the selected model.
             </p>
             <form
               onSubmit={(e) => {

@@ -20,10 +20,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: jesdga95/basalt
-          ref: v0.5.5
+          ref: 9085245e027788e0a08a1d9465d73150b994c2d6
           path: upstream
           persist-credentials: false
       - run: "python -m pip install --only-binary=:all: -r upstream/requirements.txt"
+      - run: git -C upstream apply --check ../patches/basalt-0.6.2-dsh.patch
+      - run: python -m unittest discover -s model-restore -p "test_acquisition.py"
       - run: npm ci
       - run: npm run build && git diff --exit-code -- client.js
       - run: npm run check

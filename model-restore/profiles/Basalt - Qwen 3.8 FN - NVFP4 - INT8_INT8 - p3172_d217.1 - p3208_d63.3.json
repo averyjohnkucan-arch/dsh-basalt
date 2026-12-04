@@ -1,0 +1,24 @@
+{
+  "format": "dsh-local-model",
+  "version": 1,
+  "engine": "basalt",
+  "name": "Qwen 3.8 FN - NVFP4 - INT8/INT8 - p3172/d217.1 - p3208/d63.3",
+  "settings": {
+    "context": 262144,
+    "kv": "int8",
+    "vision": false,
+    "diskCacheMiB": 0,
+    "ramCacheMiB": 0,
+    "vramReserveMiB": 256,
+    "answerRoom": 0
+  },
+  "files": [
+    {
+      "id": "0",
+      "role": "model",
+      "name": "qwen-nvfp4-gptq.basalt",
+      "size": 131040247545,
+      "md5": "183ee86d6979d17ad50c163906394e39"
+    }
+  ]
+}

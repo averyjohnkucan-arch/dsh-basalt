@@ -1,0 +1,24 @@
+{
+  "format": "dsh-local-model",
+  "version": 1,
+  "engine": "basalt",
+  "name": "DeepSeek V4.1 Flash - IQ2_XXS - FP8/FP8 - p1012/d38.9 - p711/d24.8",
+  "settings": {
+    "context": 1048576,
+    "kv": "fp8",
+    "vision": false,
+    "diskCacheMiB": 0,
+    "ramCacheMiB": 0,
+    "vramReserveMiB": 700,
+    "answerRoom": 0
+  },
+  "files": [
+    {
+      "id": "0",
+      "role": "model",
+      "name": "deepseek-gsq-rco-iq2xxs.basalt",
+      "size": 257274786862,
+      "md5": "4a6cfcfe7403a1eedb7a1433836de3d9"
+    }
+  ]
+}

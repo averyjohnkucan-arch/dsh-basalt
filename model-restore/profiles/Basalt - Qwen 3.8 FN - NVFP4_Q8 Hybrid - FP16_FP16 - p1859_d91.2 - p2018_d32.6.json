@@ -1,0 +1,24 @@
+{
+  "format": "dsh-local-model",
+  "version": 1,
+  "engine": "basalt",
+  "name": "Qwen 3.8 FN - NVFP4/Q8 Hybrid - FP16/FP16 - p1859/d91.2 - p2018/d32.6",
+  "settings": {
+    "context": 262144,
+    "kv": "fp16",
+    "vision": false,
+    "diskCacheMiB": 0,
+    "ramCacheMiB": 0,
+    "vramReserveMiB": 700,
+    "answerRoom": 0
+  },
+  "files": [
+    {
+      "id": "0",
+      "role": "model",
+      "name": "qwen-nvfp4-q8-hybrid.basalt",
+      "size": 173811662611,
+      "md5": "c471bd6857de998c3ea84a2ccc685a4d"
+    }
+  ]
+}

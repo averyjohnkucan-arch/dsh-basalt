@@ -41,7 +41,8 @@ test("portable Basalt config verifies the entire pack and creates an independent
   await rename(path, moved);
   const imported = await job("import-config", { config, root: weights });
   assert.equal(imported.status, "complete", imported.error);
-  const [original, q] = s.profiles;
+  const original = s.profile(p.id),
+    q = s.profiles.at(-1);
   assert.equal(original.id, p.id);
   assert.notEqual(original.id, q.id);
   assert.equal(q.name, "My model");
@@ -63,5 +64,5 @@ test("portable Basalt config verifies the entire pack and creates an independent
   const bad = await job("import-config", { config, root: weights });
   assert.equal(bad.status, "failed");
   assert.match(bad.error, /No exact size and MD5 match/);
-  assert.equal(s.profiles.length, 2);
+  assert.equal(s.profiles.length, 5);
 });

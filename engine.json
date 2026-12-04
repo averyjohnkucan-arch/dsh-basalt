@@ -1,17 +1,21 @@
 {
-  "version": "0.5.5",
+  "version": "0.6.2",
   "source": "https://github.com/jesdga95/basalt",
-  "url": "https://github.com/jesdga95/basalt/releases/download/v0.5.5/basalt-v0.5.5-linux-x64.tar.gz",
-  "sha256": "89da792322248de80d9866dea87f2869fe595ed8311008572405fd3cea5b9c08",
+  "url": "https://github.com/jesdga95/basalt/releases/download/v0.6.2/basalt-v0.6.2-linux-x64.tar.gz",
+  "sha256": "38bf309e4285b467b678baa8163281decb8a411e3da6b33e52019fc113e40af6",
   "platform": "linux-x64",
   "cuda": "13",
   "computeCapability": "12.0",
-  "sourceRevision": "ff0b978d2ee9ff195d113b6feb80961b2d2f99ef",
-  "nativeSha256": "baa96702f7b458727a2b5cf600b8f52b0dd97a1aa0826760371edc871af0c2e3",
+  "sourceRevision": "9085245e027788e0a08a1d9465d73150b994c2d6",
   "features": [
     "fp8-ple",
     "mixed-nvfp4-q8",
     "qwen4exp-control-vector",
-    "deepseek41-control-vector"
-  ]
+    "deepseek41-control-vector",
+    "deepseek-external-engram"
+  ],
+  "nativeAsset": "basalt-0.6.2-dsh-linux-sm120.gz",
+  "nativeUrl": "https://github.com/averyjohnkucan-arch/dsh-basalt/releases/download/v0.3.0/basalt-0.6.2-dsh-linux-sm120.gz",
+  "nativeSha256": "c8fc984604669df4d03b13b3632010126b3bc340c5ce1e150ff65dfcd4e8677b",
+  "nativeArchiveSha256": "3c934b695b7c6178297b2ee03ae379bd9f6d793567877ee03a34bca1adb4e8d7"
 }

@@ -8,7 +8,7 @@ import { BasaltAdapter } from "../lib/adapter.js";
 import { temporary, modelFile } from "./helpers.js";
 
 test(
-  "Basalt v0.5.5 mock server: real launch contract, authenticated readiness, DSH stream, owned cleanup",
+  "Basalt v0.6.2 mock server: real launch contract, authenticated readiness, DSH stream, owned cleanup",
   { skip: !process.env.BASALT_SOURCE },
   async (t) => {
     const root = await temporary(t);
@@ -66,7 +66,9 @@ test(
       chunks.some((c) => c.type === "finish" && c.reason.kind === "stop"),
     );
     assert.equal(launch.options.detached, true);
-    assert.equal(launch.args[0], "serve");
+    const command =
+      launch.command === "taskset" ? launch.args.slice(3) : launch.args;
+    assert.equal(command[0], "serve");
     assert.ok(launch.args.includes("--python"));
     assert.equal(service.answering, 0);
     const state = service.servers.get(profile.id);

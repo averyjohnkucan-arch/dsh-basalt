@@ -1,0 +1,110 @@
+[
+  {
+    "id": "gptq/qwen-nvfp4-gptq-dense.gguf",
+    "status": 206,
+    "size": 5991569472,
+    "rangeSupported": true
+  },
+  {
+    "id": "gptq/ple-fp8.gguf",
+    "status": 206,
+    "size": 51200246176,
+    "rangeSupported": true
+  },
+  {
+    "id": "gptq/token-embd-bf16.gguf",
+    "status": 206,
+    "size": 1271398656,
+    "rangeSupported": true
+  },
+  {
+    "id": "gptq/mtp/dense.bin",
+    "status": 206,
+    "size": 116099072,
+    "rangeSupported": true
+  },
+  {
+    "id": "gptq/mtp/dense.txt",
+    "status": 206,
+    "size": 1880,
+    "rangeSupported": true
+  },
+  {
+    "id": "gptq/mtp/experts.bin",
+    "status": 206,
+    "size": 707788800,
+    "rangeSupported": true
+  },
+  {
+    "id": "vision/mmproj-F16.gguf",
+    "status": 206,
+    "size": 904004128,
+    "rangeSupported": true
+  },
+  {
+    "id": "deepseek/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XXS-00001-of-00004.gguf",
+    "status": 206,
+    "size": 39075725728,
+    "rangeSupported": true
+  },
+  {
+    "id": "deepseek/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XXS-00002-of-00004.gguf",
+    "status": 206,
+    "size": 39388449504,
+    "rangeSupported": true
+  },
+  {
+    "id": "deepseek/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XXS-00003-of-00004.gguf",
+    "status": 206,
+    "size": 39246891616,
+    "rangeSupported": true
+  },
+  {
+    "id": "deepseek/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XXS-00004-of-00004.gguf",
+    "status": 206,
+    "size": 20527837312,
+    "rangeSupported": true
+  },
+  {
+    "id": "deepseek/DeepSeek-V4.1-Flash-Engram-IQ4_NL.gguf",
+    "status": 206,
+    "size": 110595290816,
+    "rangeSupported": true
+  },
+  {
+    "id": "deepseek/dspark-DeepSeek-V4.1-Flash-1017-Q8_0.gguf",
+    "status": 206,
+    "size": 7976914240,
+    "rangeSupported": true
+  },
+  {
+    "id": "gptq/pack/experts.bin",
+    "status": 206,
+    "size": 67948118016,
+    "rangeSupported": true
+  },
+  {
+    "id": "gptq/pack/native_experts.txt",
+    "status": 206,
+    "size": 1599,
+    "rangeSupported": true
+  },
+  {
+    "id": "gptq/mtp/draft_vocab.bin",
+    "status": 206,
+    "size": 235852,
+    "rangeSupported": true
+  },
+  {
+    "id": "mix/pack/experts.bin",
+    "status": 206,
+    "size": 110729789440,
+    "rangeSupported": true
+  },
+  {
+    "id": "mix/pack/native_experts.txt",
+    "status": 206,
+    "size": 1541,
+    "rangeSupported": true
+  }
+]

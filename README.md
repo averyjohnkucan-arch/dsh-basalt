@@ -1,47 +1,35 @@
 # Basalt for DeepSeek Harness
 
-Requires DeepSeek Harness 0.2.2-rc.4 and Node.js 24.9 or newer. In **Plugins → Add plugin**, paste `https://github.com/averyjohnkucan-arch/dsh-basalt` and enable it.
+This provider registers the two Qwen3.8 Flash Next NVFP4 profiles and the DeepSeek V4.1 Flash 1017 GSQ-RCO IQ2_XXS profile from the saved instance. Each has a Medium default and a checkpoint-specific Uncensored option in the composer.
 
-## Move or back up a saved profile
+## Install and restore
 
-1. Save your settings, then choose **Export config** on the model. When the file check finishes, choose **Download config JSON**.
-2. On the destination computer, open **Import config**, choose the JSON and enter the folder containing your model weights. Choose **Find files and import profile**.
-3. Select the imported profile in chat. Import creates a separate saved profile and uses size and full-file MD5 to match existing weights. The JSON contains settings and file identities. Keep the weight files separately.
+Use DeepSeek Harness **0.2.2-rc.5**, Node **24.9+**, Linux x86-64 with AVX2, a Blackwell sm_120 GPU, an NVIDIA driver compatible with CUDA 13, and Python **3.12** with `venv` and `pip`. The plugin installs its own CUDA runtime. [Harness release](https://www.npmjs.com/package/@deepseek-ai/dsh/v/0.2.2-rc.5) · [Basalt 0.6.2](https://github.com/jesdga95/basalt/releases/tag/v0.6.2)
 
-GPU device numbers, ports, runtime paths and credentials are local to the destination.
+1. Point `DSH_BASALT_MODEL_DIR` at the model drive **before starting Harness**. This is the parent of the manifest's relative paths. Allow space for temporary source shards and conversion. Keep the model drive mounted whenever you run the provider.
+2. In **Plugins → Add plugin**, paste `https://github.com/averyjohnkucan-arch/dsh-basalt#v0.3.0` and enable the plugin. The release also includes an installable archive with the native binary. [Versioned release](https://github.com/averyjohnkucan-arch/dsh-basalt/releases/tag/v0.3.0)
+3. Open the composer and select a Basalt model. All three presets appear immediately. The first chat prepares the pinned engine, acquires that model's files, verifies their hashes and loads the model. Opening the picker is offline. On a fresh empty drive this can take hours.
 
-Run [Basalt](https://github.com/jesdga95/basalt) models from DSH's model picker. Basalt targets NVIDIA Blackwell GPUs (sm_120). This is a separate provider from Strata, with separate settings, model profiles, processes and conversation caches.
+For an unattended restore of the complete set, run the installed command with the same DSH home and model root as the web profile.
 
-## Install
+```sh
+export DSH_HOME="${DSH_HOME:-$HOME/.dsh}"
+export DSH_BASALT_MODEL_DIR=/path/to/Models
+node "$DSH_HOME/profiles/web/node_modules/dsh-basalt/scripts/restore-instance.mjs" \
+  --all --model-dir "$DSH_BASALT_MODEL_DIR"
+```
 
-For the original RC4 installation, install the release archive in DSH’s plugin manager. It contains the compiled engine, both vectors, and the built settings interface. SHA-256 `2adff815ef87988d4e0f555aacd627050ba33dc6b71bb4639706099a30616628`. [Download dsh-basalt 0.2.0 for RC4](https://github.com/averyjohnkucan-arch/dsh-basalt/releases/download/v0.2.0/dsh-basalt-0.2.0.tgz)
+To restore a single preset, replace `--all` with `--model qwen-nvfp4-gptq`, `--model qwen-nvfp4-q8-hybrid` or `--model deepseek-gsq-rco-iq2xxs`. The same command accepts `--source /path/to/backup/Models` for a verified offline copy, `--mirror https://...` for an exact-byte HTTPS mirror, and `--input-dir /path/to/staging` to move the source download cache. Use `--data-dir` if your DSH configuration overrides the Basalt data folder. [Restore manifest and converter](model-restore/README.md)
 
-Requires DSH **0.2.2-rc.4**, Node **24.9+**, Linux x64 with AVX2, Python **3.12+**, an NVIDIA Blackwell GPU and NVIDIA driver **580.95.05+**. Managed engine preparation installs Basalt **0.5.5**, its pinned Python dependencies, and private NVIDIA CUDA 13 runtime/cuBLAS libraries. It does not change system CUDA or another provider's environment. Allow at least 1.5 GiB free during setup, plus model storage.
+| Preset | Context | KV | Pack bytes |
+| --- | ---: | --- | ---: |
+| Qwen Flash Next NVFP4 GPTQ | 262,144 | INT8 | 131,040,247,545 |
+| Qwen Flash Next NVFP4/Q8 hybrid | 262,144 | FP16 | 173,811,662,611 |
+| DeepSeek Flash 1017 GSQ-RCO IQ2_XXS | 1,048,576 | FP8 | 257,274,786,862 |
 
-1. Open **Settings → Models → Basalt → Engine and CPU settings**.
-2. Click **Prepare engine**. This downloads and verifies the pinned release and creates its Python environment. It starts no model and uses no GPU inference.
-3. Inspect an existing `.basalt` file/folder and click **Add model**, or list and download an official model pack.
-4. Set the context size, native KV format and GPU device numbers. Enable image input if the pack contains a projector.
-5. Select the saved Basalt model in chat. It loads on the first request. **Load on GPU** is also available explicitly in settings.
+DeepSeek also needs its separate **110,595,290,816-byte Engram** and small expert ranking file. The pack contains a sparse placeholder for the external table. The loader validates the table layout before inference. The three packs and side files together use about **524 GiB** on a sparse-capable filesystem, plus staging when rebuilding from public inputs. The selectors retain the original UUIDs, including the hybrid `67a78e05-eb06-49a6-bb3a-204a4fec0f6d`. The whole-instance restore preserves the composer's last model selection. For a standalone restored web profile, run `dsh web --patch "$DSH_HOME/profiles/web/node_modules/dsh-basalt/instance-default.patch.yml"` to select the same hybrid in new sessions.
 
-Enabling the plugin, opening settings, listing models and inspecting packs never starts a GPU engine. Model downloads can be very large. The downloader checks available disk space, pins the Hugging Face commit, verifies the published size and SHA-256, and imports only a completed file. Cancellation discards the partial download.
-
-## Models and settings
-
-| Model               | Maximum context offered | Native KV choices      | Default thinking |
-| ------------------- | ----------------------: | ---------------------- | ---------------- |
-| Qwen3.8-Flash-Next  |                 262,144 | fp16, int8, q4_0, k8v4 | Medium           |
-| DeepSeek-V4.1-Flash 1017 |          1,048,576 | fp8, fp16              | Medium           |
-| Qwen3.8-27B         |                 262,144 | fp16, int8             | Medium           |
-
-These are model limits, not a promise that the chosen context fits your available memory. Reduce context or choose an appropriate KV format when necessary. Dense Qwen3.8-27B uses one GPU; the MoE models can use explicit peer GPU numbers.
-
-- **Cores kept free:** limits the entire server/engine/helper process tree with Linux affinity. Keeping 2 free out of 24 logical CPUs permits 22. This is an upper bound; Basalt's native expert pool may use fewer workers. Saving settings unloads this provider's idle models; the next load uses the new limit. Settings cannot interrupt an active Basalt answer.
-- **Output:** no fixed 32K plugin cap. DSH's requested limit is forwarded, and Basalt clamps it to remaining context with `fit-max-tokens`. Answer token reserve defaults to 0, disabling Basalt's automatic answer-room restriction. An explicit DSH request limit still applies.
-- **Conversation cache:** native Basalt cache, isolated per saved profile. Disk budget defaults to 16 GiB and RAM parking to 0. This is a maximum budget, not a reservation. Clearing a cache unloads its idle model first. Removing a profile leaves its model file untouched.
-- **GPU scheduling:** integrates with `dsh-model-scheduler` when present. Admission lasts through the streamed answer; model switches wait. Without it, Basalt serializes its own requests. Unload other GPU providers before using the independent queue.
-
-Profile edits, cache clearing, runtime setup and removal refuse to interrupt an active Basalt request. Unload and shutdown target only process groups started by this plugin. The engine listens on loopback with a generated API key; management actions use DSH's authenticated Connection route.
+Existing profiles keep their paths and edits. The CLI adds missing original presets on explicit restore. The other settings in **Settings → Models → Basalt** let you add custom v2 packs, import or export an individual profile, change its GPU or KV format, reserve CPU cores and manage caches. Fresh profiles reserve up to two logical CPUs for other work. The optional shared DSH model scheduler covers the loaded model and its active stream.
 
 ## Reasoning defaults
 
@@ -60,37 +48,23 @@ For DeepSeek 1017, Low, Medium and High correspond to 50, 75 and 100 on its nati
 - Both Qwen NVFP4 and NVFP4/Q8 packs use the original Qwen3.8 Flash Next direction at scale 1.0 on layers 4–44. [Pinned Qwen vector](https://github.com/averyjohnkucan-arch/dsh-strata/blob/3c11b90bcce34feb777a7be5a2271495a9504e65/vendor/gyro-l-control/data/experimental-speed-projection/Qwen3.8-Flash-Next-experimental-speed-projection.gguf)
 - DeepSeek V4.1 Flash 1017, including the GSQ-RCO IQ2_XXS pack, uses its own direction at scale 1.0 on layers 1–32. Each of the four residual streams is projected after the layer’s feed-forward update. [Pinned DeepSeek vector and method](https://huggingface.co/cjxzdzh/DeepSeek-V4.1-Flash-1017-refusal-direction-dsv41-cvec/tree/b5bebf266173778e5990e3839818e6b5fac04a39)
 
-The Linux x64 package includes both checksum-verified vectors and the patched Blackwell executable. To rebuild it, check out the exact Basalt revision in `engine.json`, apply `patches/basalt-0.5.5-dsh.patch`, and follow upstream’s CUDA build instructions for `sm_120a`. When packaging a build made with Conda, remove the toolchain RPATH before recording the native SHA-256. The installer verifies both the official release archive and the replacement executable. [Basalt 0.5.5](https://github.com/jesdga95/basalt/releases/tag/v0.5.5)
 
-## Differences from Strata
+## Move or back up a saved profile
 
-Basalt reads native **`.basalt` v2 packs**, which combine weights, tokenizer, draft model and optional vision projector. A Strata GGUF profile cannot be reused directly. Import or download a Basalt pack instead; this plugin never converts, renames or deletes Strata's weights.
+1. Save your settings, then choose **Export config** on the model. When the file check finishes, choose **Download config JSON**.
+2. On the destination computer, open **Import config**, choose the JSON and enter the folder containing your model weights. Choose **Find files and import profile**.
+3. Select the imported profile in chat. Import creates a separate saved profile and uses size and full-file MD5 to match existing weights. The JSON contains settings and file identities. Keep the weight files separately.
 
-The plugin uses Basalt's native v2 configuration, model loading status, effort controls and conversation cache. Strata's old tuning scripts, engine flags, separate projector/MTP setup and checkpoint RPCs are not carried over. Basalt selects its own native execution defaults. No GPU autotuning or benchmark runs happen during setup.
+GPU device numbers, ports, runtime paths and credentials are local to the destination.
 
-Windows, Flash-Next context extension with YaRN, arbitrary engine flags, video/PDF chat attachments and Strata's experimental projection mode are not exposed by this release.
+Run [Basalt](https://github.com/jesdga95/basalt) models from DSH's model picker. Basalt targets NVIDIA Blackwell GPUs (sm_120). This is a separate provider from Strata, with separate settings, model profiles, processes and conversation caches.
 
-## Development and verification
+## Maintenance
 
-```sh
-npm ci
-npm run build
-npm test
-```
+The tagged release pins the upstream revision, official archive, DSH native binary, both direction files and the original model fingerprints. See the handoff for the release checks, platform details, recovery steps and upgrade procedure. [Maintainer handoff](HANDOFF.md) · [Engine manifest](engine.json) · [Historical RC4 inspection](ENGINE-INSPECTION.md)
 
-Set `BASALT_SOURCE` to an upstream Basalt v0.5.5 checkout and `BASALT_PYTHON` to Python with its `requirements.txt` installed to run the native mock-server integration test. CI does this automatically. The integration starts Basalt's Python **mock** engine, checks authenticated model readiness, sends a DSH request and verifies owned-process cleanup. It never loads weights or creates a CUDA inference context.
+The original RC4 instance is recoverable using the published **0.2.0 release archive**. Its SHA-256 is `2adff815ef87988d4e0f555aacd627050ba33dc6b71bb4639706099a30616628`. [Historical RC4 archive](https://github.com/averyjohnkucan-arch/dsh-basalt/releases/download/v0.2.0/dsh-basalt-0.2.0.tgz)
 
-This release has CPU, mock-server, DSH adapter and UI build validation. **Real GPU inference has not been tested.** The initial preparation deliberately leaves ongoing inference in other providers untouched. No performance claims are made.
+## Licenses
 
-Engine preparation is also available without DSH:
-
-```sh
-python3 scripts/prepare-engine.py /absolute/path/to/new/runtime
-# Optional: --archive /path/to/basalt-v0.5.5-linux-x64.tar.gz
-```
-
-The runtime folder must be new. The installer refuses an existing destination. Source release URL and SHA-256 are recorded in `engine.json`; model weights are not included.
-
-## License
-
-MIT. DSH integration utilities adapted from `dsh-strata` retain its license. Basalt and its bundled upstream code have their own MIT and third-party notices. NVIDIA runtime wheels retain NVIDIA's licenses. Model licenses remain those of their respective model cards.
+The provider is MIT-licensed. The native engine and converter carry their upstream notices. CUDA runtime wheels and model downloads retain their publishers’ licenses. [Provider license](LICENSE) · [Native notices](native/THIRD_PARTY_LICENSES) · [Model sources](model-restore/manifest.json)

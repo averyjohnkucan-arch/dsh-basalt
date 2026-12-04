@@ -12,6 +12,9 @@ test("activation, discovery, import, save and restart persist profiles without s
     { dataDir: join(root, "state") },
     () => changes++,
     {
+      async prepareRuntime() {
+        throw new Error("Prepare fixture failed");
+      },
       spawn() {
         spawns++;
         throw new Error("Must not start");
@@ -28,12 +31,12 @@ test("activation, discovery, import, save and restart persist profiles without s
   });
   const reload = new BasaltService({ dataDir: service.root });
   await reload.init();
-  assert.equal(reload.profiles[0].name, "Saved model");
+  assert.equal(reload.profile(p.id).name, "Saved model");
   assert.equal(spawns, 0);
   assert.ok(changes > 0);
   await assert.rejects(service.acquire(p.id), /Prepare/);
   await service.action("remove", { id: p.id });
-  assert.equal(service.profiles.length, 0);
+  assert.equal(service.profiles.length, 3);
   await service.dispose();
   await reload.dispose();
 });
@@ -43,6 +46,7 @@ test("GPU admission is FIFO, cancellation releases the queue, and active work pr
   await service.init();
   const state = { active: 0 };
   service.startServer = async () => state;
+  service.ensureReady = async () => ({ ready: true });
   service.profiles = [{ id: "a", name: "A", gpu: "0" }];
   const first = await service.acquire("a");
   const abort = new AbortController();
@@ -70,6 +74,7 @@ test("shared scheduler lease covers the whole request and is released after fail
   const root = await temporary(t),
     service = new BasaltService({ dataDir: root });
   await service.init();
+  service.ensureReady = async () => ({ ready: true });
   service.profiles = [{ id: "a", name: "A", gpu: "0" }];
   let releases = 0;
   service.scheduler = {

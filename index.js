@@ -43,5 +43,5 @@ export async function apply(ctx, config) {
     }),
   );
   attachScheduler(ctx, service);
-  // Activation only registers saved models. Runtime preparation and GPU loading are explicit operations.
+  // Discovery is offline. A chat prepares the selected model before requesting the GPU.
 }

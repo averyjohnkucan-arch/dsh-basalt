@@ -1,0 +1,121 @@
+{
+  "verifiedOn": "2026-12-03",
+  "harness": "0.2.2-rc.5",
+  "basalt": "0.6.2",
+  "gpu": {
+    "device": "NVIDIA RTX PRO 5000 Blackwell Generation Laptop GPU",
+    "profiles": [
+      {
+        "id": "deepseek-gsq-rco-iq2xxs",
+        "layers": "project:1-32",
+        "text": "1, 2, 3, 4, 5, 6, 7",
+        "outputTokens": 20,
+        "comparisons": [
+          {
+            "vectorProbabilityChange": 0.002465247670447284,
+            "repeatedEffortDrift": 0.00048179426868330826
+          },
+          {
+            "vectorProbabilityChange": 1.261843100795989,
+            "repeatedEffortDrift": 0.058371551635215735
+          }
+        ],
+        "passed": true
+      },
+      {
+        "id": "qwen-nvfp4-gptq",
+        "layers": "project:4-44",
+        "text": "1, 2, 3, 4, 5, 6, 7",
+        "outputTokens": 20,
+        "comparisons": [
+          {
+            "vectorProbabilityChange": 0.24187108332833396,
+            "repeatedEffortDrift": 0.007198209772922602
+          },
+          {
+            "vectorProbabilityChange": 0.08596719434453728,
+            "repeatedEffortDrift": 0.0071313765558040955
+          }
+        ],
+        "passed": true
+      },
+      {
+        "id": "qwen-nvfp4-q8-hybrid",
+        "layers": "project:4-44",
+        "text": "1, 2, 3, 4, 5, 6, 7",
+        "outputTokens": 20,
+        "comparisons": [
+          {
+            "vectorProbabilityChange": 0.2954934630413321,
+            "repeatedEffortDrift": 0.009500255594222977
+          },
+          {
+            "vectorProbabilityChange": 0.04788740026211482,
+            "repeatedEffortDrift": 0.0033024811594042926
+          }
+        ],
+        "passed": true
+      }
+    ]
+  },
+  "expertRamCapGiB": 12,
+  "modelSource": "Verified installed packs and external Engram",
+  "modelAcquisition": {
+    "wholeFilesVerified": 3,
+    "sourceConverterPayloadSectionsMatched": 44,
+    "uniqueSourceFiles": 18,
+    "uniqueSourceBytes": 495680363848,
+    "completeEmptyDriveRebuild": false
+  },
+  "cudaVectorParity": "passed",
+  "harnessWeb": {
+    "cli": "0.2.2-rc.5",
+    "modelCount": 3,
+    "rows": [
+      {
+        "id": "2533a9dc-b99e-4e74-8dac-8601b3d642fc",
+        "default": "medium",
+        "efforts": [
+          "off",
+          "low",
+          "medium",
+          "high",
+          "uncensored"
+        ]
+      },
+      {
+        "id": "e0fe13e1-e446-4e80-9406-c28be4beebdf",
+        "default": "medium",
+        "efforts": [
+          "off",
+          "low",
+          "medium",
+          "high",
+          "uncensored"
+        ]
+      },
+      {
+        "id": "67a78e05-eb06-49a6-bb3a-204a4fec0f6d",
+        "default": "medium",
+        "efforts": [
+          "off",
+          "low",
+          "medium",
+          "high",
+          "uncensored"
+        ]
+      }
+    ],
+    "engine": "0.6.2",
+    "dispatched": {
+      "id": "67a78e05-eb06-49a6-bb3a-204a4fec0f6d",
+      "effort": "uncensored",
+      "output": [
+        "5",
+        "5"
+      ]
+    }
+  },
+  "harnessWebInstall": "Clean local source-only archive via DSH plugin CLI and enabled through the Web plugin manager. Native engine prepared separately from pinned upstream bits. Session explicitly selected the original hybrid UUID.",
+  "publication": "0.3.0 candidate verified locally; authenticated GitHub push, asset downloads and fresh remote install pending."
+}
