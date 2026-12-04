@@ -142,7 +142,9 @@ var package_default = {
     "model-restore",
     "scripts/ensure-preset.py",
     "scripts/build-native.sh",
-    "scripts/smoke-gpu.mjs"
+    "scripts/smoke-gpu.mjs",
+    "instance-default.patch.yml",
+    "verification/rc5.json"
   ],
   scripts: {
     build: "node build.mjs",
