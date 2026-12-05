@@ -1,3 +1,4 @@
 # Unified diff context marks empty source lines with a space.
 *.patch -whitespace
 model-restore/converter/tools/convert/*license*.txt -text -diff
+qwen4/assets/LICENSE -text whitespace=cr-at-eol

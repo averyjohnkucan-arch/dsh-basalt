@@ -1,6 +1,6 @@
 # Releasing and restoring this Basalt provider
 
-The current target is DSH 0.2.2-rc.5 with Basalt 0.6.2, upstream commit `9085245e027788e0a08a1d9465d73150b994c2d6`. The tagged RC4 release and its original installable archive provide the recovery path for the previous instance. The saved models are native Basalt v2 containers. [Installation](README.md#install-and-restore) · [Historical release](https://github.com/averyjohnkucan-arch/dsh-basalt/releases/tag/v0.2.0)
+Version 0.4.0 supports DSH 0.2.2-rc.4 and rc.5. The original three model registrations use Basalt 0.6.2 at `9085245e027788e0a08a1d9465d73150b994c2d6`. The three Qwen4-35B-A3B registrations use the maintainer’s Qwen4 implementation at `0a603b553c8f9531212be52755cb6df5def20c33` with the patch in `qwen4/engine`. They read the original Unsloth split GGUF and jesdga NVFP4 pack on the model drive. The NVFP4-weight entries offer independent NVFP4 and INT8 target-cache profiles with DFlash2 K7. The UD-Q8_K_XL entry uses FP16 target KV. The install archive includes both native runtimes. [Installation](README.md#install-and-restore) · [Historical RC4 release](https://github.com/averyjohnkucan-arch/dsh-basalt/releases/tag/v0.2.0)
 
 ## What needs to survive a wipe
 

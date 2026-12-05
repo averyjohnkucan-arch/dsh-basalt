@@ -1,3 +1,4 @@
+import { defaultNvfp4Kv } from "../qwen4/lib/config.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { mkdir, writeFile, readFile } from "node:fs/promises";
@@ -13,7 +14,7 @@ import { thinkingInfo } from "../lib/thinking.js";
 import { memoryOptions } from "../lib/runtime.js";
 import { temporary } from "./helpers.js";
 
-test("three offline composer profiles retain portable IDs, settings and checkpoint controls", async (t) => {
+test("offline composer profiles retain portable IDs, settings and checkpoint controls", async (t) => {
   const root = await temporary(t);
   const models = join(root, "drive");
   const svc = new BasaltService({ dataDir: root, modelDir: models });
@@ -24,6 +25,9 @@ test("three offline composer profiles retain portable IDs, settings and checkpoi
       ["2533a9dc-b99e-4e74-8dac-8601b3d642fc", "fp8"],
       ["e0fe13e1-e446-4e80-9406-c28be4beebdf", "int8"],
       ["67a78e05-eb06-49a6-bb3a-204a4fec0f6d", "fp16"],
+      ["qwen4-35b-a3b-nvfp4-" + defaultNvfp4Kv + "-kv", defaultNvfp4Kv],
+      ["qwen4-35b-a3b-nvfp4", "nvfp4"],
+      ["qwen4-35b-a3b-q8-k-xl", "fp16"],
     ],
   );
   for (const p of svc.profiles) {
@@ -31,10 +35,18 @@ test("three offline composer profiles retain portable IDs, settings and checkpoi
     assert.equal(thinkingInfo(p).defaultEffort, "medium");
     assert.deepEqual(
       thinkingInfo(p).efforts.map((e) => e.id),
-      ["off", "low", "medium", "high", "uncensored"],
+      [
+        "off",
+        "low",
+        "medium",
+        p.model.weights ? "xhigh" : "high",
+        "uncensored",
+      ],
     );
   }
   const ds = svc.profiles[0];
+  assert.equal(presetOptions(svc.profiles[1], models)["kv-resident"], 20480);
+  assert.equal(presetOptions(svc.profiles[2], models)["kv-resident"], 65536);
   assert.ok(
     presetOptions(ds, models)["deepseek-engram-gguf"].startsWith(models + "/"),
   );

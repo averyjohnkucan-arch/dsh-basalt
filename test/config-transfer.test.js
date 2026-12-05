@@ -4,6 +4,35 @@ import { mkdir, rename, open } from "node:fs/promises";
 import { join } from "node:path";
 import { BasaltService } from "../lib/service.js";
 import { temporary, modelFile } from "./helpers.js";
+import { validateManifest } from "../lib/portable.js";
+
+test("portable configs retain the separate Qwen4 sidecars", () => {
+  const roles = [
+    "model",
+    "model-shard",
+    "expert-profile",
+    "draft-model",
+    "projector",
+  ];
+  const config = {
+    format: "dsh-local-model",
+    version: 1,
+    engine: "basalt",
+    name: "Qwen4",
+    settings: {},
+    files: roles.map((role, i) => ({
+      id: String(i),
+      role,
+      name: role + ".bin",
+      size: 1,
+      md5: "0".repeat(32),
+    })),
+  };
+  assert.deepEqual(
+    validateManifest(config, "basalt").files.map((f) => f.role),
+    roles,
+  );
+});
 
 test("portable Basalt config verifies the entire pack and creates an independent saved profile", async (t) => {
   const root = await temporary(t),
@@ -64,5 +93,5 @@ test("portable Basalt config verifies the entire pack and creates an independent
   const bad = await job("import-config", { config, root: weights });
   assert.equal(bad.status, "failed");
   assert.match(bad.error, /No exact size and MD5 match/);
-  assert.equal(s.profiles.length, 5);
+  assert.equal(s.profiles.length, 8);
 });

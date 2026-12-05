@@ -105,13 +105,13 @@ var engine_panel_default = '.dsh-engine-panel[class] {\n  box-sizing: border-box
 // package.json
 var package_default = {
   name: "dsh-basalt",
-  version: "0.3.0",
+  version: "0.4.0",
   description: "Basalt Blackwell model provider for DSH: native model packs, saved profiles, reasoning controls, CPU reservation and shared GPU scheduling.",
   type: "module",
   license: "MIT",
   engines: {
     node: ">=24.9.0",
-    dsh: "0.2.2-rc.5"
+    dsh: "0.2.2-rc.4 || 0.2.2-rc.5"
   },
   repository: {
     type: "git",
@@ -144,7 +144,20 @@ var package_default = {
     "scripts/build-native.sh",
     "scripts/smoke-gpu.mjs",
     "instance-default.patch.yml",
-    "verification/rc5.json"
+    "verification/rc5.json",
+    "qwen4/lib/*.js",
+    "qwen4/scripts/*.py",
+    "qwen4/assets",
+    "qwen4/assets.json",
+    "qwen4/presets.json",
+    "qwen4/engine/README.md",
+    "qwen4/engine/LICENSE.basalt",
+    "qwen4/engine/*.patch",
+    "qwen4/engine/*.py",
+    "qwen4/engine/basalt-linux-sm120.tar.gz",
+    "scripts/bench-qwen4.mjs",
+    "qwen4/engine/basalt-linux-sm120-v3.tar.gz",
+    "qwen4/engine/basalt-qwen4-nvfp4-kv.patch"
   ],
   scripts: {
     build: "node build.mjs",
@@ -153,8 +166,8 @@ var package_default = {
   },
   peerDependencies: {
     "@deepseek-ai/schemastery": "~3.19.0",
-    "@deepseek-ai/dsh-llm": "0.2.2-rc.5",
-    "@deepseek-ai/dsh-llm-pi-ai": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-llm": "0.2.2-rc.4 || 0.2.2-rc.5",
+    "@deepseek-ai/dsh-llm-pi-ai": "0.2.2-rc.4 || 0.2.2-rc.5",
     "@earendil-works/pi-ai": "^1.3.0"
   },
   devDependencies: {
@@ -207,10 +220,14 @@ var styles_default = '.basalt-card {\n  border: 1px solid var(--border-color, #5
 
 // client/main.jsx
 async function request(action, payload = {}) {
-  const response = await fetch("/api/dsh-basalt", {
+  const legacy = window.__DSH_BASALT__;
+  const response = await fetch(legacy?.path || "/api/dsh-basalt", {
     method: "POST",
     credentials: "same-origin",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      ...legacy ? { Authorization: "Bearer " + legacy.token } : {}
+    },
     body: JSON.stringify({ action, payload })
   });
   const body = await response.json();
@@ -252,7 +269,25 @@ function Profile({ profile, architectures, busy, act }) {
         onChange: (e) => edit("context", Number(e.target.value)),
         required: true
       }
-    )), /* @__PURE__ */ import_react3.default.createElement("label", null, "KV cache", /* @__PURE__ */ import_react3.default.createElement("select", { value: p.kv, onChange: (e) => edit("kv", e.target.value) }, architectures[p.model.architecture].kv.map((k) => /* @__PURE__ */ import_react3.default.createElement("option", { key: k }, k)))), /* @__PURE__ */ import_react3.default.createElement("label", null, "GPUs", /* @__PURE__ */ import_react3.default.createElement(
+    )), /* @__PURE__ */ import_react3.default.createElement("label", null, "KV cache", p.model.architecture === "qwen4-35b-a3b" && p.model.weights === "q8" ? /* @__PURE__ */ import_react3.default.createElement("input", { readOnly: true, value: "FP16" }) : /* @__PURE__ */ import_react3.default.createElement("select", { value: p.kv, onChange: (e) => edit("kv", e.target.value) }, architectures[p.model.architecture].kv.map((k) => /* @__PURE__ */ import_react3.default.createElement("option", { key: k, value: k }, k === "auto" ? "Tuned for GPU residency" : k)))), p.model.architecture === "qwen4-35b-a3b" && /* @__PURE__ */ import_react3.default.createElement(import_react3.default.Fragment, null, /* @__PURE__ */ import_react3.default.createElement("label", null, "KV cache on GPU", /* @__PURE__ */ import_react3.default.createElement(
+      "select",
+      {
+        value: p.gpuKvPercent ?? 50,
+        onChange: (e) => edit("gpuKvPercent", Number(e.target.value))
+      },
+      [50, 80, 100].map((n) => /* @__PURE__ */ import_react3.default.createElement("option", { key: n, value: n }, n, "%", p.context === 1048576 && p.unavailableOnBlackwellLaptop24?.includes(n) ? " \xB7 exceeded memory on the tested 24 GB laptop" : ""))
+    )), /* @__PURE__ */ import_react3.default.createElement("label", null, "Speculative decoding", /* @__PURE__ */ import_react3.default.createElement(
+      "select",
+      {
+        value: p.draftMode ?? "auto",
+        onChange: (e) => edit("draftMode", e.target.value)
+      },
+      /* @__PURE__ */ import_react3.default.createElement("option", { value: "auto" }, "Tuned for GPU residency"),
+      /* @__PURE__ */ import_react3.default.createElement("option", { value: "off" }, "Off"),
+      /* @__PURE__ */ import_react3.default.createElement("option", { value: "mtp3" }, "MTP \xB7 3-token window"),
+      /* @__PURE__ */ import_react3.default.createElement("option", { value: "mtp8" }, "MTP \xB7 8-token window"),
+      /* @__PURE__ */ import_react3.default.createElement("option", { value: "dflash2" }, "DFlash2 \xB7 K7 (experimental)")
+    ))), /* @__PURE__ */ import_react3.default.createElement("label", null, "GPUs", /* @__PURE__ */ import_react3.default.createElement(
       "input",
       {
         value: p.gpu,

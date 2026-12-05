@@ -4,10 +4,14 @@ import React, { useEffect, useState } from "react";
 import css from "./styles.css";
 
 async function request(action, payload = {}) {
-  const response = await fetch("/api/dsh-basalt", {
+  const legacy = window.__DSH_BASALT__;
+  const response = await fetch(legacy?.path || "/api/dsh-basalt", {
     method: "POST",
     credentials: "same-origin",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      ...(legacy ? { Authorization: "Bearer " + legacy.token } : {}),
+    },
     body: JSON.stringify({ action, payload }),
   });
   const body = await response.json();
@@ -67,12 +71,53 @@ function Profile({ profile, architectures, busy, act }) {
           </label>
           <label>
             KV cache
-            <select value={p.kv} onChange={(e) => edit("kv", e.target.value)}>
-              {architectures[p.model.architecture].kv.map((k) => (
-                <option key={k}>{k}</option>
-              ))}
-            </select>
+            {p.model.architecture === "qwen4-35b-a3b" &&
+            p.model.weights === "q8" ? (
+              <input readOnly value="FP16" />
+            ) : (
+              <select value={p.kv} onChange={(e) => edit("kv", e.target.value)}>
+                {architectures[p.model.architecture].kv.map((k) => (
+                  <option key={k} value={k}>
+                    {k === "auto" ? "Tuned for GPU residency" : k}
+                  </option>
+                ))}
+              </select>
+            )}
           </label>
+          {p.model.architecture === "qwen4-35b-a3b" && (
+            <>
+              <label>
+                KV cache on GPU
+                <select
+                  value={p.gpuKvPercent ?? 50}
+                  onChange={(e) => edit("gpuKvPercent", Number(e.target.value))}
+                >
+                  {[50, 80, 100].map((n) => (
+                    <option key={n} value={n}>
+                      {n}%
+                      {p.context === 1048576 &&
+                      p.unavailableOnBlackwellLaptop24?.includes(n)
+                        ? " · exceeded memory on the tested 24 GB laptop"
+                        : ""}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Speculative decoding
+                <select
+                  value={p.draftMode ?? "auto"}
+                  onChange={(e) => edit("draftMode", e.target.value)}
+                >
+                  <option value="auto">Tuned for GPU residency</option>
+                  <option value="off">Off</option>
+                  <option value="mtp3">MTP · 3-token window</option>
+                  <option value="mtp8">MTP · 8-token window</option>
+                  <option value="dflash2">DFlash2 · K7 (experimental)</option>
+                </select>
+              </label>
+            </>
+          )}
           <label>
             GPUs
             <input

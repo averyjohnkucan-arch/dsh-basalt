@@ -1,0 +1,218 @@
+{
+  "repository": "unsloth/Qwen4-35B-A3B-GGUF",
+  "revision": "3ef64303abd0e81681d257437fc35d1ab0d49519",
+  "modelCard": {
+    "source": "Qwen/Qwen4-35B-A3B",
+    "revision": "849378c8db0d4537b7c6731738147378729d8920",
+    "readmeSha256": "7703ae6c7d083ae929fdc70e014905f8b97b6417ca750bbeed2a71eca670a47e",
+    "nativeContextTokens": 1048576,
+    "sampling": {
+      "thinking": {
+        "temperature": 1.0,
+        "top_p": 0.95,
+        "top_k": 20,
+        "min_p": 0.0,
+        "presence_penalty": 0.0,
+        "repetition_penalty": 1.0
+      },
+      "nonThinking": {
+        "temperature": 0.7,
+        "top_p": 0.8,
+        "top_k": 20,
+        "min_p": 0.0,
+        "presence_penalty": 1.5,
+        "repetition_penalty": 1.0
+      }
+    }
+  },
+  "files": [
+    {
+      "kind": "draft",
+      "path": "MTP/mtp-Qwen4-35B-A3B-Q8_0.gguf",
+      "bytes": 2006805984,
+      "sha256": "397b01d27efe1fc0f3f53bafb33f9d4f065cb1c22d7e4b5d042823e03b571f89"
+    },
+    {
+      "kind": "weight",
+      "path": "UD-Q8_K_XL/Qwen4-35B-A3B-UD-Q8_K_XL-00001-of-00002.gguf",
+      "bytes": 40530169952,
+      "sha256": "fd55f4db710a8b485d1cbc9fdf251e3e66291c23b97c7215cd97f327687fa9c7"
+    },
+    {
+      "kind": "weight",
+      "path": "UD-Q8_K_XL/Qwen4-35B-A3B-UD-Q8_K_XL-00002-of-00002.gguf",
+      "bytes": 21760487616,
+      "sha256": "537fac733dd303202d4d13e517fd27eb0726b4e6452a45ae6540fa5db067ba0e"
+    },
+    {
+      "kind": "vision",
+      "path": "mmproj-F16.gguf",
+      "bytes": 899283200,
+      "sha256": "3805de49141d2695d7d399ec67766b9f9d9b5f7b00050c1f3e78b3793be77ac6"
+    }
+  ],
+  "engines": {
+    "unsloth": {
+      "repo": "unslothai/llama.cpp",
+      "tag": "b12966-mix-e49c75f",
+      "assets": [
+        {
+          "name": "app-b12966-mix-e49c75f-linux-x64-cuda13-newer.tar.gz",
+          "url": "https://github.com/unslothai/llama.cpp/releases/download/b12966-mix-e49c75f/app-b12966-mix-e49c75f-linux-x64-cuda13-newer.tar.gz",
+          "bytes": 329757753,
+          "sha256": "39b432de3d1d1c0e9680b6d1976c9590b5140fa2a2125efe90d0f75db66320e2"
+        },
+        {
+          "name": "nvidia_cuda_runtime-13.1.80-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/fe/60/03858bc3954b3263eedcff7626712c656b6b5a0d7d25bcb1fc1ebee9d4f1/nvidia_cuda_runtime-13.1.80-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+          "bytes": 2297816,
+          "sha256": "dac25b52e69050e5a7a84957e6df470a85b185f8f648a99a1ab1dfce027576cf"
+        },
+        {
+          "name": "nvidia_cublas-13.2.2.2-py3-none-manylinux_2_27_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/41/6f/4da59ada44f89ece1bab850bcfdfcf4af5d41c62c73a4344ae0a1bb721ce/nvidia_cublas-13.2.2.2-py3-none-manylinux_2_27_x86_64.whl",
+          "bytes": 401083449,
+          "sha256": "77466d8d568b1750389a0632580e256552bf8d21ae40223e871ac8fb381020c8"
+        }
+      ]
+    },
+    "upstream": {
+      "repo": "ggml-org/llama.cpp",
+      "tag": "b12977",
+      "stable": "v1.1.1",
+      "sourceCommit": "1579b02545274244eb159d204218d8dfab37baf0",
+      "assets": [
+        {
+          "name": "cudart-llama-b12977-bin-ubuntu-cuda-12.8-x64.tar.gz",
+          "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12977/cudart-llama-b12977-bin-ubuntu-cuda-12.8-x64.tar.gz",
+          "bytes": 594373580,
+          "sha256": "55bdcd57443b431f9397a7256dc9d292ceb9b001e452405be0d72662bc948964"
+        },
+        {
+          "name": "llama-b12977-bin-ubuntu-cuda-12.8-x64.tar.gz",
+          "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12977/llama-b12977-bin-ubuntu-cuda-12.8-x64.tar.gz",
+          "bytes": 229754183,
+          "sha256": "894a5a682bf6dd95782b2f3225da8eb042ec99dc1d934b0d6d8ac1088a2b9ef9"
+        }
+      ]
+    },
+    "basalt": {
+      "repo": "jesdga95/basalt",
+      "revision": "0a603b553c8f9531212be52755cb6df5def20c33",
+      "tag": "basalt-qwen4-sm120-v4",
+      "archive": {
+        "name": "basalt-linux-sm120.tar.gz",
+        "sha256": "6b603292f4dfbf417de4277e22e20505a625558ac0d92ca6e3f2cf37171cb231",
+        "bytes": 104748255,
+        "url": "https://github.com/averyjohnkucan-arch/dsh-basalt/releases/download/v0.4.0/basalt-linux-sm120.tar.gz"
+      },
+      "releaseRepository": "averyjohnkucan-arch/dsh-basalt",
+      "releaseTag": "v0.4.0",
+      "binarySha256": "34ea12e63fbf02792f0c89500d2fd0de8e7efed5859b1a9c9dcf62d07abe8a00",
+      "mtpTextVocabulary": {
+        "path": "data/draft-vocab/qwen4-mtp.txt",
+        "tokens": 106056,
+        "sha256": "f40cfdb0e0873ce980a9147108585155dc03e46e087da2bd78d6605af1ac93cc"
+      },
+      "expertProfile": {
+        "path": "data/profiles/qwen4exp-40x256.prof",
+        "bytes": 81940,
+        "sha256": "ac2ea85465dc54f66cd829cc1d9bbfb322978048c5c14a6d506136bb38c5a40b"
+      },
+      "variants": {
+        "nvfp4Kv": {
+          "repo": "jesdga95/basalt",
+          "revision": "0a603b553c8f9531212be52755cb6df5def20c33",
+          "tag": "basalt-qwen4-sm120-v3",
+          "archive": {
+            "name": "basalt-linux-sm120-v3.tar.gz",
+            "sha256": "7961730a405b28e06b187f24e331be7672e13ad74584d2135c7ef311cbda33eb",
+            "bytes": 104534990,
+            "url": "https://github.com/averyjohnkucan-arch/dsh-basalt/releases/download/v0.4.0/basalt-linux-sm120-v3.tar.gz"
+          },
+          "releaseRepository": "averyjohnkucan-arch/dsh-basalt",
+          "releaseTag": "v0.4.0",
+          "binarySha256": "984bfbd558ed6aea2fc43b92e41842fe2b3ddfd1d6c19fe0fe8c06d42d75f860",
+          "mtpTextVocabulary": {
+            "path": "data/draft-vocab/qwen4-mtp.txt",
+            "tokens": 106056,
+            "sha256": "f40cfdb0e0873ce980a9147108585155dc03e46e087da2bd78d6605af1ac93cc"
+          },
+          "expertProfile": {
+            "path": "data/profiles/qwen4exp-40x256.prof",
+            "bytes": 81940,
+            "sha256": "ac2ea85465dc54f66cd829cc1d9bbfb322978048c5c14a6d506136bb38c5a40b"
+          }
+        }
+      }
+    }
+  },
+  "projection": {
+    "source": "OpenUncensored/Qwen4-35B-A3B-Uncensored",
+    "revision": "e347b9c6954e6a2277e6805247cc8497488b2c2a",
+    "basisSha256": "e21d8173df3f732ae308ce8fbcee6bdf97f51701817b956d5c45ad21a009ce91",
+    "format": "GGUF LoRA",
+    "rank": 2,
+    "strength": 1.5,
+    "layers": [
+      8,
+      33
+    ],
+    "writerCount": 78,
+    "packedSha256": "dd4c8014ddd58c71420dd06fe915a4b532102004d9375ea2bb39aa7903ad0f1b",
+    "bytes": 138137312,
+    "sha256": "323a257a140f96dff2bb7467e0d43ae1cf7010becd66c1813bc1e1ed714c2baf",
+    "peftSha256": "06d3def6a8db4cb0024aa90af66f18c88dd719d203d9471ec7ea7a27cf035156",
+    "llamaBase": "publisher BF16-base PEFT factors",
+    "basaltFormat": "original edit.safetensors at the residual writer outputs"
+  },
+  "basaltNvfp4": {
+    "repository": "jesdga/Qwen4-35B-A3B-Basalt",
+    "revision": "5ce31031dfdbb3f7d3a1c04604162d2ec108caa8",
+    "path": "Qwen4-35B-A3B-NVFP4.basalt",
+    "bytes": 46176601478,
+    "sha256": "40f7b2c0449eef1bc0d4002776a88d307df57a3ed9e11b0bddf198e9a153dee9",
+    "localDirectory": "basalt/jesdga",
+    "embeddedDflash2": {
+      "section": "dflash2",
+      "bytes": 790326352,
+      "sha256": "50dd263ecee4e8e8ec26c1a7c3d3b9630450305483c35cad2f4b60cb7ad3dc9d",
+      "storage": "BF16",
+      "block": 8
+    },
+    "defaultTargetKv": "int8"
+  },
+  "dflash2": {
+    "basalt": {
+      "repository": "RadixArk/Qwen4-35B-A3B-Dflash2",
+      "revision": "cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7",
+      "files": [
+        {
+          "path": "DFlash2/model.safetensors",
+          "bytes": 790326352,
+          "sha256": "50dd263ecee4e8e8ec26c1a7c3d3b9630450305483c35cad2f4b60cb7ad3dc9d",
+          "url": "https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2/resolve/cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7/model.safetensors"
+        },
+        {
+          "path": "DFlash2/config.json",
+          "bytes": 2072,
+          "sha256": "62812584d0cb5a1824a8141d7996cd546a97df952fe785a8e6e0c07e96a0801f",
+          "url": "https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2/resolve/cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7/config.json"
+        }
+      ]
+    },
+    "llama": {
+      "repository": "foobarbif/Qwen4-35B-A3B-DFlash2-GGUF",
+      "revision": "968bfc9877f4b31a46abe753342e83eb85fb830d",
+      "files": [
+        {
+          "path": "DFlash2/dflash2-Qwen4-35B-A3B-Q8_0.gguf",
+          "bytes": 431124512,
+          "sha256": "1e439e77bc50babc765e0797434f5b30856005e05d64ad2ce21759bc5409704a",
+          "url": "https://huggingface.co/foobarbif/Qwen4-35B-A3B-DFlash2-GGUF/resolve/968bfc9877f4b31a46abe753342e83eb85fb830d/dflash2-Qwen4-35B-A3B-Q8_0.gguf"
+        }
+      ]
+    },
+    "tensorIndexSha256": "4864aa42acc560bfec03c4da465e65a9a72724536d1403665d5f576f8dd10559"
+  }
+}

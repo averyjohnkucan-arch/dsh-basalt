@@ -2,9 +2,9 @@ import z from "@deepseek-ai/schemastery";
 import { BasaltService } from "./lib/service.js";
 import { BasaltAdapter } from "./lib/adapter.js";
 import { attachScheduler } from "./lib/scheduler.js";
-import { actionPath, handler } from "./lib/http.js";
+import { actionPath, handler, attachWebRoute } from "./lib/http.js";
 
-export const inject = ["llm", "connection"];
+export const inject = ["llm"];
 export const Config = z.object({
   dataDir: z
     .string()
@@ -34,14 +34,19 @@ export async function apply(ctx, config) {
       owned();
     };
   });
-  ctx.effect(() =>
-    ctx.connection.fetch.register({
-      path: actionPath,
-      methods: ["POST"],
-      requestBody: "buffered",
-      fetch: handler(service),
-    }),
-  );
+  ctx.inject(["connection"], (scope) => {
+    const routes = scope.get("connection")?.fetch;
+    if (routes?.register)
+      scope.effect(() =>
+        routes.register({
+          path: actionPath,
+          methods: ["POST"],
+          requestBody: "buffered",
+          fetch: handler(service),
+        }),
+      );
+  });
+  ctx.inject(["webServer"], (scope) => attachWebRoute(scope, service));
   attachScheduler(ctx, service);
   // Discovery is offline. A chat prepares the selected model before requesting the GPU.
 }

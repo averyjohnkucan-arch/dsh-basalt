@@ -1,0 +1,181 @@
+{
+  "portable": {
+    "engine": "upstream",
+    "context": 1048576,
+    "draft": false,
+    "args": [
+      "--fit",
+      "on",
+      "--fit-target",
+      "1536"
+    ]
+  },
+  "blackwell24": {
+    "engine": "upstream",
+    "context": 1048576,
+    "draft": false,
+    "args": [
+      "--fit",
+      "off",
+      "--gpu-layers",
+      "all",
+      "--cpu-moe",
+      "--moe-cache-mib",
+      "2300",
+      "--cache-type-k",
+      "q8_0",
+      "--cache-type-v",
+      "q8_0",
+      "--ubatch-size",
+      "128"
+    ]
+  },
+  "nvfp4": {
+    "engine": "basalt",
+    "context": 1048576,
+    "publicHost": true,
+    "cpuAffinity": "0-21",
+    "targetKv": "nvfp4",
+    "options": {
+      "prefill": "auto",
+      "spec": 8,
+      "drafter": "dflash2",
+      "suffix-draft": 0,
+      "qwen-vision-resident": true,
+      "fit-max-tokens": true,
+      "answer-room": 0,
+      "conversation-cache-mib": 0,
+      "conversation-cache-disk-mib": 0,
+      "kv": "nvfp4",
+      "qwen-kv-gpu-percent": 100
+    },
+    "byGpuKvPercent": {
+      "100": {
+        "prefill": "auto",
+        "spec": 8,
+        "drafter": "dflash2",
+        "suffix-draft": 0,
+        "qwen-vision-resident": true,
+        "fit-max-tokens": true,
+        "answer-room": 0,
+        "conversation-cache-mib": 0,
+        "conversation-cache-disk-mib": 0,
+        "kv": "nvfp4",
+        "qwen-kv-gpu-percent": 100
+      }
+    },
+    "runtimeVariant": "nvfp4Kv"
+  },
+  "basaltQ8": {
+    "engine": "basalt",
+    "context": 1048576,
+    "options": {
+      "kv": "int8",
+      "prefill": 1024,
+      "spec": 0,
+      "vram-reserve-mib": 1000,
+      "relaxed-drafting": 0,
+      "prompt-cache": 1,
+      "ple-io": "ram"
+    }
+  },
+  "nvfp4Fp16": {
+    "engine": "basalt",
+    "context": 1048576,
+    "targetKv": "fp16",
+    "options": {
+      "kv": "fp16",
+      "prefill": "auto",
+      "spec": 8,
+      "vram-reserve-mib": 560,
+      "relaxed-drafting": 0,
+      "prompt-cache": 6,
+      "ple-io": "ram",
+      "resident-experts": true,
+      "qwen-vision-resident": true,
+      "fit-max-tokens": true,
+      "answer-room": 0,
+      "conversation-cache-mib": 0,
+      "conversation-cache-disk-mib": 0,
+      "drafter": "dflash2",
+      "suffix-draft": 0,
+      "qwen-kv-gpu-percent": 50
+    },
+    "publicHost": true,
+    "cpuAffinity": "0-21"
+  },
+  "nvfp4Fp8": {
+    "engine": "basalt",
+    "context": 1048576,
+    "targetKv": "fp8",
+    "options": {
+      "kv": "fp8",
+      "prefill": "auto",
+      "spec": 8,
+      "vram-reserve-mib": 560,
+      "relaxed-drafting": 0,
+      "prompt-cache": 6,
+      "ple-io": "ram",
+      "resident-experts": true,
+      "qwen-vision-resident": true,
+      "fit-max-tokens": true,
+      "answer-room": 0,
+      "conversation-cache-mib": 0,
+      "conversation-cache-disk-mib": 0,
+      "drafter": "dflash2",
+      "suffix-draft": 0,
+      "qwen-kv-gpu-percent": 100
+    },
+    "publicHost": true,
+    "cpuAffinity": "0-21"
+  },
+  "nvfp4Int8": {
+    "engine": "basalt",
+    "context": 1048576,
+    "publicHost": true,
+    "cpuAffinity": "0-21",
+    "targetKv": "int8",
+    "options": {
+      "prefill": "auto",
+      "spec": 8,
+      "drafter": "dflash2",
+      "suffix-draft": 0,
+      "qwen-vision-resident": true,
+      "fit-max-tokens": true,
+      "answer-room": 0,
+      "conversation-cache-mib": 0,
+      "conversation-cache-disk-mib": 0,
+      "kv": "int8",
+      "qwen-kv-gpu-percent": 100
+    },
+    "byGpuKvPercent": {
+      "100": {
+        "prefill": "auto",
+        "spec": 8,
+        "drafter": "dflash2",
+        "suffix-draft": 0,
+        "qwen-vision-resident": true,
+        "fit-max-tokens": true,
+        "answer-room": 0,
+        "conversation-cache-mib": 0,
+        "conversation-cache-disk-mib": 0,
+        "kv": "int8",
+        "qwen-kv-gpu-percent": 100
+      },
+      "80": {
+        "prefill": "auto",
+        "spec": 8,
+        "drafter": "dflash2",
+        "suffix-draft": 0,
+        "qwen-vision-resident": true,
+        "fit-max-tokens": true,
+        "answer-room": 0,
+        "conversation-cache-mib": 0,
+        "conversation-cache-disk-mib": 0,
+        "vram-reserve-mib": 768,
+        "kv": "int8",
+        "qwen-kv-gpu-percent": 80
+      }
+    }
+  }
+}
