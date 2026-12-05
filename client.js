@@ -105,7 +105,7 @@ var engine_panel_default = '.dsh-engine-panel[class] {\n  box-sizing: border-box
 // package.json
 var package_default = {
   name: "dsh-basalt",
-  version: "0.4.0",
+  version: "0.4.1",
   description: "Basalt Blackwell model provider for DSH: native model packs, saved profiles, reasoning controls, CPU reservation and shared GPU scheduling.",
   type: "module",
   license: "MIT",
@@ -144,7 +144,6 @@ var package_default = {
     "scripts/build-native.sh",
     "scripts/smoke-gpu.mjs",
     "instance-default.patch.yml",
-    "verification/rc5.json",
     "qwen4/lib/*.js",
     "qwen4/scripts/*.py",
     "qwen4/assets",

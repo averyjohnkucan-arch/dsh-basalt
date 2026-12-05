@@ -202,7 +202,7 @@
   },
   "models": {
     "deepseek-gsq-rco-iq2xxs": {
-      "profile": "profiles/Basalt - DeepSeek V4.1 Flash - IQ2_XXS - FP8_FP8 - p1012_d38.9 - p711_d24.8.json",
+      "profile": "profiles/deepseek-gsq-rco-iq2xxs.json",
       "artifacts": [
         "deepseek-gsq-rco-iq2xxs",
         "engram",
@@ -259,7 +259,7 @@
       }
     },
     "qwen-nvfp4-gptq": {
-      "profile": "profiles/Basalt - Qwen 3.8 FN - NVFP4 - INT8_INT8 - p3172_d217.1 - p3208_d63.3.json",
+      "profile": "profiles/qwen-nvfp4-gptq.json",
       "artifacts": [
         "qwen-nvfp4-gptq"
       ],
@@ -323,7 +323,7 @@
       }
     },
     "qwen-nvfp4-q8-hybrid": {
-      "profile": "profiles/Basalt - Qwen 3.8 FN - NVFP4_Q8 Hybrid - FP16_FP16 - p1859_d91.2 - p2018_d32.6.json",
+      "profile": "profiles/qwen-nvfp4-q8-hybrid.json",
       "artifacts": [
         "qwen-nvfp4-q8-hybrid"
       ],

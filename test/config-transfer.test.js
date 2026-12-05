@@ -90,8 +90,9 @@ test("portable Basalt config verifies the entire pack and creates an independent
   } finally {
     await file.close();
   }
+  const beforeFailure = s.profiles.length;
   const bad = await job("import-config", { config, root: weights });
   assert.equal(bad.status, "failed");
   assert.match(bad.error, /No exact size and MD5 match/);
-  assert.equal(s.profiles.length, 8);
+  assert.equal(s.profiles.length, beforeFailure);
 });

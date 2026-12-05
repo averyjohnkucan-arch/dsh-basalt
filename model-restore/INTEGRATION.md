@@ -13,7 +13,6 @@ The three physical packs use basenames `qwen-nvfp4-gptq.basalt`, `qwen-nvfp4-q8-
 
 ## Verified status
 
-- Registered full-file SHA-256 and MD5 for the three packs, plus the separate Engram, are in `bundle/registered-identity-receipt.json`. A second independent streaming audit matched all three pack lengths, SHA-256 values and portable MD5 values.
 - Frozen CPU conversion matched all 17 non-metadata GPTQ sections in 115.5 sec, all 16 hybrid sections in 131.2 sec, and all 11 DeepSeek payload sections in 166.0 sec. DeepSeek additionally restores the intentionally zeroed embedded Engram extent. No full rebuilt output was written in those checks. Every real rebuild promotes only a whole-file identity match.
 - No public exact-pack mirror was found or assumed. The public fallback needs about 462 GiB of unique pinned inputs, then candidate plus output workspace. For offline recovery without sources, preserve about 524 GiB of allocated exact artifacts on separate sparse-capable storage. The non-weight reconstruction layouts and rank in the bundle are about 12 MiB compressed.
 - Frozen converter dependencies: Python 3.12 and NumPy 2.5.3 in the actual audit. The exact-blob restore path uses only Python's standard library.

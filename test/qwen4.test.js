@@ -28,7 +28,7 @@ test("Qwen4 migration preserves user profiles and removals on restart", async (t
   await upgraded.init();
   assert.deepEqual(upgraded.profiles.slice(0, 3), before);
   const qwen = upgraded.profiles.filter((p) => p.model.weights);
-  assert.equal(qwen.length, 3);
+  assert.equal(qwen.length, 2);
   for (const p of qwen) {
     assert.equal(p.context, 1048576);
     const preset = qwenProfiles(upgraded.qwenModelRoot).find(
@@ -45,7 +45,7 @@ test("Qwen4 migration preserves user profiles and removals on restart", async (t
   await upgraded.dispose();
   const reboot = new BasaltService({ dataDir: root });
   await reboot.init();
-  assert.equal(reboot.profiles.length, 5);
+  assert.equal(reboot.profiles.length, 4);
   await reboot.dispose();
 });
 
@@ -76,8 +76,8 @@ test("both model choices use the shared GPU lease and originals-only setup", asy
     }),
   });
   await service.init();
-  const q = service.profiles.find((p) => p.model.weights === "q8");
-  const nv = service.profiles.find((p) => p.model.weights === "nvfp4");
+  const q = service.profiles.find((p) => p.model.weights === "nvfp4" && p.kv === "int8");
+  const nv = service.profiles.find((p) => p.model.weights === "nvfp4" && p.kv === "nvfp4");
   const a = await service.acquire(q.id);
   assert.equal(a.state.apiKey, "private-fixture");
   a.release();
@@ -85,7 +85,7 @@ test("both model choices use the shared GPU lease and originals-only setup", asy
   b.release();
   await service.dispose();
   assert.ok(calls.indexOf("stop " + q.id) < calls.indexOf("stop " + nv.id));
-  assert.equal(qwenFileEntries(q.model, true).length, 3);
+  assert.equal(qwenFileEntries(q.model, true).length, 1);
   assert.equal(qwenFileEntries(nv.model, true).length, 1);
   assert.deepEqual(
     qwenFileEntries(nv.model, true, "dflash2").map((f) => f.role),
@@ -181,4 +181,22 @@ test("the maintainer download replaces the canonical old pack for both KV choice
     assert.deepEqual({ ...enabled, experimental_speed_projection: false }, medium);
     assert.equal(enabled.experimental_speed_projection, true);
   }
+});
+
+test("the release removes the retired seeded Q8 picker entry on upgrade and restore", async (t) => {
+  const root = await temporary(t);
+  const service = new BasaltService({ dataDir: root });
+  await service.init();
+  const wanted = service.profiles.map((p) => p.id);
+  const old = { ...service.profiles.at(-1), id: "qwen4-35b-a3b-q8-k-xl", kv: "fp16" };
+  old.model = { ...old.model, weights: "q8" };
+  await service.store.write("profiles", [...service.profiles, old]);
+  await service.store.write("settings", { ...service.settings, qwen4PresetsVersion: 3 });
+  await service.dispose();
+  const updated = new BasaltService({ dataDir: root });
+  await updated.init();
+  assert.deepEqual(updated.profiles.map((p) => p.id), wanted);
+  await updated.restorePresets();
+  assert.deepEqual(updated.profiles.map((p) => p.id), wanted);
+  await updated.dispose();
 });

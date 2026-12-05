@@ -1,0 +1,355 @@
+{
+  "format": "dsh-local-model",
+  "version": 1,
+  "engine": "basalt",
+  "name": "Qwen 3.8 FN - NVFP4/Q8 Hybrid - FP16/FP16 - p1859/d91.2 - p2018/d32.6",
+  "settings": {
+    "context": 262144,
+    "kv": "fp16",
+    "vision": false,
+    "diskCacheMiB": 0,
+    "ramCacheMiB": 0,
+    "vramReserveMiB": 700,
+    "answerRoom": 0
+  },
+  "files": [
+    {
+      "id": "0",
+      "role": "model",
+      "name": "qwen-nvfp4-q8-hybrid.basalt",
+      "size": 173811662611,
+      "md5": "c471bd6857de998c3ea84a2ccc685a4d",
+      "sha256": "d26d53ae1c12b8267289ab775918b49b6a7a8342e8a496a9b502312ec4a7c36a",
+      "description": "Registered Basalt target pack",
+      "source": "https://github.com/averyjohnkucan-arch/dsh-basalt/blob/v0.4.1/model-restore/manifest.json",
+      "sections": [
+        {
+          "section": "tokenizer/chat_template.jinja",
+          "role": "tokenizer and prompt formatting",
+          "offsetBytes": 2097152,
+          "bytes": 8952,
+          "headerSha256": "c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041"
+        },
+        {
+          "section": "tokenizer/merges.txt",
+          "role": "tokenizer and prompt formatting",
+          "offsetBytes": 4194304,
+          "bytes": 3353258,
+          "headerSha256": "4ba698529766c7a2f5052083ea10cdf2485577f5237a332ee291054eb11e3332"
+        },
+        {
+          "section": "tokenizer/token_type.json",
+          "role": "tokenizer and prompt formatting",
+          "offsetBytes": 8388608,
+          "bytes": 744960,
+          "headerSha256": "5088c8c298fc06af8382ddb3b76c888703ac2634e82263b97eedcc2ad202738b"
+        },
+        {
+          "section": "tokenizer/tokenizer.json",
+          "role": "tokenizer and prompt formatting",
+          "offsetBytes": 10485760,
+          "bytes": 531,
+          "headerSha256": "47f715795cdd20c65e7c6198a58d8a9b70618e210d4f1368fcb3705abf062aa0"
+        },
+        {
+          "section": "tokenizer/vocab.json",
+          "role": "tokenizer and prompt formatting",
+          "offsetBytes": 12582912,
+          "bytes": 5737005,
+          "headerSha256": "4ba64f0332abcfb0b600b7df1537d1e836e68009d5fb7cdb77339738dc6365c4"
+        },
+        {
+          "section": "dense",
+          "role": "dense weights",
+          "offsetBytes": 18874368,
+          "bytes": 2809433600,
+          "headerSha256": "24c7c8e4e77d6a2d31cddbd1494038f8d63e4cac138e479dc026baf3fce49874"
+        },
+        {
+          "section": "dense.index",
+          "role": "dense weight index",
+          "offsetBytes": 2829058048,
+          "bytes": 93601,
+          "headerSha256": "4f235795ac4e13182c3c8889c442705600b387b7b224823f563b6a8c18f211a6"
+        },
+        {
+          "section": "experts",
+          "role": "expert weights",
+          "offsetBytes": 2831155200,
+          "bytes": 110729789440,
+          "headerSha256": "11d949be778b8337d25660de6326ec733b2a6e34723d69e29523e2379e9a57e7"
+        },
+        {
+          "section": "experts.layout",
+          "role": "expert layout",
+          "offsetBytes": 113562877952,
+          "bytes": 1448,
+          "headerSha256": "b47081fe48bf5d9cecabf964c28ff481995bd3716928d8dcae75a4c43ed6c34d"
+        },
+        {
+          "section": "gguf",
+          "role": "base checkpoint and metadata",
+          "offsetBytes": 113564975104,
+          "bytes": 57777487872,
+          "headerSha256": "409bb9bf95945de1e2c29b7e4aef40ff02392afe866d2c9773c104773ce7f0b5"
+        },
+        {
+          "section": "mtp/dense",
+          "role": "embedded MTP component",
+          "offsetBytes": 171343609856,
+          "bytes": 116099072,
+          "headerSha256": "c724dc0b0822ada5d2977bf5bde821605feabaa64ea2e0045b67ca656329070a"
+        },
+        {
+          "section": "mtp/dense.index",
+          "role": "embedded MTP component",
+          "offsetBytes": 171461050368,
+          "bytes": 1880,
+          "headerSha256": "8773c81ebb0986e37fe94a8a9933e87be48b1fabc6889a0106bcdab179d1c2ac"
+        },
+        {
+          "section": "mtp/experts",
+          "role": "embedded MTP component",
+          "offsetBytes": 171463147520,
+          "bytes": 707788800,
+          "headerSha256": "09398406be61f1f54c93861f449e48b8df0bfccbc9ec9b2b7636775a6ea9244f"
+        },
+        {
+          "section": "hc8",
+          "role": "HC8 model data",
+          "offsetBytes": 172171984896,
+          "bytes": 712920832,
+          "headerSha256": "8801d9af79f784a802947008516b998b7f5aeb4accc232e7bad65226277e54d7"
+        },
+        {
+          "section": "vision/mmproj",
+          "role": "vision projector",
+          "offsetBytes": 172885016576,
+          "bytes": 904004128,
+          "headerSha256": "f456cd796fdbdef0cadb22710b54e0071b6cdf22c07963365baa898267aec517"
+        },
+        {
+          "section": "vision/text_vocab",
+          "role": "vision vocabulary",
+          "offsetBytes": 173790986240,
+          "bytes": 10945344,
+          "headerSha256": "b6e6e33ca882c8c7db26db094ee95a422a3d43c0889912975ea791189c3f280d"
+        },
+        {
+          "section": "meta",
+          "role": "Basalt checkpoint metadata",
+          "offsetBytes": 173803569152,
+          "bytes": 8093459,
+          "headerSha256": "71fa79bd40de367ee9bcd307bea5ef370d1be74ce7f0ca912b9dcd1c2f5163e1"
+        }
+      ],
+      "expertLayout": {
+        "filename": "qwen-nvfp4-q8-hybrid.basalt",
+        "fileBytes": 173811662611,
+        "routedExpertBytes": 110729789440,
+        "expertsPerLayer": 512,
+        "groups": [
+          {
+            "layers": [
+              0,
+              4,
+              15,
+              36,
+              37,
+              39,
+              40,
+              45,
+              46,
+              47
+            ],
+            "count": 10,
+            "gateUp": "NVFP4",
+            "down": "NVFP4"
+          },
+          {
+            "layers": [
+              1,
+              2
+            ],
+            "count": 2,
+            "gateUp": "NVFP4",
+            "down": "Q8_0"
+          },
+          {
+            "layers": [
+              14,
+              16,
+              31,
+              38,
+              41,
+              42,
+              43,
+              44
+            ],
+            "count": 8,
+            "gateUp": "Q8_0",
+            "down": "NVFP4"
+          },
+          {
+            "layers": [
+              3,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              32,
+              33,
+              34,
+              35
+            ],
+            "count": 28,
+            "gateUp": "Q8_0",
+            "down": "Q8_0"
+          }
+        ],
+        "coreTensorExamples": {
+          "blk.0.attn_qkv.weight": "Q8_0",
+          "blk.0.attn_gate.weight": "Q8_0",
+          "blk.0.ffn_gate_shexp.weight": "Q8_0",
+          "blk.0.ffn_down_shexp.weight": "Q8_0",
+          "blk.0.ffn_gate_inp.weight": "BF16",
+          "blk.0.hc_attn_norm.weight": "F32",
+          "output.weight": "Q8_0",
+          "token_embd.weight": "BF16",
+          "per_layer_token_embd.weight": "F8_E4M3"
+        },
+        "denseIndexSha256": "4f235795ac4e13182c3c8889c442705600b387b7b224823f563b6a8c18f211a6",
+        "installedExpertLayoutSha256": "b47081fe48bf5d9cecabf964c28ff481995bd3716928d8dcae75a4c43ed6c34d",
+        "publishedExpertLayoutSha256": "a5637fd21f7fa114ad7751fa162be194f6ad5450742a992a011d513e34bf1617",
+        "perLayerTypesMatchedPublisher": true,
+        "source": "https://huggingface.co/Maximilian228/Qwen3.8-Flash-Next-NVFP4-Q8-Mix-Strata/resolve/a416f1b62c94773dced85c99a371a0949c240e87/pack/native_experts.txt"
+      }
+    }
+  ],
+  "picker": {
+    "provider": "basalt",
+    "stableId": "67a78e05-eb06-49a6-bb3a-204a4fec0f6d",
+    "pluginRelease": "v0.4.1",
+    "gpu": "0",
+    "nativeRuntime": {
+      "version": "0.6.2",
+      "sourceRevision": "9085245e027788e0a08a1d9465d73150b994c2d6",
+      "nativeSha256": "c8fc984604669df4d03b13b3632010126b3bc340c5ce1e150ff65dfcd4e8677b",
+      "nativeArchiveSha256": "3c934b695b7c6178297b2ee03ae379bd9f6d793567877ee03a34bca1adb4e8d7",
+      "nativeUrl": "https://github.com/averyjohnkucan-arch/dsh-basalt/releases/download/v0.3.0/basalt-0.6.2-dsh-linux-sm120.gz"
+    },
+    "deployment": {
+      "nativeOptions": {
+        "spec": 8,
+        "pool-workers": 14,
+        "resident-budget-gib": 92,
+        "kv-resident": 65536,
+        "adapt-swaps": 96
+      },
+      "cpuAffinity": "0-21",
+      "sampling": {
+        "instruct": {
+          "temperature": 0.7,
+          "top_p": 0.8,
+          "top_k": 20,
+          "min_p": 0,
+          "presence_penalty": 1.5,
+          "frequency_penalty": 0,
+          "repetition_penalty": 1,
+          "penalty_last_n": 4096
+        }
+      }
+    }
+  },
+  "components": [
+    {
+      "role": "Source checkpoint weights",
+      "path": "gptq/qwen-nvfp4-gptq-dense.gguf",
+      "bytes": 5991569472,
+      "sha256": "abdf74336b53d8f7ca3d99947f1eac8f19b8a544966750127cb61e561b127e3b",
+      "source": "https://huggingface.co/Maximilian228/Qwen3.8-Flash-Next-NVFP4-GPTQ-Strata/resolve/346744eb39b93e3d45b79dfb476a59043504adc6/qwen-nvfp4-gptq-dense.gguf"
+    },
+    {
+      "role": "Per-layer embeddings",
+      "path": "gptq/ple-fp8.gguf",
+      "bytes": 51200246176,
+      "sha256": "37f89b8ce5a3425932763257c40229ec02723ad2ab14b4bbfc26a486f4725c9c",
+      "source": "https://huggingface.co/Maximilian228/Qwen3.8-Flash-Next-NVFP4-GPTQ-Strata/resolve/346744eb39b93e3d45b79dfb476a59043504adc6/ple-fp8.gguf"
+    },
+    {
+      "role": "Token embedding weights",
+      "path": "gptq/token-embd-bf16.gguf",
+      "bytes": 1271398656,
+      "sha256": "386203af9070c7b43acb24ded8922876721d97bbad1a709b25cb49d694a7f51d",
+      "source": "https://huggingface.co/Maximilian228/Qwen3.8-Flash-Next-NVFP4-GPTQ-Strata/resolve/346744eb39b93e3d45b79dfb476a59043504adc6/token-embd-bf16.gguf"
+    },
+    {
+      "role": "MTP draft dense weights",
+      "path": "gptq/mtp/dense.bin",
+      "bytes": 116099072,
+      "sha256": "c724dc0b0822ada5d2977bf5bde821605feabaa64ea2e0045b67ca656329070a",
+      "source": "https://huggingface.co/Maximilian228/Qwen3.8-Flash-Next-NVFP4-GPTQ-Strata/resolve/346744eb39b93e3d45b79dfb476a59043504adc6/mtp/dense.bin"
+    },
+    {
+      "role": "MTP draft dense weight index",
+      "path": "gptq/mtp/dense.txt",
+      "bytes": 1880,
+      "sha256": "8773c81ebb0986e37fe94a8a9933e87be48b1fabc6889a0106bcdab179d1c2ac",
+      "source": "https://huggingface.co/Maximilian228/Qwen3.8-Flash-Next-NVFP4-GPTQ-Strata/resolve/346744eb39b93e3d45b79dfb476a59043504adc6/mtp/dense.txt"
+    },
+    {
+      "role": "MTP draft expert weights",
+      "path": "gptq/mtp/experts.bin",
+      "bytes": 707788800,
+      "sha256": "09398406be61f1f54c93861f449e48b8df0bfccbc9ec9b2b7636775a6ea9244f",
+      "source": "https://huggingface.co/Maximilian228/Qwen3.8-Flash-Next-NVFP4-GPTQ-Strata/resolve/346744eb39b93e3d45b79dfb476a59043504adc6/mtp/experts.bin"
+    },
+    {
+      "role": "Vision projector",
+      "path": "vision/mmproj-F16.gguf",
+      "bytes": 904004128,
+      "sha256": "f456cd796fdbdef0cadb22710b54e0071b6cdf22c07963365baa898267aec517",
+      "source": "https://huggingface.co/agentionai/Qwen3.8-Flash-Next-Gyro-abliterated-Huihui-GGUF/resolve/3ed83d4d98a144d34edb3ca564bcecb41f5066dd/mmproj-F16.gguf"
+    },
+    {
+      "role": "Routed expert weights",
+      "path": "mix/pack/experts.bin",
+      "bytes": 110729789440,
+      "sha256": "11d949be778b8337d25660de6326ec733b2a6e34723d69e29523e2379e9a57e7",
+      "source": "https://huggingface.co/Maximilian228/Qwen3.8-Flash-Next-NVFP4-Q8-Mix-Strata/resolve/a416f1b62c94773dced85c99a371a0949c240e87/pack/experts.bin"
+    },
+    {
+      "role": "Routed-expert tensor layout",
+      "path": "mix/pack/native_experts.txt",
+      "bytes": 1541,
+      "sha256": "a5637fd21f7fa114ad7751fa162be194f6ad5450742a992a011d513e34bf1617",
+      "source": "https://huggingface.co/Maximilian228/Qwen3.8-Flash-Next-NVFP4-Q8-Mix-Strata/resolve/a416f1b62c94773dced85c99a371a0949c240e87/pack/native_experts.txt"
+    },
+    {
+      "role": "Optional per-turn refusal-direction vector",
+      "path": "assets/flash-next-direction.gguf",
+      "bytes": 483520,
+      "sha256": "ef0724c5b79297e481017be85769832bc26eb220c984ecba2b0e1b0c8426312b",
+      "source": "https://github.com/averyjohnkucan-arch/dsh-basalt/blob/v0.4.1/assets/flash-next-direction.gguf"
+    }
+  ]
+}

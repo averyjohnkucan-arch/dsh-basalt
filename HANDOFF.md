@@ -1,12 +1,12 @@
 # Releasing and restoring this Basalt provider
 
-Version 0.4.0 supports DSH 0.2.2-rc.4 and rc.5. The original three model registrations use Basalt 0.6.2 at `9085245e027788e0a08a1d9465d73150b994c2d6`. The three Qwen4-35B-A3B registrations use the maintainer’s Qwen4 implementation at `0a603b553c8f9531212be52755cb6df5def20c33` with the patch in `qwen4/engine`. They read the original Unsloth split GGUF and jesdga NVFP4 pack on the model drive. The NVFP4-weight entries offer independent NVFP4 and INT8 target-cache profiles with DFlash2 K7. The UD-Q8_K_XL entry uses FP16 target KV. The install archive includes both native runtimes. [Installation](README.md#install-and-restore) · [Historical RC4 release](https://github.com/averyjohnkucan-arch/dsh-basalt/releases/tag/v0.2.0)
+Version 0.4.1 supports DSH 0.2.2-rc.4 and rc.5. The original three model registrations use Basalt 0.6.2 at `9085245e027788e0a08a1d9465d73150b994c2d6`. The two Qwen4-35B-A3B registrations use the maintainer’s Qwen4 implementation at `0a603b553c8f9531212be52755cb6df5def20c33` with the patch in `qwen4/engine`. They read the original jesdga NVFP4 pack on the model drive. The NVFP4-weight entries offer independent NVFP4 and INT8 target-cache profiles with DFlash2 K7. The install archive includes both native runtimes. [Installation](README.md#install-and-restore) · [Historical RC4 release](https://github.com/averyjohnkucan-arch/dsh-basalt/releases/tag/v0.2.0)
 
 ## What needs to survive a wipe
 
 The release contains the provider, web client, the patched engine, checkpoint directions, the CPU converter and the layouts needed to reproduce the original files. The source-only install fetches the same patched engine from the release. The upstream runtime, wheels and source model weights come from their pinned publishers.
 
-All three whole-file model hashes were computed from the registered instance. The frozen CPU converter reproduced all 44 original payload sections from the pinned inputs. The DeepSeek layout additionally recreates a deliberately sparse Engram extent. The conversion audit streamed the sections through a verifier. A complete rebuild into a second empty model drive was not performed. The acquisition code validates the finished file against the whole-file hash before publishing it. [Acquisition verification](model-restore/release-verification.json) · [Input and conversion receipts](model-restore/INTEGRATION.md)
+All three whole-file model hashes were computed from the registered instance. The frozen CPU converter reproduced all 44 original payload sections from the pinned inputs. The DeepSeek layout additionally recreates a deliberately sparse Engram extent. The conversion audit streamed the sections through a verifier. A complete rebuild into a second empty model drive was not performed. The acquisition code validates the finished file against the whole-file hash before publishing it. [Input and conversion receipts](model-restore/INTEGRATION.md)
 
 For an independently restorable copy that also works when a model publisher is offline, run the copy command on a separate sparse-capable drive and keep that drive through the wipe. Exact pack recovery uses about 524 GiB including the external Engram. Source reconstruction uses about 462 GiB of distinct input weights and also needs temporary room for the current conversion and its finished pack. [Backup and restore commands](model-restore/README.md)
 
@@ -40,7 +40,7 @@ Keep new releases immutable. Update the dependency pins and lockfile, inventory 
 
 ## Recorded RC5 run
 
-On December 3, 2026, the RC5 catalog exposed all five reasoning levels, with Medium as the default for all three original IDs. A fresh DSH Web session selected the original Qwen hybrid UUID with Uncensored and returned **5** to the addition prompt. Every pack produced a real streamed counting answer. The device held the external DeepSeek Engram open, and all three profiles passed repeated native projection checks on the Blackwell laptop GPU with a 12 GiB expert cache. The session used a locally packaged source install. Verification from the published RC5 tag remains pending. [Test receipts](verification/rc5.json)
+On December 3, 2026, the RC5 catalog exposed all five reasoning levels, with Medium as the default for all three original IDs. A fresh DSH Web session selected the original Qwen hybrid UUID with Uncensored and returned **5** to the addition prompt. Every pack produced a real streamed counting answer. The device held the external DeepSeek Engram open, and all three profiles passed repeated native projection checks on the Blackwell laptop GPU with a 12 GiB expert cache. The session used a locally packaged source install. Verification from the published RC5 tag remains pending.
 
 ## Code map
 

@@ -1,7 +1,11 @@
 # Basalt for DeepSeek Harness
 
-Basalt adds Qwen4-35B-A3B in two original weight formats to the Harness model picker. The same provider also serves the saved Qwen3.8 Flash Next NVFP4 profiles and DeepSeek V4.1 Flash 1017 GSQ-RCO IQ2_XXS. Each model has its own reasoning controls and refusal edit.
+Basalt adds Qwen4-35B-A3B with two GPU-resident NVFP4-weight configurations to the Harness model picker. The same provider also serves the saved Qwen3.8 Flash Next NVFP4 profiles and DeepSeek V4.1 Flash 1017 GSQ-RCO IQ2_XXS. Each model has its own reasoning controls and refusal edit.
 
+
+## Production picker exports
+
+The five Basalt entries from the installed DSH model picker each have one portable JSON. Each profile includes its stable picker ID, saved settings, file roles and pinned sources. [Production profiles](model-restore/profiles)
 
 ## Qwen4 in the composer
 
@@ -20,7 +24,7 @@ Each timing used 943,718 uncached input tokens and 1,024 generated tokens on the
 Use DeepSeek Harness **0.2.2-rc.4 or rc.5**, Node **24.9+**, Linux x86-64 with AVX2, a Blackwell sm_120 GPU, an NVIDIA driver compatible with CUDA 13, and Python **3.12** with `venv` and `pip`. The plugin installs its own CUDA runtime. [Harness release](https://www.npmjs.com/package/@deepseek-ai/dsh/v/0.2.2-rc.5) · [Basalt 0.6.2](https://github.com/jesdga95/basalt/releases/tag/v0.6.2)
 
 1. Point `DSH_BASALT_MODEL_DIR` at the model drive **before starting Harness**. This is the parent of the manifest's relative paths. The three older presets also need temporary disk space if you restore them from source. Keep the model drive mounted whenever you run the provider.
-2. In **Plugins → Add plugin**, paste `https://github.com/averyjohnkucan-arch/dsh-basalt#v0.4.0` and enable the plugin. The release also includes an installable archive with the native binary. [Versioned release](https://github.com/averyjohnkucan-arch/dsh-basalt/releases/tag/v0.4.0)
+2. In **Plugins → Add plugin**, paste `https://github.com/averyjohnkucan-arch/dsh-basalt#v0.4.1` and enable the plugin. The release also includes an installable archive with the native binary. [Versioned release](https://github.com/averyjohnkucan-arch/dsh-basalt/releases/tag/v0.4.1)
 3. Open the composer and select a Basalt model. All five presets appear immediately. The first chat prepares the pinned engine, acquires that model's files, verifies their hashes and loads the model. Opening the picker is offline. On a fresh empty drive this can take hours.
 
 For an unattended restore of the complete set, run the installed command with the same DSH home and model root as the web profile.

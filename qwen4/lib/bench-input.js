@@ -1,4 +1,6 @@
 import { createHash } from 'node:crypto';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 import { readFile } from 'node:fs/promises';
 import { request } from 'node:http';
 import { gunzipSync } from 'node:zlib';
@@ -122,9 +124,14 @@ export async function benchmarkInput(state, kind, round, holdout, effort, target
   throw Error('Could not construct a production prompt of exactly ' + targetTokens + ' tokens.');
 }
 
+function benchmarkData(name) {
+  const home = process.env.DSH_QWEN4_HOME || join(process.env.DSH_HOME || join(homedir(), '.dsh'), 'dsh-qwen4');
+  return join(process.env.DSH_QWEN4_BENCHMARK_DIR || join(home, 'benchmark'), name);
+}
+
 let loadedCorpus;
 function corpus() {
-  loadedCorpus ??= readFile(new URL('../assets/benchmark/inputs.json.gz', import.meta.url)).then(
+  loadedCorpus ??= readFile(benchmarkData('inputs.json.gz')).then(
     (bytes) => JSON.parse(gunzipSync(bytes)),
   );
   return loadedCorpus;
@@ -132,7 +139,7 @@ function corpus() {
 
 let loadedLongCorpus;
 function longCorpus() {
-  loadedLongCorpus ??= readFile(new URL('../assets/benchmark/long-inputs.json.gz', import.meta.url)).then(
+  loadedLongCorpus ??= readFile(benchmarkData('long-inputs.json.gz')).then(
     (bytes) => JSON.parse(gunzipSync(bytes)),
   );
   return loadedLongCorpus;

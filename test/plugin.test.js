@@ -34,7 +34,7 @@ test("native Cordis activates and disposes adapter + authenticated management re
   });
   await ctx.plugin(plugin, { dataDir: root });
   assert.deepEqual(plugin.inject, ["llm"]);
-  assert.equal((await adapter.listModels("basalt")).length, 6);
+  assert.equal((await adapter.listModels("basalt")).length, 5);
   assert.equal(route.path, "/api/dsh-basalt");
   assert.equal(route.requestBody, "buffered");
   const response = await route.fetch(
@@ -45,7 +45,7 @@ test("native Cordis activates and disposes adapter + authenticated management re
     }),
   );
   const state = (await response.json()).result;
-  assert.equal(state.profiles.length, 6);
+  assert.equal(state.profiles.length, 5);
   assert.deepEqual(state.logs, []);
   await ctx.fiber.dispose();
   assert.equal(removed, 2);

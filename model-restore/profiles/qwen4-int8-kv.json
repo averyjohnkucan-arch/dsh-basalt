@@ -1,0 +1,309 @@
+{
+  "format": "dsh-local-model",
+  "version": 1,
+  "engine": "basalt",
+  "name": "Qwen4-35B-A3B \u00b7 NVFP4 \u00b7 INT8 KV \u00b7 DFlash2 K7",
+  "settings": {
+    "context": 1048576,
+    "gpuKvPercent": 100,
+    "draftMode": "dflash2",
+    "kv": "int8",
+    "vision": true,
+    "diskCacheMiB": 0,
+    "ramCacheMiB": 0,
+    "vramReserveMiB": 700,
+    "answerRoom": 0,
+    "qwen4Weights": "nvfp4"
+  },
+  "files": [
+    {
+      "id": "0",
+      "role": "model",
+      "name": "Qwen4-35B-A3B-NVFP4.basalt",
+      "size": 46176601478,
+      "md5": "bda7af792a95c817815bf6fa061ad547",
+      "relative": "Qwen4-35B-A3B-NVFP4.basalt",
+      "sha256": "40f7b2c0449eef1bc0d4002776a88d307df57a3ed9e11b0bddf198e9a153dee9",
+      "description": "Original maintainer NVFP4 target with embedded vision and DFlash2 K7",
+      "source": "https://huggingface.co/jesdga/Qwen4-35B-A3B-Basalt/resolve/5ce31031dfdbb3f7d3a1c04604162d2ec108caa8/Qwen4-35B-A3B-NVFP4.basalt",
+      "sections": [
+        {
+          "section": "tokenizer/merges.txt",
+          "role": "tokenizer and prompt formatting",
+          "offsetBytes": 2097152,
+          "bytes": 6749772,
+          "headerSha256": "e663719cc189ead201db78ccfe0cdc7da8a13abb93483dc281a8021306a5387c"
+        },
+        {
+          "section": "tokenizer/token_type.json",
+          "role": "tokenizer and prompt formatting",
+          "offsetBytes": 10485760,
+          "bytes": 744960,
+          "headerSha256": "d735e8826140a2525cf23bd7e2ea7788a709530a9f2a30c1557c0b2b369121ad"
+        },
+        {
+          "section": "tokenizer/tokenizer.json",
+          "role": "tokenizer and prompt formatting",
+          "offsetBytes": 12582912,
+          "bytes": 530,
+          "headerSha256": "8cd6c52a22aa6bd9756e89f8fb0bba2a6cd664a1303513b24ce1d6881082af61"
+        },
+        {
+          "section": "tokenizer/vocab.json",
+          "role": "tokenizer and prompt formatting",
+          "offsetBytes": 14680064,
+          "bytes": 5740407,
+          "headerSha256": "3b55d58d96265be9c2aa771957fd1006901a0efa1f72caa2b6f281a2db1122f9"
+        },
+        {
+          "section": "dense",
+          "role": "dense weights",
+          "offsetBytes": 20971520,
+          "bytes": 809652736,
+          "headerSha256": "e010c92ddc8fa480e649a4b1fa4871ff74911aa8e0a35ec80d86d5ffe4298780"
+        },
+        {
+          "section": "dense.index",
+          "role": "dense weight index",
+          "offsetBytes": 832569344,
+          "bytes": 77042,
+          "headerSha256": "6ada04c418b19eed8072fee24338df82cb796b592fed2425cd77089604d84702"
+        },
+        {
+          "section": "experts",
+          "role": "expert weights",
+          "offsetBytes": 834666496,
+          "bytes": 18119557120,
+          "headerSha256": "3219018ddc8067c61b84b1de8f0e8daf3e60910c747ccc774fad41eee35e0ac9"
+        },
+        {
+          "section": "experts.layout",
+          "role": "expert layout",
+          "offsetBytes": 18956156928,
+          "bytes": 1257,
+          "headerSha256": "af5cefc911f8d12f1c78c7117bd516bc5fa64f68cc5d3555a08652c131a0281e"
+        },
+        {
+          "section": "gguf",
+          "role": "Base tensor payload, including per-layer embeddings",
+          "offsetBytes": 18958254080,
+          "bytes": 24803921920,
+          "headerSha256": "458b6595ffe2dc1d3c9eb363f22af80bb99c74a74bfb15ef591a8a64a0ef887b",
+          "perLayerEmbeddingTensors": {
+            "blk.1.ple_key.weight": {
+              "type": "BF16",
+              "type_id": 30,
+              "shape": [
+                2048,
+                8192
+              ],
+              "bytes": 33554432,
+              "offset": 1464430592
+            },
+            "blk.1.ple_norm_query.weight": {
+              "type": "F32",
+              "type_id": 0,
+              "shape": [
+                8192
+              ],
+              "bytes": 32768,
+              "offset": 1497985024
+            },
+            "blk.1.ple_value.weight": {
+              "type": "BF16",
+              "type_id": 30,
+              "shape": [
+                2048,
+                2048
+              ],
+              "bytes": 8388608,
+              "offset": 1498017792
+            },
+            "blk.1.ple_conv1d.weight": {
+              "type": "F16",
+              "type_id": 1,
+              "shape": [
+                4,
+                8192
+              ],
+              "bytes": 65536,
+              "offset": 2295844864
+            },
+            "blk.1.ple_norm_conv.weight": {
+              "type": "F32",
+              "type_id": 0,
+              "shape": [
+                8192
+              ],
+              "bytes": 32768,
+              "offset": 2295910400
+            },
+            "blk.1.ple_norm_key.weight": {
+              "type": "F32",
+              "type_id": 0,
+              "shape": [
+                8192
+              ],
+              "bytes": 32768,
+              "offset": 2295943168
+            },
+            "per_layer_token_embd.weight": {
+              "type": "Q8_0",
+              "type_id": 8,
+              "shape": [
+                128,
+                160003584
+              ],
+              "bytes": 21760487424,
+              "offset": 3043434496
+            }
+          }
+        },
+        {
+          "section": "mtp/dense",
+          "role": "embedded MTP component",
+          "offsetBytes": 43763367936,
+          "bytes": 69106688,
+          "headerSha256": "8df884ef39ea5f505befd10c11faf4064c0e9a4a81e84045b5ade6c6a94b520c"
+        },
+        {
+          "section": "mtp/dense.index",
+          "role": "embedded MTP component",
+          "offsetBytes": 43832573952,
+          "bytes": 1831,
+          "headerSha256": "db53b6db9698cf1eaa6ea325860137137fda35af351dfa9fa4e78b76ed45fa40"
+        },
+        {
+          "section": "mtp/experts",
+          "role": "embedded MTP component",
+          "offsetBytes": 43834671104,
+          "bytes": 226492416,
+          "headerSha256": "8ab77a1808f11639c8604ab5d0c05fc8c067035f7dbe43c6a59bc1871451c8a0"
+        },
+        {
+          "section": "mtp/draft_vocab",
+          "role": "embedded MTP component",
+          "offsetBytes": 44061163520,
+          "bytes": 424224,
+          "headerSha256": "abf73ea2085b82c1df846868c2e98dcd659ebf6103de694edbc544f6a43a4fbe"
+        },
+        {
+          "section": "vision/mmproj",
+          "role": "vision projector",
+          "offsetBytes": 44063260672,
+          "bytes": 902821632,
+          "headerSha256": "2941c81e613343e4d13fe411fdd04a88ac337c2053520e1126f76d3515183b94"
+        },
+        {
+          "section": "vision/text_vocab",
+          "role": "vision vocabulary",
+          "offsetBytes": 44967133184,
+          "bytes": 16107360,
+          "headerSha256": "6bf7bb50409c9080824552b54bf7b7d03933e6043ad4cce9d9560593878c45e1"
+        },
+        {
+          "section": "hc8",
+          "role": "HC8 model data",
+          "offsetBytes": 44983910400,
+          "bytes": 377236736,
+          "headerSha256": "1f8ea29e85ec52496e07dc500a0377d57843e473c511deedb98b727069de4e8c"
+        },
+        {
+          "section": "dflash2",
+          "role": "Embedded BF16 draft weights loaded as NVFP4 for DFlash2 K7",
+          "offsetBytes": 45373980672,
+          "bytes": 790326352,
+          "headerSha256": "50dd263ecee4e8e8ec26c1a7c3d3b9630450305483c35cad2f4b60cb7ad3dc9d",
+          "source": "https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2/resolve/cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7/model.safetensors"
+        },
+        {
+          "section": "meta",
+          "role": "Basalt checkpoint metadata",
+          "offsetBytes": 46164606976,
+          "bytes": 11994502,
+          "headerSha256": "c574944cd5f5af22b6921dc48762ab8ee134c7156c13d4c4ee98a74b2f45974f"
+        }
+      ]
+    }
+  ],
+  "picker": {
+    "provider": "basalt",
+    "stableId": "qwen4-35b-a3b-nvfp4-int8-kv",
+    "pluginRelease": "v0.4.1",
+    "gpu": "0",
+    "nativeRuntime": {
+      "tag": "basalt-qwen4-sm120-v4",
+      "executableSha256": "34ea12e63fbf02792f0c89500d2fd0de8e7efed5859b1a9c9dcf62d07abe8a00",
+      "archiveSha256": "6b603292f4dfbf417de4277e22e20505a625558ac0d92ca6e3f2cf37171cb231",
+      "archiveUrl": "https://github.com/averyjohnkucan-arch/dsh-basalt/releases/download/v0.4.0/basalt-linux-sm120.tar.gz",
+      "sourceRevision": "0a603b553c8f9531212be52755cb6df5def20c33"
+    },
+    "reasoning": {
+      "default": "medium",
+      "medium": "No added effort instruction",
+      "uncensored": "Medium with the published projection",
+      "sampling": {
+        "thinking": {
+          "temperature": 1.0,
+          "top_p": 0.95,
+          "top_k": 20,
+          "min_p": 0.0,
+          "presence_penalty": 0.0,
+          "repetition_penalty": 1.0
+        },
+        "nonThinking": {
+          "temperature": 0.7,
+          "top_p": 0.8,
+          "top_k": 20,
+          "min_p": 0.0,
+          "presence_penalty": 1.5,
+          "repetition_penalty": 1.0
+        }
+      },
+      "source": "https://huggingface.co/Qwen/Qwen4-35B-A3B/resolve/849378c8db0d4537b7c6731738147378729d8920/README.md"
+    },
+    "deployment": {
+      "nativeOptions": {
+        "prefill": "auto",
+        "spec": 8,
+        "drafter": "dflash2",
+        "suffix-draft": 0,
+        "qwen-vision-resident": true,
+        "fit-max-tokens": true,
+        "answer-room": 0,
+        "conversation-cache-mib": 0,
+        "conversation-cache-disk-mib": 0,
+        "kv": "int8",
+        "qwen-kv-gpu-percent": 100
+      },
+      "cpuAffinity": "0-21",
+      "gpuKvBytes": 12415150080,
+      "hostKvBytes": 0
+    },
+    "measured": {
+      "uncachedPromptTokens": 943718,
+      "generatedTokens": 1024,
+      "prefillTokensPerSecond": 3806,
+      "decodeTokensPerSecond": 77.3,
+      "peakHostPssGiB": 21.24276351928711,
+      "peakWholeGpuGiB": 23.00341796875,
+      "gpu": "NVIDIA RTX PRO 5000 Blackwell Generation Laptop GPU"
+    }
+  },
+  "components": [
+    {
+      "role": "Expert routing profile bundled in the native runtime",
+      "path": "data/profiles/qwen4exp-40x256.prof",
+      "bytes": 81940,
+      "sha256": "ac2ea85465dc54f66cd829cc1d9bbfb322978048c5c14a6d506136bb38c5a40b",
+      "source": "https://github.com/jesdga95/basalt/blob/0a603b553c8f9531212be52755cb6df5def20c33/data/profiles/qwen4exp-40x256.prof"
+    },
+    {
+      "role": "Optional per-turn rank-two refusal projection",
+      "path": "qwen4/assets/refusal-edit.safetensors",
+      "bytes": 1297912,
+      "sha256": "e21d8173df3f732ae308ce8fbcee6bdf97f51701817b956d5c45ad21a009ce91",
+      "source": "https://huggingface.co/OpenUncensored/Qwen4-35B-A3B-Uncensored/resolve/e347b9c6954e6a2277e6805247cc8497488b2c2a/edit.safetensors"
+    }
+  ]
+}
