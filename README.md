@@ -36,7 +36,7 @@ node "$DSH_HOME/profiles/web/node_modules/dsh-basalt/scripts/restore-instance.mj
   --all --model-dir "$DSH_BASALT_MODEL_DIR"
 ```
 
-The two Qwen4 preset IDs are `qwen4-35b-a3b-q8-k-xl` and `qwen4-35b-a3b-nvfp4`. For the three older presets, replace `--all` with `--model qwen-nvfp4-gptq`, `--model qwen-nvfp4-q8-hybrid` or `--model deepseek-gsq-rco-iq2xxs`. The same command accepts `--source /path/to/backup/Models` for a verified offline copy, `--mirror https://...` for an exact-byte HTTPS mirror, and `--input-dir /path/to/staging` to move the source download cache. Use `--data-dir` if your DSH configuration overrides the Basalt data folder. [Restore manifest and converter](model-restore/README.md)
+The two Qwen4 preset IDs are `qwen4-35b-a3b-nvfp4-int8-kv` and `qwen4-35b-a3b-nvfp4`. For the three older presets, replace `--all` with `--model qwen-nvfp4-gptq`, `--model qwen-nvfp4-q8-hybrid` or `--model deepseek-gsq-rco-iq2xxs`. The same command accepts `--source /path/to/backup/Models` for a verified offline copy, `--mirror https://...` for an exact-byte HTTPS mirror, and `--input-dir /path/to/staging` to move the source download cache. Use `--data-dir` if your DSH configuration overrides the Basalt data folder. [Restore manifest and converter](model-restore/README.md)
 
 | Preset | Context | KV | Pack bytes |
 | --- | ---: | --- | ---: |
