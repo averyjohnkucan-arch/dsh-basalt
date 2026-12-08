@@ -12,10 +12,11 @@
     "mixed-nvfp4-q8",
     "qwen4exp-control-vector",
     "deepseek41-control-vector",
-    "deepseek-external-engram"
+    "deepseek-external-engram",
+    "q8-vnni-int8"
   ],
   "nativeAsset": "basalt-0.6.2-dsh-linux-sm120.gz",
-  "nativeUrl": "https://github.com/averyjohnkucan-arch/dsh-basalt/releases/download/v0.3.0/basalt-0.6.2-dsh-linux-sm120.gz",
-  "nativeSha256": "c8fc984604669df4d03b13b3632010126b3bc340c5ce1e150ff65dfcd4e8677b",
-  "nativeArchiveSha256": "3c934b695b7c6178297b2ee03ae379bd9f6d793567877ee03a34bca1adb4e8d7"
+  "nativeUrl": "https://github.com/averyjohnkucan-arch/dsh-basalt/releases/download/v0.4.2/basalt-0.6.2-dsh-linux-sm120.gz",
+  "nativeSha256": "d598fcb4d980df6c8e18f86105224aea674f336cbe388f6b0b38a2dbac0dd392",
+  "nativeArchiveSha256": "c1def4ea112b50d7c2a7b602954d83f812df0e06374ccaff5f2f42a872c1711a"
 }

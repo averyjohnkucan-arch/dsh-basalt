@@ -1182,3 +1182,61 @@ index a79f436..bd58b66 100644
      std::printf(g_fail ? "cvec_parity: %d FAILED\n" : "cvec_parity: all passed\n", g_fail);
      return g_fail ? 1 : 0;
  }
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 2a3a88d5..692f6eb7 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -2118,7 +2118,8 @@ set_target_properties(ggml_quants PROPERTIES C_STANDARD 11 C_EXTENSIONS ON POSIT
+ # ggml_cpu_dispatch.cpp picks one at run time (cpu_avx512_ok / cpu_avx2_ok).
+ set(_ggml_dots_avx2_flags ${_isa_avx2_flags})
+ set(_ggml_dots_avx512_flags ${_isa_avx512_flags})
+-foreach(_isa avx2 avx512)
++set(_ggml_dots_avxvnniint8_flags ${_isa_avxvnniint8_flags})
++foreach(_isa avx2 avx512 avxvnniint8)
+   add_library(ggml_dots_${_isa} OBJECT src/kernels/cpu/ggml/ggml_cpu_dots.c)
+   target_include_directories(ggml_dots_${_isa} PRIVATE include src/kernels/cpu/ggml)
+   target_compile_options(ggml_dots_${_isa} PRIVATE ${_ggml_dots_${_isa}_flags})
+@@ -2128,6 +2129,7 @@ foreach(_isa avx2 avx512)
+                              ggml_mxfp8_q8_0_rows=ggml_mxfp8_q8_0_rows_${_isa})
+   set_target_properties(ggml_dots_${_isa} PROPERTIES C_STANDARD 11 C_EXTENSIONS ON POSITION_INDEPENDENT_CODE ON)
+ endforeach()
++target_compile_definitions(ggml_dots_avxvnniint8 PRIVATE __AVXVNNIINT8__=1)
+ # part of kernels_cpu (the pool calls these and they call its CPU probe: one library, so GNU ld's
+ # one-pass static linking has no cycle to resolve)
+ target_sources(kernels_cpu PRIVATE src/kernels/cpu/native_expert.cpp src/kernels/cpu/iq_avx512.cpp
+@@ -2139,7 +2141,8 @@ target_sources(kernels_cpu PRIVATE src/kernels/cpu/native_expert.cpp src/kernels
+                                          src/kernels/cpu/iq1_avx2.cpp
+                                          src/kernels/cpu/kq_avx2.cpp
+                                          src/kernels/cpu/kq_avx1.cpp src/kernels/cpu/ggml/ggml_cpu_dispatch.cpp
+-                                         $<TARGET_OBJECTS:ggml_dots_avx2> $<TARGET_OBJECTS:ggml_dots_avx512>)
++                                         $<TARGET_OBJECTS:ggml_dots_avx2> $<TARGET_OBJECTS:ggml_dots_avx512>
++                                         $<TARGET_OBJECTS:ggml_dots_avxvnniint8>)
+ # the i-quant rows also use BMI2 (pdep/pext for the sign masks; cpu_avx512_ok requires it). MSVC compiles the
+ # intrinsics without a switch.
+ if(MSVC)
+diff --git a/include/basalt/ggml/ggml.h b/include/basalt/ggml/ggml.h
+index e1ad8a8c..7e877bbf 100644
+--- a/include/basalt/ggml/ggml.h
++++ b/include/basalt/ggml/ggml.h
+@@ -94,6 +94,7 @@ const struct ggml_type_traits_cpu* ggml_get_type_traits_cpu(enum ggml_type type)
+ // Each instruction set's table, whatever this CPU has (parity tests compare them).
+ const struct ggml_type_traits_cpu* ggml_get_type_traits_cpu_avx2(enum ggml_type type);
+ const struct ggml_type_traits_cpu* ggml_get_type_traits_cpu_avx512(enum ggml_type type);
++const struct ggml_type_traits_cpu* ggml_get_type_traits_cpu_avxvnniint8(enum ggml_type type);
+ // The Arm64 build's table (ggml_cpu_dots_neon.c); the two above exist on x86-64 only, this one on Arm64 only.
+ const struct ggml_type_traits_cpu* ggml_get_type_traits_cpu_neon(enum ggml_type type);
+ 
+diff --git a/src/kernels/cpu/ggml/ggml_cpu_dispatch.cpp b/src/kernels/cpu/ggml/ggml_cpu_dispatch.cpp
+index 49a9e1e6..2bb58249 100644
+--- a/src/kernels/cpu/ggml/ggml_cpu_dispatch.cpp
++++ b/src/kernels/cpu/ggml/ggml_cpu_dispatch.cpp
+@@ -13,7 +13,9 @@ const ggml_type_traits_cpu* ggml_get_type_traits_cpu(ggml_type type) {
+     } else {
+         static const bool avx512 = cpu::cpu_avx512_ok();
+         static const bool avx2 = cpu::cpu_avx2_ok();
++        static const bool vnni8 = cpu::cpu_avxvnni_int8_ok();
+         if (avx512) return ggml_get_type_traits_cpu_avx512(type);
++        if (vnni8 && type == GGML_TYPE_Q8_0) return ggml_get_type_traits_cpu_avxvnniint8(type);
+         if (avx2) return ggml_get_type_traits_cpu_avx2(type);
+         return nullptr;
+     }
