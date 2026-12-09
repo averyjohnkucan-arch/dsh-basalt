@@ -76,7 +76,7 @@ runtime/v0.7.2/
   dsh-engine.json       receipt: version, hashes, libraryDirs
 ```
 
-The plugin starts `serve.server` with `--engine-bin bin/basalt` and a generated config. The receipt and the plugin manifest must agree on version, `nativeSha256`, and `nativeArchiveSha256`. `runtimeStatus()` checks the receipt and hashes the binary on disk.
+The plugin starts `serve.server` with `--engine-bin bin/basalt` and a generated config. The receipt and the plugin manifest must agree on version and `nativeSha256`. The installer also checks `nativeArchiveSha256`. `runtimeStatus()` checks the receipt version, hashes the binary on disk, and verifies the library directories.
 
 ## Published artifacts
 
