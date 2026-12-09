@@ -1,6 +1,6 @@
 # Basalt for DeepSeek Harness
 
-Basalt adds Qwen4-35B-A3B, Qwen 3.8 Flash Next, and DeepSeek V4.1 Flash to the Harness model picker. One merged engine serves all three. Profiles carry their own KV type, memory budgets, draft window, and reasoning controls.
+Basalt adds Qwen4-35B-A3B, Qwen 3.8 Flash Next, and DeepSeek V4.1 Flash to the Harness model picker. The merged Basalt 0.7.2 engine serves DeepSeek V4.1 Flash and Qwen 3.8 Flash Next. Qwen4-35B-A3B runs on the Qwen4 engine that the plugin manages. Profiles carry their own KV type, memory budgets, draft window, and reasoning controls.
 
 
 ## Documentation

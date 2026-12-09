@@ -39,7 +39,7 @@ Validation rejects a `draftExperts` value outside the allowed set, an unknown `d
 
 **DeepSeek V4.1 Flash, 96 GiB.** Pins 96 GiB of experts, leaves 12 GiB for the system, runs DSpark K6. Expect about 48 tok/s decode on a counting workload at short context. The 64 GiB variant trades a little speed for headroom.
 
-**Qwen4-35B-A3B, INT8 KV.** NVFP4 pack at 1M context, single slot, KV streamed from RAM, DFlash2 drafting. This profile serves the Qwen4 family on the merged engine.
+**Qwen4-35B-A3B, INT8 KV.** NVFP4 pack at 1M context, single slot, KV streamed from RAM, DFlash2 drafting. This profile runs on the Qwen4 runtime under `~/.dsh/dsh-qwen4/engines`. The merged 0.7.2 runtime serves DeepSeek and Flash Next.
 
 **Qwen4-35B-A3B, NVFP4 KV.** Same pack with NVFP4 KV. The smaller KV leaves more room for experts.
 

@@ -88,6 +88,10 @@ The plugin starts `serve.server` with `--engine-bin bin/basalt` and a generated 
 
 The manifest pins the full 64-character archive digest. A shortened pin fails the installer check.
 
+## Scope
+
+The merged runtime serves DeepSeek V4.1 Flash and Qwen 3.8 Flash Next. Qwen4 profiles run on the separate Qwen4 runtime that the plugin installs under `~/.dsh/dsh-qwen4/engines`.
+
 ## Limits
 
 **DeepSeek control vector toggles invalidate the prompt cache.** The vector changes hidden states before attention, so cached K/V from the other mode cannot serve the request.
