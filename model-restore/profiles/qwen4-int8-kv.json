@@ -229,7 +229,7 @@
   "picker": {
     "provider": "basalt",
     "stableId": "qwen4-35b-a3b-nvfp4-int8-kv",
-    "pluginRelease": "v0.5.9",
+    "pluginRelease": "v0.5.10",
     "gpu": "0",
     "nativeRuntime": {
       "tag": "basalt-qwen4-sm120-v4",

@@ -51,12 +51,12 @@ try {
   await service.init();
   const targets = service.profiles.filter(
     (p) =>
-      presetId(p.model) &&
-      (!values.model || values.model.includes(presetId(p.model))),
+      presetId(p.model, p.kv) &&
+      (!values.model || values.model.includes(presetId(p.model, p.kv))),
   );
   if (!targets.length) throw new Error("No matching registered preset");
   for (const p of targets) {
-    const id = presetId(p.model);
+    const id = presetId(p.model, p.kv);
     console.error("Loading " + id);
     const model = await adapter.resolveModel("basalt", p.id);
     assert.equal(model.reasoning.defaultEffort, "medium");

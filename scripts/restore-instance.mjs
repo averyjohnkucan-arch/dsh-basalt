@@ -50,12 +50,12 @@ try {
   await service.init();
   const { defaultProfiles } = await import("../lib/presets.js");
   const presets = defaultProfiles(service.modelRoot);
-  const names = presets.map((p) => presetId(p.model));
+  const names = presets.map((p) => presetId(p.model, p.kv));
   for (const key of values.model || [])
     if (!names.includes(key)) throw new Error("Unknown preset: " + key);
   await service.restorePresets();
   for (const item of presets) {
-    const key = presetId(item.model);
+    const key = presetId(item.model, item.kv);
     if (values.model && !values.model.includes(key)) continue;
     const profile = service.profile(item.id);
     await service.ensureReady(profile, {

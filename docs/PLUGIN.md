@@ -4,7 +4,7 @@
 
 ## Install
 
-1. Open **Plugins** in DSH and add `https://github.com/averyjohnkucan-arch/dsh-basalt#v0.5.9`.
+1. Open **Plugins** in DSH and add `https://github.com/averyjohnkucan-arch/dsh-basalt#v0.5.10`.
 2. Enable the plugin. The first model load installs the runtime into the plugin data directory.
 3. Open **Settings, Models** and pick **Basalt**. The saved profiles appear in the model picker.
 

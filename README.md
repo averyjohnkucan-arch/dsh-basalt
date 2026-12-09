@@ -32,7 +32,7 @@ Each timing used 943,718 uncached input tokens and 1,024 generated tokens on the
 Use DeepSeek Harness **0.2.2-rc.4 or rc.5**, Node **24.9+**, Linux x86-64 with AVX2, a Blackwell sm_120 GPU, an NVIDIA driver compatible with CUDA 13, and Python **3.12** with `venv` and `pip`. The plugin installs its own CUDA runtime. [Harness release](https://www.npmjs.com/package/@deepseek-ai/dsh/v/0.2.2-rc.5) · [Basalt 0.7.2 engine fork](https://github.com/averyjohnkucan-arch/basalt/releases/tag/v0.7.2-merged)
 
 1. Point `DSH_BASALT_MODEL_DIR` at the model drive **before starting Harness**. This is the parent of the manifest's relative paths. The three older presets also need temporary disk space if you restore them from source. Keep the model drive mounted whenever you run the provider.
-2. In **Plugins → Add plugin**, paste `https://github.com/averyjohnkucan-arch/dsh-basalt#v0.5.9` and enable the plugin. The release also includes an installable archive with the native binary. [Versioned release](https://github.com/averyjohnkucan-arch/dsh-basalt/releases/tag/v0.5.9)
+2. In **Plugins → Add plugin**, paste `https://github.com/averyjohnkucan-arch/dsh-basalt#v0.5.10` and enable the plugin. The release also includes an installable archive with the native binary. [Versioned release](https://github.com/averyjohnkucan-arch/dsh-basalt/releases/tag/v0.5.10)
 3. Open the composer and select a Basalt model. All six presets appear immediately. The first chat prepares the pinned engine, acquires that model's files, verifies their hashes and loads the model. Opening the picker is offline. On a fresh empty drive this can take hours.
 
 For an unattended restore of the complete set, run the installed command with the same DSH home and model root as the web profile.

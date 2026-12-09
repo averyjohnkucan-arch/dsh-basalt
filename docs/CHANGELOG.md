@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.10
+
+- Distinguish Qwen4 NVFP4 and NVFP4-KV preset ids so restore and smoke commands address the intended profile.
+- Rebuild Qwen4 staging links on every load, so a moved model root does not leave stale links.
+
 ## 0.5.9
 
 - Update the client bundle version, restore-profile pluginRelease fields and docs to the shipped version.
