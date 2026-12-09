@@ -76,7 +76,9 @@ def prepare_locked(destination, archive, python, native, manifest):
         if marker.is_file() and marker.read_text() == manifest["nativeSha256"]:
             shutil.rmtree(destination)
         else:
-            raise ValueError("Existing runtime is incomplete or belongs to another build. Choose an unused runtime folder.")
+            # A stale build is replaced, not fatal: keep it beside the new one for rollback.
+            stale = destination.with_name(destination.name + ".stale-" + time.strftime("%Y%m%dT%H%M%S"))
+            destination.rename(stale)
     if shutil.disk_usage(destination.parent).free < 1536 * 1024 * 1024:
         raise ValueError("Engine preparation needs at least 1.5 GiB of free disk space")
     with tempfile.TemporaryDirectory(prefix=".basalt-setup-", dir=destination.parent) as temp:

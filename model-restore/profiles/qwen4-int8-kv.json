@@ -229,14 +229,17 @@
   "picker": {
     "provider": "basalt",
     "stableId": "qwen4-35b-a3b-nvfp4-int8-kv",
-    "pluginRelease": "v0.4.1",
+    "pluginRelease": "v0.5.5",
     "gpu": "0",
     "nativeRuntime": {
-      "tag": "basalt-qwen4-sm120-v4",
-      "executableSha256": "34ea12e63fbf02792f0c89500d2fd0de8e7efed5859b1a9c9dcf62d07abe8a00",
-      "archiveSha256": "6b603292f4dfbf417de4277e22e20505a625558ac0d92ca6e3f2cf37171cb231",
-      "archiveUrl": "https://github.com/averyjohnkucan-arch/dsh-basalt/releases/download/v0.4.0/basalt-linux-sm120.tar.gz",
-      "sourceRevision": "0a603b553c8f9531212be52755cb6df5def20c33"
+      "version": "0.6.2",
+      "sourceRevision": "41b0e75",
+      "nativeSha256": "b403c459bf59dcb860935823f71df843417702608a07fbc3da99bff350891790",
+      "nativeArchiveSha256": "2358df9e2ab3678875479fcfb746e5b1f17d669c00d4cb6c15b61324487bf215",
+      "nativeUrl": "https://github.com/averyjohnkucan-arch/basalt/releases/download/v0.7.2-merged/basalt-0.7.2-merged-linux-sm120.gz",
+      "libraryDirs": [
+        ".venv/lib/python3.12/site-packages/nvidia/cu13/lib"
+      ]
     },
     "reasoning": {
       "default": "medium",

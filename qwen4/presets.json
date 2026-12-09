@@ -44,8 +44,8 @@
       "qwen-vision-resident": true,
       "fit-max-tokens": true,
       "answer-room": 0,
-      "conversation-cache-mib": 0,
-      "conversation-cache-disk-mib": 0,
+      "conversation-cache-mib": 8192,
+      "conversation-cache-disk-mib": 32768,
       "kv": "nvfp4",
       "qwen-kv-gpu-percent": 100
     },
@@ -95,8 +95,8 @@
       "qwen-vision-resident": true,
       "fit-max-tokens": true,
       "answer-room": 0,
-      "conversation-cache-mib": 0,
-      "conversation-cache-disk-mib": 0,
+      "conversation-cache-mib": 8192,
+      "conversation-cache-disk-mib": 32768,
       "drafter": "dflash2",
       "suffix-draft": 0,
       "qwen-kv-gpu-percent": 50
@@ -120,8 +120,8 @@
       "qwen-vision-resident": true,
       "fit-max-tokens": true,
       "answer-room": 0,
-      "conversation-cache-mib": 0,
-      "conversation-cache-disk-mib": 0,
+      "conversation-cache-mib": 8192,
+      "conversation-cache-disk-mib": 32768,
       "drafter": "dflash2",
       "suffix-draft": 0,
       "qwen-kv-gpu-percent": 100
@@ -143,8 +143,8 @@
       "qwen-vision-resident": true,
       "fit-max-tokens": true,
       "answer-room": 0,
-      "conversation-cache-mib": 0,
-      "conversation-cache-disk-mib": 0,
+      "conversation-cache-mib": 8192,
+      "conversation-cache-disk-mib": 32768,
       "kv": "int8",
       "qwen-kv-gpu-percent": 100
     },

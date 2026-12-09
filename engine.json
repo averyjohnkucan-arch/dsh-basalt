@@ -1,8 +1,8 @@
 {
-  "version": "0.6.2",
+  "version": "0.7.2",
   "source": "https://github.com/averyjohnkucan-arch/basalt",
-  "url": "https://github.com/jesdga95/basalt/releases/download/v0.6.2/basalt-v0.6.2-linux-x64.tar.gz",
-  "sha256": "38bf309e4285b467b678baa8163281decb8a411e3da6b33e52019fc113e40af6",
+  "url": "https://github.com/averyjohnkucan-arch/basalt/releases/download/v0.7.2-merged/basalt-v0.7.2-merged-linux-x64.tar.gz",
+  "sha256": "062f285b674a1b4b",
   "platform": "linux-x64",
   "cuda": "13",
   "computeCapability": "12.0",
