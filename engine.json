@@ -17,6 +17,6 @@
   ],
   "nativeAsset": "basalt-0.6.2-dsh-linux-sm120.gz",
   "nativeUrl": "https://github.com/averyjohnkucan-arch/basalt/releases/download/v0.7.0-merged/basalt-0.7.0-merged-linux-sm120.gz",
-  "nativeSha256": "c81ceb9e84990b0f9c8563c6e97fb4aacc41cf00121dbb2bcbaec51f6d0441dc",
-  "nativeArchiveSha256": "daf4a16b9182b3c7314a31d6ca6c9087b09881a50abbd13d67ec6a7f76f7fe10"
+  "nativeSha256": "1462c011f719a26ea82165b18be897dbc1c41f0c3a57cf87383b914e2a84cfb2",
+  "nativeArchiveSha256": "e65f23b21fa826e1abd70885999bf4bad1e4019e0c8eda4d54272db80eb38ff5"
 }
