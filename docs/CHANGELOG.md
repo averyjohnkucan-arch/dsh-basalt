@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.9
+
+- Update the client bundle version, restore-profile pluginRelease fields and docs to the shipped version.
+- Tag and release match this tree.
+
 ## 0.5.8
 
 - Republish with the final audit fixes: Qwen4 runtime pins in restore profiles, two-runtime scope in docs, historical inspection section, pluginRelease metadata.
