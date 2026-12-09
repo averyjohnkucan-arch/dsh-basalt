@@ -1,8 +1,8 @@
 # Engine inspection
 
-## Basalt 0.5.5 with DSH reasoning profiles
+## Basalt 0.5.5 with DSH reasoning profiles (historical)
 
-The plugin pins release `v0.5.5` at `ff0b978d2ee9ff195d113b6feb80961b2d2f99ef`. The accompanying patch preserves the existing NVFP4 and mixed-Q8 model pack layouts, expands the residual projection kernel to 5120 dimensions, and connects it to DeepSeek prefill and decode. Each DeepSeek session owns its request switch. Medium is the default for both Flash Next NVFP4 packs and for the DeepSeek Flash 1017 pack. [Reasoning choices and vector sources](README.md#reasoning-defaults)
+That release pinned `ff0b978d2ee9ff195d113b6feb80961b2d2f99ef`. The accompanying patch preserves the existing NVFP4 and mixed-Q8 model pack layouts, expands the residual projection kernel to 5120 dimensions, and connects it to DeepSeek prefill and decode. Each DeepSeek session owns its request switch. Medium is the default for both Flash Next NVFP4 packs and for the DeepSeek Flash 1017 pack. [Reasoning choices and vector sources](README.md#reasoning-defaults)
 
 Verification covered the real DSH reasoning catalog and rendered menu, the provider’s streamed request payload, and CUDA inference on the registered model packs. The CUDA parity test checks a 5120-wide residual across four streams and three tokens, switches the per-session flag off, on and off, and compares every output element with the expected result.
 
