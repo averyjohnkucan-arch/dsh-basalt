@@ -24,6 +24,7 @@
     "engine.json",
     "cordis.patch.yml",
     "README.md",
+    "docs",
     "LICENSE",
     "ENGINE-INSPECTION.md",
     "assets/*.gguf",
