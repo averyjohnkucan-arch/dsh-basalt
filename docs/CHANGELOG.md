@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.8
+
+- Republish with the final audit fixes: Qwen4 runtime pins in restore profiles, two-runtime scope in docs, historical inspection section, pluginRelease metadata.
+- Tag and release match this tree.
+
 ## 0.5.7
 
 - Normalize profiles created by import and download with the new memory and draft fields.
