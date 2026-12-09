@@ -1,6 +1,6 @@
 # Basalt for Qwen4
 
-The release archive contains the patched Linux x86-64 SM120 binary, its Python server, tokenizer readers and license notices. The npm release embeds this archive. Its SHA-256, source revision and CUDA dependencies are listed in `assets.json`. The Q8 loader reads Unsloth’s original split GGUF files. The NVFP4 loader reads the published Basalt pack. The two checkpoint filesets stay in their original formats.
+The release archive contains the patched Linux x86-64 SM120 binary, its Python server, tokenizer readers and license notices. The setup script downloads this archive from its release. Its SHA-256, source revision and CUDA dependencies are listed in `assets.json`. The Q8 loader reads Unsloth’s original split GGUF files. The NVFP4 loader reads the published Basalt pack. The two checkpoint filesets stay in their original formats.
 
 Basalt’s maintainer added this model’s dimensions, tokenizer, vision tower and NVFP4 pack support on the Qwen4 branch used here. A separate Basalt proposal targets Unsloth’s UD-Q4_K_M. The Strata Qwen4 proposal also targets the 35B model and documents a preprocessing step that writes a new trunk GGUF. This plugin adds direct UD-Q8_K_XL loading to the maintainer’s Basalt branch. [Basalt Qwen4 branch](https://github.com/jesdga95/basalt/pull/1263) · [Basalt Q4 work](https://github.com/jesdga95/basalt/pull/1258) · [Strata Qwen4 implementation](https://github.com/Niko1221/Strata/pull/7774)
 
@@ -10,13 +10,13 @@ To reproduce the engine build, use a CUDA 13.1 toolkit with cuBLAS, GCC, CMake a
 plugin_dir="$PWD"
 git clone https://github.com/jesdga95/basalt.git basalt-src
 git -C basalt-src checkout --detach 0a603b553c8f9531212be52755cb6df5def20c33
-git -C basalt-src apply --check "$plugin_dir/engine/basalt-qwen4.patch"
-git -C basalt-src apply "$plugin_dir/engine/basalt-qwen4.patch"
+git -C basalt-src apply --check "$plugin_dir/qwen4/engine/basalt-qwen4.patch"
+git -C basalt-src apply "$plugin_dir/qwen4/engine/basalt-qwen4.patch"
 cmake -S basalt-src -B basalt-build -G Ninja \
   -DCMAKE_BUILD_TYPE=Release -DCMAKE_SKIP_RPATH=ON \
   -DBASALT_MODELS=qwen4exp -DBASALT_CUDA_CC=120 -DBUILD_TESTING=OFF
 cmake --build basalt-build --target basalt
-python3 "$plugin_dir/engine/package_basalt.py" basalt-src basalt-linux-sm120.tar.gz
+python3 "$plugin_dir/qwen4/engine/package_basalt.py" basalt-src basalt-linux-sm120.tar.gz
 ```
 
 For Q8, the loader reads each expert’s gate, up and down matrices from their original GGUF byte ranges. The second shard supplies the n-gram embedding table. The engine uses all 40 trunk layers and the original F16 projector. For native MTP, `--drafter mtp --qwen-mtp-pack FILE` reads the matching NVFP4 publisher pack’s MTP sections directly. The Q8 trunk uses its original output head and vocabulary. When the pack lacks a draft vocabulary section, `--qwen-mtp-vocab` reads the 106,056 original token IDs in the maintainer’s `data/draft-vocab/qwen4-mtp.txt`. The llama.cpp option uses Unsloth’s published Q8_0 GGUF draft.
