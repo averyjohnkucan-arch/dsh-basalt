@@ -2,11 +2,11 @@
   "version": "0.7.2",
   "source": "https://github.com/averyjohnkucan-arch/basalt",
   "url": "https://github.com/averyjohnkucan-arch/basalt/releases/download/v0.7.2-merged/basalt-v0.7.2-merged-linux-x64.tar.gz",
-  "sha256": "062f285b674a1b4b",
+  "sha256": "062f285b674a1b4b89689795b201c6d5eeabe34c0a978a58b4cc9653056c5a56",
   "platform": "linux-x64",
   "cuda": "13",
   "computeCapability": "12.0",
-  "sourceRevision": "41b0e75",
+  "sourceRevision": "27fab8d14f0c",
   "features": [
     "fp8-ple",
     "mixed-nvfp4-q8",
@@ -17,7 +17,7 @@
     "qwen4exp-writer-edit",
     "qwen4-pack"
   ],
-  "nativeAsset": "basalt-0.6.2-dsh-linux-sm120.gz",
+  "nativeAsset": "basalt-0.7.2-merged-linux-sm120.gz",
   "nativeUrl": "https://github.com/averyjohnkucan-arch/basalt/releases/download/v0.7.2-merged/basalt-0.7.2-merged-linux-sm120.gz",
   "nativeSha256": "b403c459bf59dcb860935823f71df843417702608a07fbc3da99bff350891790",
   "nativeArchiveSha256": "2358df9e2ab3678875479fcfb746e5b1f17d669c00d4cb6c15b61324487bf215"

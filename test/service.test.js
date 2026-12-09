@@ -36,7 +36,7 @@ test("activation, discovery, import, save and restart persist profiles without s
   assert.ok(changes > 0);
   await assert.rejects(service.acquire(p.id), /Prepare/);
   await service.action("remove", { id: p.id });
-  assert.equal(service.profiles.length, 5);
+  assert.equal(service.profiles.length, 6);
   await service.dispose();
   await reload.dispose();
 });

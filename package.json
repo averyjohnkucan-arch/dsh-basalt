@@ -1,6 +1,6 @@
 {
   "name": "dsh-basalt",
-  "version": "0.5.6",
+  "version": "0.5.7",
   "description": "Basalt Blackwell model provider for DSH: native model packs, saved profiles, reasoning controls, CPU reservation and shared GPU scheduling.",
   "type": "module",
   "license": "MIT",
@@ -48,9 +48,7 @@
     "qwen4/engine/LICENSE.basalt",
     "qwen4/engine/*.patch",
     "qwen4/engine/*.py",
-    "qwen4/engine/basalt-linux-sm120.tar.gz",
     "scripts/bench-qwen4.mjs",
-    "qwen4/engine/basalt-linux-sm120-v3.tar.gz",
     "qwen4/engine/basalt-qwen4-nvfp4-kv.patch"
   ],
   "scripts": {

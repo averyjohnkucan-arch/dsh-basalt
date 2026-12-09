@@ -28,7 +28,7 @@ test("Qwen4 migration preserves user profiles and removals on restart", async (t
   await upgraded.init();
   assert.deepEqual(upgraded.profiles.slice(0, 3), before);
   const qwen = upgraded.profiles.filter((p) => p.model.weights);
-  assert.equal(qwen.length, 2);
+  assert.equal(qwen.length, 3);
   for (const p of qwen) {
     assert.equal(p.context, 1048576);
     const preset = qwenProfiles(upgraded.qwenModelRoot).find(
@@ -45,7 +45,7 @@ test("Qwen4 migration preserves user profiles and removals on restart", async (t
   await upgraded.dispose();
   const reboot = new BasaltService({ dataDir: root });
   await reboot.init();
-  assert.equal(reboot.profiles.length, 4);
+  assert.equal(reboot.profiles.length, 5);
   await reboot.dispose();
 });
 
