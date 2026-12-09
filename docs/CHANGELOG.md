@@ -1,0 +1,49 @@
+# Changelog
+
+## 0.5.7
+
+- Normalize profiles created by import and download with the new memory and draft fields.
+- Dedupe saved profiles on every startup and persist the result.
+- Refresh the pinned package tarball and its lockfile integrity.
+- Update tests, README links, HANDOFF versions, and package metadata.
+
+## 0.5.6
+
+- Publish the merged engine as runtime 0.7.2 with a matching base archive.
+- Add the Q8 base profile and stop the migration from deleting it.
+- Include the MTP draft file and DFlash2 weights in portable Qwen4 exports.
+- Replace a stale runtime at the same version instead of failing.
+- Read the F8 PLE table scale; add the per-session control vector flag.
+- Cache verified binary hashes by inode, size, and mtime.
+
+## 0.5.5
+
+- Add the DeepSeek control vector for the merged engine (5,120-wide kernel).
+- Add external Engram loading for DeepSeek packs.
+- Expose `specWindow` and `draftExperts` for DSpark profiles.
+- Ship DeepSeek profiles with DSpark K5 and K6 windows.
+
+## 0.5.4
+
+- Merge the engine fork: upstream 0a603b5 plus the VNNI dispatch, DeepSeek patches, and Flash Next PLE support.
+- Install the merged binary as the plugin runtime.
+- Move the profile store to 8 GiB RAM and 32 GiB disk conversation caches.
+
+## 0.5.3
+
+- Serve Qwen4 on the merged engine with one execution slot, KV streaming, and the expert profile.
+- Set Qwen4 profiles to the full 1M context with DFlash2.
+
+## 0.5.2
+
+- Add profile fields for execution slots, KV streaming, and the expert placement file.
+- Drop the fork-only `qwen-kv-gpu-percent` option from generated configs.
+
+## 0.5.1
+
+- Add DSpark window and expert-count fields to the profile schema.
+
+## 0.5.0
+
+- Point the plugin at the merged runtime.
+- Refresh the bundled native binary and manifests.

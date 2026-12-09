@@ -1,15 +1,23 @@
 # Basalt for DeepSeek Harness
 
-Basalt adds Qwen4-35B-A3B with two GPU-resident NVFP4-weight configurations to the Harness model picker. The same provider also serves the saved Qwen3.8 Flash Next NVFP4 profiles and DeepSeek V4.1 Flash 1017 GSQ-RCO IQ2_XXS. Each model has its own reasoning controls and refusal edit.
+Basalt adds Qwen4-35B-A3B, Qwen 3.8 Flash Next, and DeepSeek V4.1 Flash to the Harness model picker. One merged engine serves all three. Profiles carry their own KV type, memory budgets, draft window, and reasoning controls.
 
+
+## Documentation
+
+- [Engine](docs/ENGINE.md): source, patches, build, runtime layout, hashes, limits.
+- [Plugin](docs/PLUGIN.md): install, profiles, fields, caches, scheduler, troubleshooting.
+- [Operations](docs/OPERATIONS.md): verify, install, update, rollback, diagnosis.
+- [Audit record](docs/AUDIT.md): six audit passes and the fixes they produced.
+- [Changelog](docs/CHANGELOG.md).
 
 ## Production picker exports
 
-The five Basalt entries from the installed DSH model picker each have one portable JSON. Each profile includes its stable picker ID, saved settings, file roles and pinned sources. [Production profiles](model-restore/profiles)
+The six Basalt entries from the installed DSH model picker each have one portable JSON. Each profile includes its stable picker ID, saved settings, file roles and pinned sources. [Production profiles](model-restore/profiles)
 
 ## Qwen4 in the composer
 
-Select **Qwen4-35B-A3B · NVFP4 · INT8 KV · DFlash2 K7** or **Qwen4-35B-A3B · NVFP4 · NVFP4 KV · DFlash2 K7** in the DSH model picker. INT8 is the default. Both entries use the [Basalt maintainer’s original checkpoint](https://huggingface.co/jesdga/Qwen4-35B-A3B-Basalt), resident vision, and a full 1,048,576-token GPU cache.
+Select **Qwen4-35B-A3B · NVFP4 · INT8 KV · DFlash2 K7** or **Qwen4-35B-A3B · NVFP4 · NVFP4 KV · DFlash2 K7** in the DSH model picker. INT8 is the default. Both entries use the [Basalt maintainer’s original checkpoint](https://huggingface.co/jesdga/Qwen4-35B-A3B-Basalt), resident vision, and a 1,048,576-token context with KV streamed from pinned RAM. Both entries need a single execution slot.
 
 | Target KV | Cold prefill, tok/s | Decode, tok/s | Peak host PSS, GiB | Peak GPU, GiB |
 | --- | ---: | ---: | ---: | ---: |
