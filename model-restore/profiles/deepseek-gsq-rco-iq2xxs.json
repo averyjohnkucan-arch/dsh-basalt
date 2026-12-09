@@ -120,7 +120,7 @@
   "picker": {
     "provider": "basalt",
     "stableId": "2533a9dc-b99e-4e74-8dac-8601b3d642fc",
-    "pluginRelease": "v0.5.10",
+    "pluginRelease": "v0.5.11",
     "gpu": "0",
     "nativeRuntime": {
       "version": "0.7.2",

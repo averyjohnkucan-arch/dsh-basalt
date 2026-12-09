@@ -1,6 +1,6 @@
 # Releasing and restoring this Basalt provider
 
-Version 0.5.10 supports DSH 0.2.2-rc.4 and rc.5. The original three model registrations use Basalt 0.7.2 at `27fab8d14f0c`. The three Qwen4-35B-A3B registrations use the maintainer’s Qwen4 implementation at `0a603b553c8f9531212be52755cb6df5def20c33` with the patch in `qwen4/engine`. They read the original jesdga NVFP4 pack on the model drive. The NVFP4-weight entries offer independent NVFP4 and INT8 target-cache profiles with DFlash2 K7. The install archive includes the merged runtime. The Qwen4 runtime downloads from its own release during setup. [Installation](README.md#install-and-restore) · [Historical RC4 release](https://github.com/averyjohnkucan-arch/dsh-basalt/releases/tag/v0.2.0)
+Version 0.5.11 supports DSH 0.2.2-rc.4 and rc.5. The original three model registrations use Basalt 0.7.2 at `27fab8d14f0c`. The three Qwen4-35B-A3B registrations use the maintainer’s Qwen4 implementation at `0a603b553c8f9531212be52755cb6df5def20c33` with the patch in `qwen4/engine`. They read the original jesdga NVFP4 pack on the model drive. The NVFP4-weight entries offer independent NVFP4 and INT8 target-cache profiles with DFlash2 K7. The install archive includes the merged runtime. The Qwen4 runtime downloads from its own release during setup. [Installation](README.md#install-and-restore) · [Historical RC4 release](https://github.com/averyjohnkucan-arch/dsh-basalt/releases/tag/v0.2.0)
 
 ## What needs to survive a wipe
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.11
+
+- Map the NVFP4 target-KV Qwen4 profile to its bare preset id; add a regression test covering all three ids.
+
 ## 0.5.10
 
 - Distinguish Qwen4 NVFP4 and NVFP4-KV preset ids so restore and smoke commands address the intended profile.

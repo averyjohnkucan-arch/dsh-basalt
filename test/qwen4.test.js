@@ -10,7 +10,7 @@ import {
   checkpointKv,
   fixedCacheProfile,
 } from "../qwen4/lib/config.js";
-import { migrateNvfp4Pack, qwenFileEntries, qwenProfiles } from "../lib/qwen4.js";
+import { migrateNvfp4Pack, qwenFileEntries, qwenPresetId, qwenProfiles } from "../lib/qwen4.js";
 import { validateProfile } from "../lib/models.js";
 
 test("Qwen4 migration preserves user profiles and removals on restart", async (t) => {
@@ -199,4 +199,9 @@ test("the release removes the retired seeded Q8 picker entry on upgrade and rest
   await updated.restorePresets();
   assert.deepEqual(updated.profiles.map((p) => p.id), wanted);
   await updated.dispose();
+});
+
+test("Qwen4 preset ids match profile ids for every target KV", () => {
+  for (const profile of qwenProfiles("/models"))
+    assert.equal(qwenPresetId(profile.model, profile.kv), profile.id);
 });
