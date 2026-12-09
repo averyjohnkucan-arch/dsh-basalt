@@ -27,6 +27,7 @@ test("offline composer profiles retain portable IDs, settings and checkpoint con
       ["67a78e05-eb06-49a6-bb3a-204a4fec0f6d", "fp16"],
       ["qwen4-35b-a3b-nvfp4-" + defaultNvfp4Kv + "-kv", defaultNvfp4Kv],
       ["qwen4-35b-a3b-nvfp4", "nvfp4"],
+      ["qwen4-35b-a3b-q8-k-xl", "fp16"],
     ],
   );
   for (const p of svc.profiles) {
@@ -75,7 +76,7 @@ test("managed historical engines upgrade side by side", async (t) => {
   );
   const svc = new BasaltService({ dataDir: root });
   await svc.init();
-  assert.equal(svc.settings.runtimeDir, join(root, "runtime/v0.6.2"));
+  assert.equal(svc.settings.runtimeDir, join(root, "runtime/v0.7.2"));
   assert.equal(await readFile(join(old, "dsh-engine.json"), "utf8"), receipt);
   await svc.dispose();
 });

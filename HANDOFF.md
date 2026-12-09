@@ -1,6 +1,6 @@
 # Releasing and restoring this Basalt provider
 
-Version 0.4.1 supports DSH 0.2.2-rc.4 and rc.5. The original three model registrations use Basalt 0.6.2 at `9085245e027788e0a08a1d9465d73150b994c2d6`. The two Qwen4-35B-A3B registrations use the maintainer’s Qwen4 implementation at `0a603b553c8f9531212be52755cb6df5def20c33` with the patch in `qwen4/engine`. They read the original jesdga NVFP4 pack on the model drive. The NVFP4-weight entries offer independent NVFP4 and INT8 target-cache profiles with DFlash2 K7. The install archive includes both native runtimes. [Installation](README.md#install-and-restore) · [Historical RC4 release](https://github.com/averyjohnkucan-arch/dsh-basalt/releases/tag/v0.2.0)
+Version 0.5.7 supports DSH 0.2.2-rc.4 and rc.5. The original three model registrations use Basalt 0.7.2 at `9085245e027788e0a08a1d9465d73150b994c2d6`. The two Qwen4-35B-A3B registrations use the maintainer’s Qwen4 implementation at `0a603b553c8f9531212be52755cb6df5def20c33` with the patch in `qwen4/engine`. They read the original jesdga NVFP4 pack on the model drive. The NVFP4-weight entries offer independent NVFP4 and INT8 target-cache profiles with DFlash2 K7. The install archive includes both native runtimes. [Installation](README.md#install-and-restore) · [Historical RC4 release](https://github.com/averyjohnkucan-arch/dsh-basalt/releases/tag/v0.2.0)
 
 ## What needs to survive a wipe
 
@@ -26,7 +26,7 @@ The model registry keeps its original UUIDs. Use the shipped `instance-default.p
 npm ci
 npm run build
 npm run check
-BASALT_SOURCE=/path/to/basalt-0.6.2 BASALT_PYTHON=/path/to/runtime/.venv/bin/python npm test
+BASALT_SOURCE=/path/to/basalt-0.7.2 BASALT_PYTHON=/path/to/runtime/.venv/bin/python npm test
 python3.12 -m unittest discover -s model-restore -p test_acquisition.py
 node scripts/restore-instance.mjs --all --model-dir /path/to/Models
 DSH_BASALT_RESIDENT_GIB=12 node scripts/smoke-gpu.mjs --model qwen-nvfp4-q8-hybrid
@@ -51,4 +51,4 @@ On December 3, 2026, the RC5 catalog exposed all five reasoning levels, with Med
 | First-use restore, file identity caching and scheduler admission | `scripts/ensure-preset.py`, `lib/service.js` |
 | Current upstream and replacement executable digests | `engine.json`, `scripts/prepare-engine.py` |
 | Composer options and the native request | `lib/thinking.js`, `lib/adapter.js`, `lib/projection.js` |
-| CUDA changes and separate DeepSeek Engram reader | `patches/basalt-0.6.2-dsh.patch` |
+| CUDA changes and separate DeepSeek Engram reader | `patches/basalt-0.7.2-dsh.patch` |
