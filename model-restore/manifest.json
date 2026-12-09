@@ -225,7 +225,7 @@
           }
         },
         "requiredEngineFeatures": [
-          "deepseek_external_engram"
+          "deepseek-external-engram"
         ]
       },
       "conversion": {

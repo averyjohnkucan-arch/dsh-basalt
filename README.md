@@ -13,7 +13,7 @@ Basalt adds Qwen4-35B-A3B, Qwen 3.8 Flash Next, and DeepSeek V4.1 Flash to the H
 
 ## Production picker exports
 
-The six Basalt entries from the installed DSH model picker each have one portable JSON. Each profile includes its stable picker ID, saved settings, file roles and pinned sources. [Production profiles](model-restore/profiles)
+Five of the six Basalt entries from the installed DSH model picker have a portable JSON. The Q8 entry restores through the plugin seed, not a portable file. Each profile includes its stable picker ID, saved settings, file roles and pinned sources. [Production profiles](model-restore/profiles)
 
 ## Qwen4 in the composer
 
