@@ -6,9 +6,9 @@ mkdir "$build_root"
 build_root=$(cd "$build_root" && pwd)
 revision=$(node -p 'JSON.parse(require("fs").readFileSync(process.argv[1])).sourceRevision' "$plugin/engine.json")
 asset=$(node -p 'JSON.parse(require("fs").readFileSync(process.argv[1])).nativeAsset' "$plugin/engine.json")
-git clone --quiet --depth 1 --branch v0.6.2 https://github.com/jesdga95/basalt.git "$build_root/source"
+git clone --quiet https://github.com/averyjohnkucan-arch/basalt.git "$build_root/source"
+git -C "$build_root/source" checkout --quiet "$revision"
 test "$(git -C "$build_root/source" rev-parse HEAD)" = "$revision"
-git -C "$build_root/source" apply --index "$plugin/patches/basalt-0.6.2-dsh.patch"
 cmake -S "$build_root/source" -B "$build_root/build" -G Ninja -DCMAKE_BUILD_TYPE=Release \
   -DBASALT_MODELS=all -DCMAKE_CUDA_ARCHITECTURES=120a -DBUILD_TESTING=ON
 cmake --build "$build_root/build" --target basalt cvec_parity --parallel "${CMAKE_BUILD_PARALLEL_LEVEL:-4}"

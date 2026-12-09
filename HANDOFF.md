@@ -51,4 +51,4 @@ On December 3, 2026, the RC5 catalog exposed all five reasoning levels, with Med
 | First-use restore, file identity caching and scheduler admission | `scripts/ensure-preset.py`, `lib/service.js` |
 | Current upstream and replacement executable digests | `engine.json`, `scripts/prepare-engine.py` |
 | Composer options and the native request | `lib/thinking.js`, `lib/adapter.js`, `lib/projection.js` |
-| CUDA changes and separate DeepSeek Engram reader | `patches/basalt-0.7.2-dsh.patch` |
+| Fork tree at `27fab8d14f0c` (carries the 0.6.2-era DSH patch and later fixes) | `engine.json` `sourceRevision` |

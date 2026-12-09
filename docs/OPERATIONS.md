@@ -35,7 +35,7 @@ Build the engine, publish the native archive, then update the manifest and the r
 3. Publish a release with both assets.
 4. Set `version`, `url`, `sha256`, `nativeUrl`, `nativeSha256`, and `nativeArchiveSha256` in `engine.json`.
 5. Install the binary into `runtime/<version>` and write the receipt.
-6. Restart DSH so the plugin loads the new manifest and profile fields.
+6. Restart DSH so the plugin loads the new manifest and profile fields. A running process keeps the manifest it loaded; a version change without a restart fails model start with `Expected Basalt <old version>`.
 
 The installer refuses a runtime whose receipt does not match the manifest. Version 0.5.7 moves such a directory aside instead of failing.
 

@@ -32,7 +32,7 @@ Six read-only audit passes covered the engine fork, the runtime, the plugin, the
 
 **Portable roles failed validation.** The exporter emitted `draft` and `dflash2`, and the role whitelist rejected both. The whitelist accepts them, and a Q8 export to import round trip completes.
 
-**The pinned plugin tarball and lockfile were stale.** The profile pointed at an old 0.4.1 package with an old integrity hash, so a reinstall would have restored the previous engine. The tarball now holds 0.5.7, and `pnpm-lock.yaml` records the matching sha512.
+**The pinned plugin tarball and lockfile were stale.** The profile pointed at an old 0.4.1 package with an old integrity hash, so a reinstall would have restored the previous engine. The tarball now holds 0.5.7, and the DSH profile lockfile records the matching sha512.
 
 **Restore metadata drifted.** Profile restore files carried version 0.6.2 next to 0.7.2 hashes. All five now report 0.7.2 and the published revision.
 
