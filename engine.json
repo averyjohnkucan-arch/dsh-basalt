@@ -1,12 +1,12 @@
 {
   "version": "0.6.2",
-  "source": "https://github.com/jesdga95/basalt",
+  "source": "https://github.com/averyjohnkucan-arch/basalt",
   "url": "https://github.com/jesdga95/basalt/releases/download/v0.6.2/basalt-v0.6.2-linux-x64.tar.gz",
   "sha256": "38bf309e4285b467b678baa8163281decb8a411e3da6b33e52019fc113e40af6",
   "platform": "linux-x64",
   "cuda": "13",
   "computeCapability": "12.0",
-  "sourceRevision": "9085245e027788e0a08a1d9465d73150b994c2d6",
+  "sourceRevision": "0a603b553c8f9531212be52755cb6df5def20c33",
   "features": [
     "fp8-ple",
     "mixed-nvfp4-q8",
@@ -16,7 +16,7 @@
     "q8-vnni-int8"
   ],
   "nativeAsset": "basalt-0.6.2-dsh-linux-sm120.gz",
-  "nativeUrl": "https://github.com/averyjohnkucan-arch/dsh-basalt/releases/download/v0.4.2/basalt-0.6.2-dsh-linux-sm120.gz",
-  "nativeSha256": "d598fcb4d980df6c8e18f86105224aea674f336cbe388f6b0b38a2dbac0dd392",
-  "nativeArchiveSha256": "c1def4ea112b50d7c2a7b602954d83f812df0e06374ccaff5f2f42a872c1711a"
+  "nativeUrl": "https://github.com/averyjohnkucan-arch/basalt/releases/download/v0.7.0-merged/basalt-0.7.0-merged-linux-sm120.gz",
+  "nativeSha256": "c81ceb9e84990b0f9c8563c6e97fb4aacc41cf00121dbb2bcbaec51f6d0441dc",
+  "nativeArchiveSha256": "daf4a16b9182b3c7314a31d6ca6c9087b09881a50abbd13d67ec6a7f76f7fe10"
 }
