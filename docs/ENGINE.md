@@ -1,6 +1,6 @@
 # Engine
 
-The plugin runs one Basalt binary. That binary comes from the upstream engine at commit `0a603b5`, plus five local patches. This page records the source, the patches, the build, and the operating limits.
+The plugin runs two Basalt runtimes. The merged runtime comes from fork revision `27fab8d14f0c`, which builds on upstream `0a603b5` plus the patches below. The Qwen4 runtime comes from `0a603b5` with its own patch set. This page records the source, the patches, the build, and the operating limits.
 
 ## Source
 

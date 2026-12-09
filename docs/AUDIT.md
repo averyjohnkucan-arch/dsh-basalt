@@ -34,7 +34,7 @@ Six read-only audit passes covered the engine fork, the runtime, the plugin, the
 
 **The pinned plugin tarball and lockfile were stale.** The profile pointed at an old 0.4.1 package with an old integrity hash, so a reinstall would have restored the previous engine. The tarball now holds 0.5.7, and the DSH profile lockfile records the matching sha512.
 
-**Restore metadata drifted.** Profile restore files carried version 0.6.2 next to 0.7.2 hashes. All five now report 0.7.2 and the published revision.
+**Restore metadata drifted.** Profile restore files carried version 0.6.2 next to 0.7.2 hashes. The three merged-engine profiles report 0.7.2; the two Qwen4 profiles pin the Qwen4 runtime they start.
 
 **Tests encoded old counts.** The Qwen4 suite expected two profiles and a runtime path of `v0.6.2`. Tests now expect the Q8 profile and the 0.7.2 path.
 
