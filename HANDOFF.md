@@ -1,6 +1,6 @@
 # Releasing and restoring this Basalt provider
 
-Version 0.5.7 supports DSH 0.2.2-rc.4 and rc.5. The original three model registrations use Basalt 0.7.2 at `9085245e027788e0a08a1d9465d73150b994c2d6`. The two Qwen4-35B-A3B registrations use the maintainer’s Qwen4 implementation at `0a603b553c8f9531212be52755cb6df5def20c33` with the patch in `qwen4/engine`. They read the original jesdga NVFP4 pack on the model drive. The NVFP4-weight entries offer independent NVFP4 and INT8 target-cache profiles with DFlash2 K7. The install archive includes both native runtimes. [Installation](README.md#install-and-restore) · [Historical RC4 release](https://github.com/averyjohnkucan-arch/dsh-basalt/releases/tag/v0.2.0)
+Version 0.5.7 supports DSH 0.2.2-rc.4 and rc.5. The original three model registrations use Basalt 0.7.2 at `27fab8d14f0c`. The three Qwen4-35B-A3B registrations use the maintainer’s Qwen4 implementation at `0a603b553c8f9531212be52755cb6df5def20c33` with the patch in `qwen4/engine`. They read the original jesdga NVFP4 pack on the model drive. The NVFP4-weight entries offer independent NVFP4 and INT8 target-cache profiles with DFlash2 K7. The install archive includes both native runtimes. [Installation](README.md#install-and-restore) · [Historical RC4 release](https://github.com/averyjohnkucan-arch/dsh-basalt/releases/tag/v0.2.0)
 
 ## What needs to survive a wipe
 
@@ -36,7 +36,7 @@ The GPU smoke uses the registered DSH adapter, checks native vector layers and c
 
 To rebuild on Linux x86-64, install a CUDA 13 development toolchain with Blackwell support, a compatible C++ compiler, CMake, Ninja, Git, Node.js, patchelf and gzip. Run `scripts/build-native.sh /new/build/directory`. The script checks out the pinned upstream commit, applies the tagged patch and builds the native engine and CUDA projection test. Run `build/cvec_parity` from that new directory with CUDA libraries on the loader path. The release fingerprint records the particular Linux build. A changed compiler or source revision requires new digests and new release assets.
 
-Keep new releases immutable. Update the dependency pins and lockfile, inventory changes in native option parsing and request-cache identity, and confirm the two Qwen layouts, DeepSeek's external table and all three direction switches on hardware. Prepare the official runtime with the new engine and run the test suite, then install the packaged result in a fresh DSH Web profile and verify the composer catalog and a real session. Attach the installable plugin archive and the compressed native executable named by `engine.json` to the same GitHub tag. Re-download each asset after publishing and compare its digest.
+Keep new releases immutable. Update the dependency pins and lockfile, inventory changes in native option parsing and request-cache identity, and confirm the three Qwen layouts, DeepSeek's external table and all three direction switches on hardware. Prepare the official runtime with the new engine and run the test suite, then install the packaged result in a fresh DSH Web profile and verify the composer catalog and a real session. Attach the installable plugin archive and the compressed native executable named by `engine.json` to the same GitHub tag. Re-download each asset after publishing and compare its digest.
 
 ## Recorded RC5 run
 
