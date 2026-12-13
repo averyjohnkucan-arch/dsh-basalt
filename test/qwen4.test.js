@@ -598,12 +598,22 @@ test("renamed Q8 imports find installed companions after switching draft mode", 
   const model = { ...profile.model };
   profile.model.path = join(root, "renamed.gguf");
   await writeFile(profile.model.path, "weights");
+  const projector = qwenFileEntries(model, true, "off").find(
+    (p) => p.role === "projector",
+  );
+  await mkdir(dirname(projector.path), { recursive: true });
+  await writeFile(projector.path, "installed projector");
+  profile.vision = true;
   for (const mode of ["mtp8", "dflash2"]) {
     profile.draftMode = mode;
     const companion = qwenFileEntries(model, true, mode).at(-1);
     await mkdir(dirname(companion.path), { recursive: true });
     await writeFile(companion.path, "installed");
     const runtime = await qwenRuntime(profile, service);
+    assert.equal(
+      await realpath(join(runtime.config.models, projector.relative)),
+      projector.path,
+    );
     assert.equal(
       await realpath(join(runtime.config.nvModels, companion.relative)),
       companion.path,
@@ -613,5 +623,51 @@ test("renamed Q8 imports find installed companions after switching draft mode", 
       companion.path,
     );
     await runtime.dispose();
+  }
+});
+
+test("all pinned Qwen files are reused from the shared library when an import is incomplete", async (t) => {
+  const root = await temporary(t);
+  const service = {
+    root,
+    qwenModelRoot: join(root, "library"),
+    settings: { coresKeptFree: 0 },
+  };
+  for (const location of ["renamed", "relocated"]) {
+    for (const preset of qwenProfiles(service.qwenModelRoot)) {
+      const profile = qwenProfiles(join(root, "drive")).find(
+        (p) => p.id === preset.id,
+      );
+      profile.id += location;
+      if (location === "renamed")
+        profile.model.path = join(root, "renamed.bin");
+      for (const mode of ["off", "mtp8", "dflash2"]) {
+        profile.draftMode = mode;
+        profile.vision = true;
+        const shared = qwenFileEntries(preset.model, true, mode);
+        for (const { path, role } of shared) {
+          await mkdir(dirname(path), { recursive: true });
+          await writeFile(path, role);
+        }
+        const expected = shared.map((f) => f.path);
+        assert.deepEqual(
+          qwenExportEntries(profile, service).map((f) => f.path),
+          expected,
+        );
+        const runtime = await qwenRuntime(profile, service);
+        for (const part of shared) {
+          const nv =
+            profile.model.weights === "nvfp4" ||
+            ["mtp-pack", "dflash2"].includes(part.role);
+          const path = join(
+            nv ? runtime.config.nvModels : runtime.config.models,
+            part.relative,
+          );
+          assert.equal(await realpath(path), part.path);
+        }
+        await runtime.dispose();
+        if (profile.model.weights === "nvfp4") break;
+      }
+    }
   }
 });
