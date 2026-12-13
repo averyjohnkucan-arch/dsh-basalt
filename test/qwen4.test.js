@@ -450,6 +450,24 @@ test("export includes the companions acquired after importing renamed Q8 shards"
       await writeFile(dest, entry.role);
     }
     await runtime.dispose();
+    // A drive remount can make a second copy visible beside the renamed shards.
+    // The private copy must remain usable for both setup and export.
+    for (const part of parts.filter((p) => !src[p.role])) {
+      await mkdir(dirname(part.path), { recursive: true });
+      await writeFile(part.path, part.role);
+    }
+    const reopened = await qwenRuntime(profile, service);
+    for (const part of qwenExportEntries(profile, service).filter(
+      (p) => !src[p.role],
+    )) {
+      const folder =
+        part.role === "projector"
+          ? reopened.config.models
+          : reopened.config.nvModels;
+      assert.equal(part.path, join(folder, part.relative));
+      assert.equal(await realpath(part.path), part.path);
+    }
+    await reopened.dispose();
     const manifest = await exportConfig(profile, signal, undefined, service);
     assert.deepEqual(
       manifest.files.map((f) => f.role),
