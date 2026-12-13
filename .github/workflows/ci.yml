@@ -53,3 +53,15 @@ jobs:
           OPENBLAS_NUM_THREADS: "1"
       # Only the release build has the two native archives needed for installation.
       - run: node --check scripts/smoke-gpu.mjs
+      - name: Check restore payload after Python tests
+        run: |
+          npm pack --ignore-scripts --dry-run --json > "$RUNNER_TEMP/pack.json"
+          python - "$RUNNER_TEMP/pack.json" <<'PY'
+          import json, subprocess, sys
+          with open(sys.argv[1]) as f:
+              files = json.load(f)[0]["files"]
+          actual = {f["path"] for f in files if f["path"].startswith("model-restore/")}
+          expected = set(subprocess.check_output(["git", "ls-files", "model-restore"], text=True).splitlines())
+          if actual != expected:
+              raise SystemExit(f"Unexpected restore payload difference {sorted(actual ^ expected)}")
+          PY

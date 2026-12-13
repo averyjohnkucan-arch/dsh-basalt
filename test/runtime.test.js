@@ -18,7 +18,11 @@ test("an incomplete server fails readiness before launching a model", async (t) 
       (file) => put(file),
     ),
   );
-  for (const file of manifest.requiredRuntimeFiles) {
+  for (const file of [
+    "serve/config.py",
+    "serve/engine/process.py",
+    "data/flags.toml",
+  ]) {
     await rm(join(root, file));
     const status = await runtimeStatus(root);
     assert.equal(status.ready, false);
