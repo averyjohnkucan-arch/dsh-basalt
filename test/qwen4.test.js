@@ -1,5 +1,7 @@
-import { defaultNvfp4Kv } from "../qwen4/lib/config.js";
+import { defaultNvfp4Kv, manifest } from "../qwen4/lib/config.js";
 import test from "node:test";
+import { join, dirname } from "node:path";
+import { mkdir, writeFile, readFile, realpath } from "node:fs/promises";
 import assert from "node:assert/strict";
 import { BasaltService } from "../lib/service.js";
 import { temporary } from "./helpers.js";
@@ -15,6 +17,8 @@ import {
   qwenFileEntries,
   qwenPresetId,
   qwenProfiles,
+  qwenRuntime,
+  qwenImported,
 } from "../lib/qwen4.js";
 import { validateProfile } from "../lib/models.js";
 
@@ -240,12 +244,12 @@ test("Qwen4 preset ids match profile ids for every target KV", () => {
     assert.equal(qwenPresetId(profile.model, profile.kv), profile.id);
 });
 
-test("Q8 uses a split 1M FP16 cache by default and preserves custom placement", async (t) => {
+test("Q8 retains its original all-GPU 1M FP16 cache and reports known capacity limits", async (t) => {
   const root = await temporary(t);
   const first = new BasaltService({ dataDir: root });
   await first.init();
   const q8 = first.profiles.find((p) => p.model.weights === "q8");
-  assert.equal(q8.gpuKvPercent, 50);
+  assert.equal(q8.gpuKvPercent, 100);
   assert.equal(q8.kv, "fp16");
   assert.equal(q8.context, 1048576);
   assert.equal(q8.draftMode, "dflash2");
@@ -254,13 +258,97 @@ test("Q8 uses a split 1M FP16 cache by default and preserves custom placement", 
     state.profiles.find((p) => p.id === q8.id).unavailableOnBlackwellLaptop24,
     [100],
   );
-  await first.action("save", { profile: { id: q8.id, gpuKvPercent: 100 } });
+  await first.action("save", { profile: { id: q8.id, gpuKvPercent: 80 } });
   await first.dispose();
   const next = new BasaltService({ dataDir: root });
   await next.init();
-  assert.equal(next.profile(q8.id).gpuKvPercent, 100);
+  assert.equal(next.profile(q8.id).gpuKvPercent, 80);
   await next.action("remove", { id: q8.id });
   await next.restorePresets();
-  assert.equal(next.profile(q8.id).gpuKvPercent, 50);
+  assert.equal(next.profile(q8.id).gpuKvPercent, 100);
   await next.dispose();
+});
+
+test("Q8 first preparation and reopening keep the canonical assets and imported companions", async (t) => {
+  for (const imported of [false, true]) {
+    const root = await temporary(t);
+    const profile = qwenProfiles(root).find((p) => p.model.weights === "q8");
+    const parts = qwenFileEntries(profile.model, profile.vision, "dflash2");
+    const service = {
+      root,
+      qwenModelRoot: root,
+      settings: { coresKeptFree: 0, python: "python3.12" },
+    };
+    if (imported) {
+      const source = join(root, "my-pack");
+      await writeFile(source, "user weights");
+      profile.model.path = source;
+      profile.model.sourceFiles = { model: source };
+    }
+    const first = await qwenRuntime(profile, service);
+    assert.equal(first.python, "python3.12");
+    const home = imported
+      ? join(root, "qwen4-links", profile.id)
+      : join(root, "Qwen4-35B-A3B");
+    assert.equal(first.config.models, join(home, "unsloth"));
+    assert.equal(first.config.nvModels, join(home, "basalt"));
+    const config = join(first.config.nvModels, "DFlash2", "config.json");
+    const dst = parts.map((p) =>
+      join(
+        p.role === "dflash2" ? first.config.nvModels : first.config.models,
+        p.relative,
+      ),
+    );
+    if (!imported)
+      assert.deepEqual(
+        dst,
+        parts.map((p) => p.path),
+      );
+    for (const f of [...dst, config]) {
+      if (imported && f === dst[0]) continue;
+      await mkdir(dirname(f), { recursive: true });
+      await writeFile(f, "downloaded");
+    }
+    await first.dispose();
+    const next = await qwenRuntime(profile, service);
+    assert.equal(next.config.nvModels, first.config.nvModels);
+    for (const f of [...dst, config]) {
+      if (imported && f === dst[0])
+        assert.equal(await realpath(f), profile.model.path);
+      else assert.equal(await readFile(f, "utf8"), "downloaded");
+    }
+    await next.dispose();
+  }
+});
+
+test("Q8 Auto has no draft file and explicit MTP uses the NVFP4 companion", () => {
+  const profile = qwenProfiles("/models").find((p) => p.model.weights === "q8");
+  for (const mode of ["auto", "off", "mtp3", "mtp8", "dflash2"]) {
+    const files = qwenFileEntries(profile.model, false, mode);
+    assert.deepEqual(
+      files.map((f) => f.role),
+      [
+        "model",
+        "model-shard",
+        ...(mode === "dflash2"
+          ? ["dflash2"]
+          : mode.startsWith("mtp")
+            ? ["mtp-pack"]
+            : []),
+      ],
+    );
+    if (mode.startsWith("mtp"))
+      assert.equal(files[2].path, qwenProfiles("/models")[0].model.path);
+  }
+  const legacy = qwenFileEntries(profile.model, false, "auto").map((f) => ({
+    ...f,
+    size: manifest.files.find((entry) => entry.path === f.relative).bytes,
+  }));
+  const model = qwenImported(
+    "q8",
+    [...legacy, { role: "draft", path: "ignored" }],
+    false,
+    "auto",
+  );
+  assert.equal(model.sourceFiles.draft, undefined);
 });
