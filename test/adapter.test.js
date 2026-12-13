@@ -165,3 +165,47 @@ test("failed/aborted streams always release GPU admission", async () => {
   } catch {}
   assert.equal(releases, 1);
 });
+
+test("first request applies the mode for a newly identified checkpoint and releases on error", async () => {
+  let p = { id: "offline", model: { architecture: "qwen4exp" } },
+    released = 0,
+    wire;
+  const service = {
+    profile: () => p,
+    shutdown: new AbortController(),
+    acquire: async () => {
+      p = {
+        ...p,
+        model: {
+          architecture: "qwen4exp",
+          checkpointName: "Qwen3.8-Flash-Next",
+          layerCount: 48,
+          embeddingLength: 2560,
+        },
+      };
+      return {
+        state: {},
+        release() {
+          released++;
+        },
+      };
+    },
+  };
+  const adapter = new BasaltAdapter({}, service);
+  adapter.delegate = (_provider, _profile, _state, payload) => ({
+    resolveModel: async () => ({}),
+    prepareCall: async () => ({
+      async *stream() {
+        wire = payload;
+        yield { type: "finish" };
+      },
+    }),
+  });
+  const call = await adapter.prepareCall("basalt", p.id);
+  await Array.fromAsync(call.stream({ reasoningEffort: "medium" }));
+  assert.equal(wire.experimental_speed_projection, false);
+  await assert.rejects(
+    Array.fromAsync(call.stream({ reasoningEffort: "invalid" })),
+  );
+  assert.equal(released, 2);
+});

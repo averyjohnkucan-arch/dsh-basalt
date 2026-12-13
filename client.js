@@ -139,7 +139,14 @@ var package_default = {
     "assets/profiles.json",
     "scripts/restore-instance.mjs",
     "HANDOFF.md",
-    "model-restore",
+    "model-restore/**/*.py",
+    "model-restore/**/*.txt",
+    "model-restore/*.md",
+    "model-restore/converter/LICENSE",
+    "model-restore/manifest.json",
+    "model-restore/profiles/*.json",
+    "model-restore/layouts/*.json.gz",
+    "model-restore/sidecars/*.bin",
     "scripts/ensure-preset.py",
     "scripts/build-native.sh",
     "scripts/smoke-gpu.mjs",
@@ -246,6 +253,9 @@ function Profile({ profile, architectures, busy, act }) {
   const [p, set] = (0, import_react3.useState)(profile);
   const edit = (key, value) => set((old) => ({ ...old, [key]: value }));
   (0, import_react3.useEffect)(() => set(profile), [profile.id]);
+  (0, import_react3.useEffect)(() => {
+    set((draft) => ({ ...draft, kv: profile.kv }));
+  }, [profile.kv]);
   return /* @__PURE__ */ import_react3.default.createElement("details", { className: "basalt-model" }, /* @__PURE__ */ import_react3.default.createElement("summary", null, profile.name, " ", /* @__PURE__ */ import_react3.default.createElement("small", null, profile.running ? profile.active ? "Answering" : "Loaded" : "Unloaded", " ", "\xB7 ", gib(profile.model.size))), /* @__PURE__ */ import_react3.default.createElement("p", { className: "basalt-path" }, profile.model.path), /* @__PURE__ */ import_react3.default.createElement(
     "form",
     {
@@ -271,9 +281,7 @@ function Profile({ profile, architectures, busy, act }) {
         onChange: (e) => edit("context", Number(e.target.value)),
         required: true
       }
-    )), /* @__PURE__ */ import_react3.default.createElement("label", null, "KV cache", p.model.architecture === "qwen4-35b-a3b" && p.model.weights === "q8" ? /* @__PURE__ */ import_react3.default.createElement("input", { readOnly: true, value: "FP16" }) : /* @__PURE__ */ import_react3.default.createElement("select", { value: p.kv, onChange: (e) => edit("kv", e.target.value) }, (p.kvChoices ?? architectures[p.model.architecture].kv).map(
-      (k) => /* @__PURE__ */ import_react3.default.createElement("option", { key: k, value: k }, k === "auto" ? "Tuned for GPU residency" : k)
-    ))), p.model.architecture === "qwen4-35b-a3b" && /* @__PURE__ */ import_react3.default.createElement(import_react3.default.Fragment, null, /* @__PURE__ */ import_react3.default.createElement("label", null, "KV cache on GPU", /* @__PURE__ */ import_react3.default.createElement(
+    )), /* @__PURE__ */ import_react3.default.createElement("label", null, "KV cache", p.model.architecture === "qwen4-35b-a3b" && p.model.weights === "q8" ? /* @__PURE__ */ import_react3.default.createElement("input", { readOnly: true, value: "FP16" }) : /* @__PURE__ */ import_react3.default.createElement("select", { value: p.kv, onChange: (e) => edit("kv", e.target.value) }, (profile.kvChoices ?? architectures[profile.model.architecture].kv).map((k) => /* @__PURE__ */ import_react3.default.createElement("option", { key: k, value: k }, k === "auto" ? "Tuned for GPU residency" : k)))), p.model.architecture === "qwen4-35b-a3b" && /* @__PURE__ */ import_react3.default.createElement(import_react3.default.Fragment, null, /* @__PURE__ */ import_react3.default.createElement("label", null, "KV cache on GPU", /* @__PURE__ */ import_react3.default.createElement(
       "select",
       {
         value: p.gpuKvPercent ?? 50,

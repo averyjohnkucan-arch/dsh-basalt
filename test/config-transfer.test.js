@@ -1,4 +1,6 @@
 import test from "node:test";
+import { importedProfile } from "../lib/config-transfer.js";
+import { defaultProfiles, presetOptions } from "../lib/presets.js";
 import assert from "node:assert/strict";
 import { mkdir, rename, open } from "node:fs/promises";
 import { join } from "node:path";
@@ -62,6 +64,7 @@ test("portable Basalt config verifies the entire pack and creates an independent
   const exported = await job("export-config", { id: p.id });
   assert.equal(exported.status, "complete", exported.error);
   const config = exported.result;
+  assert.equal(config.settings.profileBudgetsVersion, 1);
   assert.ok(!JSON.stringify(config).includes(root));
   assert.equal(config.files.length, 1);
   config.settings.gpu = "7";
@@ -98,4 +101,59 @@ test("portable Basalt config verifies the entire pack and creates an independent
   assert.equal(bad.status, "failed");
   assert.match(bad.error, /No exact size and MD5 match/);
   assert.equal(s.profiles.length, beforeFailure);
+});
+
+test("portable import applies the saved-profile migration without overriding modern auto", () => {
+  const hybrid = defaultProfiles("/models").find(
+    (p) => p.id === "67a78e05-eb06-49a6-bb3a-204a4fec0f6d",
+  );
+  for (const kv of ["q4_0", "k8v4", "fp16"]) {
+    const settings = { kv, residentBudgetGiB: 0 };
+    const legacy = importedProfile(hybrid.model, {
+      name: "Old preset",
+      settings,
+    });
+    assert.equal(legacy.kv, kv === "fp16" ? "fp16" : "int8");
+    assert.equal(presetOptions(legacy, "/models")["resident-budget-gib"], 92);
+  }
+  const modern = importedProfile(hybrid.model, {
+    name: "Auto",
+    settings: { profileBudgetsVersion: 1, kv: "fp16", residentBudgetGiB: 0 },
+  });
+  assert.equal(
+    presetOptions(modern, "/models")["resident-budget-gib"],
+    undefined,
+  );
+});
+
+test("expert rankings move by verified file identity and an offline drive does not block startup", async (t) => {
+  const root = await temporary(t);
+  const weights = join(root, "weights");
+  await mkdir(weights);
+  const { writeFile } = await import("node:fs/promises");
+  const { exportConfig, importConfig } =
+    await import("../lib/config-transfer.js");
+  const source = await modelFile(join(weights, "pack.basalt"));
+  const svc = new BasaltService({ dataDir: root });
+  await svc.init();
+  const p = await svc.action("import", { path: source });
+  const ranking = join(weights, "ranking.bin");
+  await writeFile(ranking, "test ranking");
+  await svc.action("save", { profile: { id: p.id, expertProfile: ranking } });
+  const signal = new AbortController().signal;
+  const manifest = await exportConfig(svc.profile(p.id), signal);
+  await svc.dispose();
+  assert.equal(manifest.settings.expertProfile, undefined);
+  assert.deepEqual(
+    manifest.files.map((f) => f.role),
+    ["model", "expert-profile"],
+  );
+  const renamed = join(weights, "relocated.bin");
+  await rename(ranking, renamed);
+  const next = new BasaltService({ dataDir: root });
+  await next.init();
+  assert.equal(next.profile(p.id).expertProfile, ranking);
+  await next.dispose();
+  const imported = await importConfig(manifest, weights, signal);
+  assert.equal(imported.expertProfile, renamed);
 });

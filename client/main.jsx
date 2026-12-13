@@ -29,6 +29,10 @@ function Profile({ profile, architectures, busy, act }) {
   const [p, set] = useState(profile);
   const edit = (key, value) => set((old) => ({ ...old, [key]: value }));
   useEffect(() => set(profile), [profile.id]);
+  // A restored pack may narrow the KV choices. Keep unrelated unsaved edits.
+  useEffect(() => {
+    set((draft) => ({ ...draft, kv: profile.kv }));
+  }, [profile.kv]);
   return (
     <details className="basalt-model">
       <summary>
@@ -76,13 +80,14 @@ function Profile({ profile, architectures, busy, act }) {
               <input readOnly value="FP16" />
             ) : (
               <select value={p.kv} onChange={(e) => edit("kv", e.target.value)}>
-                {(p.kvChoices ?? architectures[p.model.architecture].kv).map(
-                  (k) => (
-                    <option key={k} value={k}>
-                      {k === "auto" ? "Tuned for GPU residency" : k}
-                    </option>
-                  ),
-                )}
+                {(
+                  profile.kvChoices ??
+                  architectures[profile.model.architecture].kv
+                ).map((k) => (
+                  <option key={k} value={k}>
+                    {k === "auto" ? "Tuned for GPU residency" : k}
+                  </option>
+                ))}
               </select>
             )}
           </label>

@@ -405,3 +405,69 @@ test("picker rates match the shipped native revision and the complete quick coun
     );
   }
 });
+
+test("legacy canonical profiles restore before inspection and imported locations stay independent", async (t) => {
+  const root = await temporary(t),
+    models = join(root, "models");
+  const p = defaultProfiles(models)[5],
+    model = structuredClone(p.model);
+  delete p.model.checkpointName;
+  await writeFile(join(root, "profiles.json"), JSON.stringify([p]));
+  let ready = false,
+    calls = 0;
+  const svc = new BasaltService({ dataDir: root, modelDir: models }, () => {}, {
+    inspectModel: async (path) => {
+      if (!ready) throw Object.assign(Error("offline"), { code: "ENOENT" });
+      assert.equal(path, model.path);
+      return model;
+    },
+    ensurePreset: async (template) => {
+      assert.equal(presetId(template.model), "qwen-nvfp4-q8-hybrid");
+      calls++;
+      ready = true;
+    },
+    runtimeStatus: async () => ({ ready: true }),
+  });
+  await svc.init();
+  await svc.ensureReady(svc.profile(p.id));
+  assert.equal(calls, 1);
+  ready = false;
+  delete svc.profile(p.id).model.checkpointName;
+  svc.profile(p.id).model.path = join(root, "external");
+  await assert.rejects(svc.ensureReady(svc.profile(p.id)), /offline/);
+  assert.equal(calls, 1);
+  await svc.dispose();
+});
+
+test("legacy NVFP4 root relocation resolves former layout before rebinding", async (t) => {
+  const root = await temporary(t),
+    oldDrive = join(root, "old"),
+    newDrive = join(root, "new");
+  const profile = defaultProfiles(oldDrive)[6];
+  profile.model.path = profile.model.path.replace(
+    "/basalt/jesdga/",
+    "/basalt/",
+  );
+  profile.model.size = 45371275429;
+  await writeFile(join(root, "profiles.json"), JSON.stringify([profile]));
+  await writeFile(
+    join(root, "settings.json"),
+    JSON.stringify({
+      modelDir: oldDrive,
+      qwenModelRoot: oldDrive,
+      coresKeptFree: 9999,
+    }),
+  );
+  const svc = new BasaltService({ dataDir: root, modelDir: newDrive });
+  await svc.init();
+  assert.deepEqual(
+    svc.profile(profile.id).model,
+    defaultProfiles(newDrive)[6].model,
+  );
+  assert.equal((await svc.state()).cpuBudget.limit, 1);
+  await assert.rejects(
+    svc.action("settings", { coresKeptFree: 9999 }),
+    /Cores kept free/,
+  );
+  await svc.dispose();
+});
