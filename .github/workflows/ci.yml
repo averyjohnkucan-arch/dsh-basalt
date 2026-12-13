@@ -17,14 +17,30 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Read pinned Basalt revision
+        id: engine
+        run: echo "revision=$(node -p 'require("./engine.json").sourceRevision')" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         with:
           repository: jesdga95/basalt
-          ref: 9085245e027788e0a08a1d9465d73150b994c2d6
+          ref: ${{ steps.engine.outputs.revision }}
           path: upstream
           persist-credentials: false
-      - run: "python -m pip install --only-binary=:all: -r upstream/requirements.txt"
-      - run: git -C upstream apply --check ../patches/basalt-0.6.2-dsh.patch
+      - name: Verify and apply engine patch
+        run: |
+          patch=$(node -p 'require("./engine.json").patch')
+          checksum=$(node -p 'require("./engine.json").patchSha256')
+          echo "$checksum  $patch" | sha256sum --check
+          git -C upstream apply "../$patch"
+      - name: Install server dependencies from the patched source
+        run: |
+          python - <<'PY'
+          import tomllib
+          from pathlib import Path
+          deps = tomllib.loads(Path("upstream/pyproject.toml").read_text())["project"]["dependencies"]
+          Path("server-requirements.txt").write_text("\n".join(deps) + "\n")
+          PY
+          python -m pip install --only-binary=:all: -r server-requirements.txt
       - run: python -m unittest discover -s model-restore -p "test_acquisition.py"
       - run: npm ci
       - run: npm run build && git diff --exit-code -- client.js
@@ -34,8 +50,5 @@ jobs:
           BASALT_SOURCE: ${{ github.workspace }}/upstream
           BASALT_PYTHON: python
           OPENBLAS_NUM_THREADS: "1"
-      - run: npm pack --ignore-scripts
-      - uses: actions/upload-artifact@v4
-        with:
-          name: dsh-basalt-package
-          path: dsh-basalt-*.tgz
+      # Only the release build has the two native archives needed for installation.
+      - run: node --check scripts/smoke-gpu.mjs

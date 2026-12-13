@@ -1,11 +1,12 @@
 #!/usr/bin/env node
-/** Run one real adapter stream and a fixed-prefix off/on/off projection check per preset. */
+/** Stream every selected profile. Probe projection metrics only on the merged engine. */
 import assert from "node:assert/strict";
 import { parseArgs } from "node:util";
 import { execFileSync } from "node:child_process";
 import { readdir, readlink, readFile } from "node:fs/promises";
 import { BasaltService } from "../lib/service.js";
 import { BasaltAdapter } from "../lib/adapter.js";
+import { isQwen4 } from "../lib/qwen4.js";
 import { presetId, presetOptions } from "../lib/presets.js";
 
 const { values } = parseArgs({
@@ -49,15 +50,23 @@ async function holdsSideTable(groupId, expected) {
 }
 try {
   await service.init();
-  const targets = service.profiles.filter(
-    (p) =>
-      presetId(p.model, p.kv) &&
-      (!values.model || values.model.includes(presetId(p.model, p.kv))),
-  );
+  const requested = new Set(values.model);
+  const targets = service.profiles.filter((p) => {
+    const key = presetId(p.model, p.kv);
+    return (
+      key && (!requested.size || requested.has(key) || requested.has(p.id))
+    );
+  });
+  for (const p of targets) {
+    requested.delete(p.id);
+    requested.delete(presetId(p.model, p.kv));
+  }
+  if (requested.size)
+    throw new Error("Unknown preset or profile: " + [...requested].join(", "));
   if (!targets.length) throw new Error("No matching registered preset");
   for (const p of targets) {
     const id = presetId(p.model, p.kv);
-    console.error("Loading " + id);
+    console.error("Loading " + id + " (" + p.name + ")");
     const model = await adapter.resolveModel("basalt", p.id);
     assert.equal(model.reasoning.defaultEffort, "medium");
     assert.ok(model.reasoning.efforts.some((e) => e.id === "uncensored"));
@@ -86,6 +95,20 @@ try {
         outputTokens += chunk.usage?.outputTokens || 0;
     }
     assert.ok(text.trim(), "Expected visible text from the DSH adapter");
+    const resultProfile = {
+      id,
+      profileId: p.id,
+      name: p.name,
+      text,
+      outputTokens,
+    };
+    if (isQwen4(p.model)) {
+      console.log(
+        JSON.stringify({ ...resultProfile, check: "adapter", passed: true }),
+      );
+      await service.unload(p.id);
+      continue;
+    }
     const lease = await service.acquire(p.id, deadline);
     let layers;
     const observations = [];
@@ -204,7 +227,13 @@ try {
         Math.max(0.00001, 2 * row.repeatedEffortDrift),
     );
     console.log(
-      JSON.stringify({ id, layers, text, outputTokens, comparisons, passed }),
+      JSON.stringify({
+        ...resultProfile,
+        check: "adapter+projection",
+        layers,
+        comparisons,
+        passed,
+      }),
     );
     assert.ok(
       passed,

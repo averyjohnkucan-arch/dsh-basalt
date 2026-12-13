@@ -1,14 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { BasaltService } from "../lib/service.js";
 import { BasaltAdapter } from "../lib/adapter.js";
 import { temporary, modelFile } from "./helpers.js";
 
 test(
-  "Basalt v0.6.2 mock server: real launch contract, authenticated readiness, DSH stream, owned cleanup",
+  "Basalt mock server: real launch contract, authenticated readiness, DSH stream, owned cleanup",
   { skip: !process.env.BASALT_SOURCE },
   async (t) => {
     const root = await temporary(t);
@@ -20,19 +19,14 @@ test(
         runtimeStatus: async () => ({ ready: true, libraryDirs: [] }),
         spawn(command, args, options) {
           launch = { command, args, options };
-          const cfg = JSON.parse(
-            readFileSync(args[args.indexOf("--config") + 1], "utf8"),
-          );
           return spawn(
             process.env.BASALT_PYTHON || "python3",
             [
               "-m",
               "serve.server",
               "--mock-engine",
-              "--port",
-              String(cfg.server.port),
-              "--alias",
-              cfg.models[0].alias,
+              "--config",
+              args[args.indexOf("--config") + 1],
               "--api-key",
               args[args.indexOf("--api-key") + 1],
             ],
