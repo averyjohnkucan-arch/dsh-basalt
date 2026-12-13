@@ -22,7 +22,7 @@ These labels record one measurement per tier. They stay fixed if you edit the se
 ## Other choices
 
 - **Qwen 3.8 Flash Next** has NVFP4 GPTQ and NVFP4/Q8 hybrid profiles. These use the merged Basalt runtime, as does DeepSeek.
-- **Qwen4 35B A3B** has two NVFP4 profiles with different conversation cache formats and one Q8 profile. These use a dedicated Qwen4 runtime. The Q8 profile uses FP16 for the cache. Use **KV cache on GPU** to adjust how much conversation data stays on the card.
+- **Qwen4 35B A3B** has two NVFP4 profiles with different conversation cache formats and one Q8 profile. These use a dedicated Qwen4 runtime. The Q8 profile keeps FP16 precision and defaults to 50% of the cache on the GPU. The rest uses system RAM. If an earlier Q8 profile at 100% fails to allocate session memory on a 24 GiB card, select 50%, save and reload. Use **KV cache on GPU** to adjust how much conversation data stays on the card.
 
 ## Loading and switching
 

@@ -1,14 +1,14 @@
 # Releasing and restoring this Basalt provider
 
-Version 0.5.11 supports DSH 0.2.2-rc.4 and rc.5. The original three model registrations use Basalt 0.7.2 at `27fab8d14f0c`. The three Qwen4-35B-A3B registrations use the maintainer’s Qwen4 implementation at `0a603b553c8f9531212be52755cb6df5def20c33` with the patch in `qwen4/engine`. They read the original jesdga NVFP4 pack on the model drive. The NVFP4-weight entries offer independent NVFP4 and INT8 target-cache profiles with DFlash2 K7. The install archive includes the merged runtime. The Qwen4 runtime downloads from its own release during setup. [Installation](README.md#install-and-restore) · [Historical RC4 release](https://github.com/averyjohnkucan-arch/dsh-basalt/releases/tag/v0.2.0)
+Version 0.5.12-rc.1 supports DSH 0.3.0-rc.1, 0.2.2-rc.5 and 0.2.2-rc.4. The four DeepSeek profiles and both Flash Next profiles use the merged Basalt 0.7.3 engine. See [engine.json](engine.json) for the exact revision and [engine notes](docs/ENGINE.md) for the changes. The three Qwen4-35B-A3B profiles use a dedicated runtime with its own download and setup. Two profiles share the NVFP4 pack and one uses Q8. [Installation](README.md#install-and-restore)
 
 ## What needs to survive a wipe
 
-The release contains the provider, web client, the patched engine, checkpoint directions, the CPU converter and the layouts needed to reproduce the original files. The source-only install fetches the same patched engine from the release. The upstream runtime, wheels and source model weights come from their pinned publishers.
+The release contains the provider, web client, the patched engine, checkpoint directions, the CPU converter and the layouts needed to reproduce the original files. Install this local candidate from its complete archive. A source checkout also needs the two native assets built with scripts/build-native.sh. Python wheels and model weights come from their pinned publishers.
 
 All three whole-file model hashes were computed from the registered instance. The frozen CPU converter reproduced all 44 original payload sections from the pinned inputs. The DeepSeek layout additionally recreates a deliberately sparse Engram extent. The conversion audit streamed the sections through a verifier. A complete rebuild into a second empty model drive was not performed. The acquisition code validates the finished file against the whole-file hash before publishing it. [Input and conversion receipts](model-restore/INTEGRATION.md)
 
-For an independently restorable copy that also works when a model publisher is offline, run the copy command on a separate sparse-capable drive and keep that drive through the wipe. Exact pack recovery uses about 524 GiB including the external Engram. Source reconstruction uses about 462 GiB of distinct input weights and also needs temporary room for the current conversion and its finished pack. [Backup and restore commands](model-restore/README.md)
+For an independently restorable copy that also works when a model publisher is offline, run the copy command on a separate sparse-capable drive and keep that drive through the wipe. Recovery of the three merged-engine packs uses about 524 GiB including the external Engram. Allow additional space for Qwen4. Source reconstruction uses about 462 GiB of distinct input weights and also needs temporary room for the current conversion and its finished pack. [Backup and restore commands](model-restore/README.md)
 
 | Pack | SHA-256 |
 | --- | --- |
@@ -18,27 +18,41 @@ For an independently restorable copy that also works when a model publisher is o
 
 The default data location is `$DSH_HOME/dsh-basalt`. `DSH_BASALT_HOME` or the plugin's `dataDir` can override it. Set `DSH_BASALT_MODEL_DIR` before enabling the plugin or pass `--model-dir` to the restore command. This is the parent of the paths in the acquisition manifest. A changed model root moves the references for managed presets and preserves separately imported paths. Restart a running Harness profile after an external CLI restore so it rereads the registry.
 
-The model registry keeps its original UUIDs. Use the shipped `instance-default.patch.yml` or restore the outer Harness preference `basalt/67a78e05-eb06-49a6-bb3a-204a4fec0f6d` to select the hybrid in the composer. Keep credentials in the private instance restore or reauthorize the corresponding providers. Basalt itself generates its loopback key each time the provider starts.
+The 96 and 64 GiB DeepSeek tiers retain their picker UUIDs. The 48 and 32 GiB entries have their own permanent IDs. The fresh default is `basalt/2533a9dc-b99e-4e74-8dac-8601b3d642fc` (96 GiB).
 
-## Verification and upgrades
+## Verify the provider and assemble a release
+
+Run these checks in the provider checkout. Use the patched engine checkout and the interpreter from a prepared runtime for the mock server test.
 
 ```sh
 npm ci
 npm run build
 npm run check
-BASALT_SOURCE=/path/to/basalt-0.7.2 BASALT_PYTHON=/path/to/runtime/.venv/bin/python npm test
+BASALT_SOURCE=/path/to/patched-basalt BASALT_PYTHON=/path/to/runtime/.venv/bin/python npm test
 python3.12 -m unittest discover -s model-restore -p test_acquisition.py
-node scripts/restore-instance.mjs --all --model-dir /path/to/Models
-DSH_BASALT_RESIDENT_GIB=12 node scripts/smoke-gpu.mjs --model qwen-nvfp4-q8-hybrid
 ```
 
-The GPU smoke uses the registered DSH adapter, checks native vector layers and compares first-token probabilities on Medium, Uncensored and Medium again on the same worker. It also checks that the DeepSeek process opens the external Engram. Run one model at a time on a shared GPU. `DSH_BASALT_RESIDENT_GIB` caps the in-RAM expert cache and chooses disk-backed side tables. Under a smaller host cgroup, the plugin applies a conservative default cache limit. The saved context windows and GPU outputs stay at their configured values.
+Source CI verifies the patch series and provider. To reproduce a package from a clean checkout, supply the complete archive from the same release.
 
-To rebuild on Linux x86-64, install a CUDA 13 development toolchain with Blackwell support, a compatible C++ compiler, CMake, Ninja, Git, Node.js, patchelf and gzip. Run `scripts/build-native.sh /new/build/directory`. The script clones the fork, checks out the pinned revision and builds the native engine and CUDA projection test. Run `build/cvec_parity` from that new directory with CUDA libraries on the loader path. The release fingerprint records the particular Linux build. A changed compiler or source revision requires new digests and new release assets.
+```sh
+python3.12 scripts/release-assets.py --from-package /path/to/dsh-basalt-0.5.12-rc.1.tgz
+npm pack
+sha256sum dsh-basalt-0.5.12-rc.1.tgz
+```
 
-Keep new releases immutable. Update the dependency pins and lockfile, inventory changes in native option parsing and request-cache identity, and confirm the three Qwen layouts, DeepSeek's external table and all three direction switches on hardware. Prepare the official runtime with the new engine and run the test suite, then install the packaged result in a fresh DSH Web profile and verify the composer catalog and a real session. Attach the installable plugin archive and the compressed native executable named by `engine.json` to the same GitHub tag. Re-download each asset after publishing and compare its digest.
+The staging command verifies and extracts the two native archives. The npm prepack hook verifies their hashes, the extracted executable hash and the patch digest. Preserve the checksum with the release. See [Operations](docs/OPERATIONS.md) for installation and recovery.
 
-## Recorded RC5 run
+For a new native build use `bash scripts/build-native.sh /new/build/directory` on Linux x86-64 with the CUDA 13 development toolchain, a compatible compiler, Python 3.12, CMake, Ninja, Git, Node.js and patchelf. The script reconstructs the pinned engine and writes archives under the new directory's `native` folder. Review the source revision, patch, native hashes, licenses and model restore metadata together before copying the matching archives to the provider's `native` directory. A new build can have different fingerprints.
+
+## Hardware checks
+
+Use a separate Harness home and registry with a prepared runtime. Test installation in each supported Harness release. Check all nine picker IDs, the default model, real chat, tool use and switching models. Test upgrade and rollback on a copy of a saved registry.
+
+Run `node scripts/smoke-gpu.mjs --data-dir /path/to/test-data --model 2533a9dc-b99e-4e74-8dac-8601b3d642fc` for the 96 GiB tier. Select by profile ID for one tier or use `--model deepseek-gsq-rco-iq2xxs` for all tiers of that pack. The script streams an adapter response. On the merged engine it also compares first-token probabilities as the projection switches on and off. For DeepSeek it checks that the worker opened the external Engram. Dedicated Qwen4 profiles receive the adapter stream check.
+
+Publish the complete verified plugin archive and checksum together after approval. Re-download the published archive and verify the checksum against the original.
+
+## Historical RC5 run
 
 On December 3, 2026, the RC5 catalog exposed all five reasoning levels, with Medium as the default for all three original IDs. A fresh DSH Web session selected the original Qwen hybrid UUID with Uncensored and returned **5** to the addition prompt. Every pack produced a real streamed counting answer. The device held the external DeepSeek Engram open, and all three profiles passed repeated native projection checks on the Blackwell laptop GPU with a 12 GiB expert cache. The session used a locally packaged source install. Verification from the published RC5 tag remains pending.
 
@@ -51,4 +65,4 @@ On December 3, 2026, the RC5 catalog exposed all five reasoning levels, with Med
 | First-use restore, file identity caching and scheduler admission | `scripts/ensure-preset.py`, `lib/service.js` |
 | Current upstream and replacement executable digests | `engine.json`, `scripts/prepare-engine.py` |
 | Composer options and the native request | `lib/thinking.js`, `lib/adapter.js`, `lib/projection.js` |
-| Fork tree at `27fab8d14f0c` (carries the 0.6.2-era DSH patch and later fixes) | `engine.json` `sourceRevision` |
+| Fork tree at `27fab8d14f0c` (carries the 0.6.2-era DSH patch and later fixes) | `engine.json` `mergedFrom` |

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.12-rc.1
+
+- Rebase the merged engine features onto Basalt 0.7.3. Restore GPU transfers from completed RAM hits for compact single-card DeepSeek IQ tiers with SSD spill.
+- Add 96, 64, 48 and 32 GiB DeepSeek profiles with measured short-count prompt and generation rates. Default new installations to 96 GiB. Respect CPU reservations, service quotas and existing profile choices.
+- Restore mixed NVFP4/Q8 support for Flash Next. Preserve the hybrid memory budget when editing or reconnecting a drive.
+- Default Qwen4 Q8 to 50% GPU KV residency so the 1M context and FP16 cache fit the tested 24 GiB GPU.
+- Verify server files, runtime revisions and bundled archives. Support Harness 0.3.0-rc.1 alongside 0.2.2-rc.4 and 0.2.2-rc.5.
+
 ## 0.5.11
 
 - Map the NVFP4 target-KV Qwen4 profile to its bare preset id; add a regression test covering all three ids.
