@@ -31,6 +31,10 @@
   "runtimeAsset": "native/runtime.tar.gz",
   "requiredRuntimeFiles": [
     "data/flags.toml",
+    "data/profiles/deepseek41-40x384.prof",
+    "data/profiles/deepseek41-dspark-3x128.prof",
+    "data/profiles/qwen4exp-40x256.prof",
+    "data/profiles/qwen4exp-48x512.prof",
     "serve/__init__.py",
     "serve/api/__init__.py",
     "serve/api/anthropic.py",
@@ -116,5 +120,11 @@
     "tools/gguf_reader.py",
     "tools/model_file.py",
     "tools/tokenizer.py"
-  ]
+  ],
+  "runtimeFileHashes": {
+    "data/profiles/deepseek41-40x384.prof": "4acb3b1defb9a2fc791b7e6a0a86fbec69577903b7df76bcca36e9375bce87c4",
+    "data/profiles/deepseek41-dspark-3x128.prof": "c19861de959fc354187296dfe07f14524781ca712d7a001610c7e71206294bcd",
+    "data/profiles/qwen4exp-40x256.prof": "ac2ea85465dc54f66cd829cc1d9bbfb322978048c5c14a6d506136bb38c5a40b",
+    "data/profiles/qwen4exp-48x512.prof": "c31d790ae2274ad370e5181e680dd6b65c404bf393a3f6d7d8d5f05afd1feb50"
+  }
 }

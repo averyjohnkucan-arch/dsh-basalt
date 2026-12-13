@@ -22,6 +22,7 @@ test("an incomplete server fails readiness before launching a model", async (t) 
     "serve/config.py",
     "serve/engine/process.py",
     "data/flags.toml",
+    ...Object.keys(manifest.runtimeFileHashes),
   ]) {
     await rm(join(root, file));
     const status = await runtimeStatus(root);
@@ -29,6 +30,12 @@ test("an incomplete server fails readiness before launching a model", async (t) 
     assert.ok(status.error.includes(file), status.error);
     await put(file);
   }
+  const profile = "data/profiles/qwen4exp-40x256.prof";
+  assert.ok(manifest.requiredRuntimeFiles.includes(profile));
+  assert.match(
+    (await runtimeStatus(root)).error,
+    /Incorrect runtime file checksum: data\/profiles/,
+  );
   await put("serve/server.py", "");
   assert.match((await runtimeStatus(root)).error, /Incomplete runtime file/);
 });

@@ -26,7 +26,7 @@ Each historical timing used 943,718 uncached input tokens and 1,024 generated to
 
 ## Install and restore
 
-Use DeepSeek Harness **0.3.0-rc.1, 0.2.2-rc.5 or 0.2.2-rc.4**, Node **24.9+**, Linux x86-64 with AVX2, curl, taskset, a Blackwell sm_120 GPU, an NVIDIA driver compatible with CUDA 13, and Python **3.12** with `venv` and `pip`. The plugin installs its own CUDA runtime. [Harness release](https://www.npmjs.com/package/@deepseek-ai/dsh/v/0.2.2-rc.5) · [Basalt 0.7.3 build details](docs/ENGINE.md)
+Use DeepSeek Harness **0.3.0-rc.1, 0.2.2-rc.5 or 0.2.2-rc.4**, Node **24.9+**, Linux x86-64 with AVX2, curl, taskset, a Blackwell sm_120 GPU, an NVIDIA driver compatible with CUDA 13, and Python **3.12** with `venv` and `pip`. The packaged binary needs glibc 2.38 or newer and a system `libstdc++.so.6` that provides `GLIBCXX_3.4.32` and `CXXABI_1.3.15`. The plugin installs its own CUDA runtime. [Harness release](https://www.npmjs.com/package/@deepseek-ai/dsh/v/0.2.2-rc.5) · [Basalt 0.7.3 build details](docs/ENGINE.md)
 
 1. Point `DSH_BASALT_MODEL_DIR` at the model drive **before starting Harness**. This is the parent of the manifest's relative paths. The three DeepSeek and Flash Next packs also need temporary disk space if you restore them from source. Keep the model drive mounted whenever you run the provider.
 2. Install the local package with `dsh plugin --profile web add /path/to/dsh-basalt-0.5.12-rc.1.tgz`. Enable the plugin in the profile. The archive contains the merged native engine and the matching server and data files.

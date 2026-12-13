@@ -13,6 +13,8 @@ The merged Basalt 0.7.3 runtime in dsh-basalt 0.5.12-rc.1 serves DeepSeek V4.1 F
 
 ## DeepSeek tiers
 
+The installer and the runtime verify the SHA-256 digests of all four bundled Qwen and DeepSeek expert rankings. If a ranking is missing or damaged, prepare the runtime again to restore it from the release archive.
+
 On one card with compact IQ1_M, IQ2_XXS or IQ2_XS experts, the GPU can fetch ready pinned expert data over PCIe while the CPU waits for file-backed experts. An SSD read reserves space in pinned RAM before the data arrives. The transfer queue excludes that space until the read completes. Frozen tiers, other architectures and the adaptive policy for fully resident models retain their upstream behavior.
 
 The four DeepSeek profiles share one external Engram table, one pack and one ranking file. Each uses plain decoding, FP8 KV, 1,048,576 tokens of context and up to 21 CPU workers. Their expert budgets are 96, 64, 48 and 32 GiB. Available CPU time and affinity can reduce the worker count. The service memory limit can lower effective residency. See [profile selection](PLUGIN.md) for the meaning of the measured rates.

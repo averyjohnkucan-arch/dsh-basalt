@@ -2,7 +2,7 @@
 
 ## Before you begin
 
-Use Linux x86-64, a Blackwell GPU with compute capability 12.0, a CUDA 13 compatible driver, Node.js 24.9 or later, curl, taskset and Python 3.12 with pip and venv. Check the supported Harness versions in [package.json](../package.json). Run the commands below as the account that owns the target Harness profile.
+Use Linux x86-64 with AVX2, a Blackwell GPU with compute capability 12.0, a CUDA 13 compatible driver, Node.js 24.9 or later, curl, taskset and Python 3.12 with pip and venv. The packaged binary needs glibc 2.38 or newer and a system `libstdc++.so.6` that provides `GLIBCXX_3.4.32` and `CXXABI_1.3.15`. Check the supported Harness versions in [package.json](../package.json). Run the commands below as the account that owns the target Harness profile.
 
 Use the complete release `.tgz`. It bundles the merged engine and server. A source checkout lacks both native archives. Model weights, the Python packages and CUDA wheels are separate. Keep enough space for the runtime, the weights and any temporary conversion files. See [model storage and acquisition](../README.md) before starting a large download.
 

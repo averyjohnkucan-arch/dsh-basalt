@@ -67,6 +67,7 @@ def prepare_locked(destination, archive, python, native, manifest):
                     usable(destination / ".venv/bin/python", os.X_OK) and
                     usable(destination / "bin/basalt", os.X_OK) and
                     all(usable(destination / path) for path in manifest["requiredRuntimeFiles"]) and
+                    all(sha256(destination / path) == expected for path, expected in manifest["runtimeFileHashes"].items()) and
                     sha256(destination / "bin/basalt") == manifest["nativeSha256"] and
                     isinstance(libs, list) and libs and
                     all(isinstance(d, str) and ".." not in d and not d.startswith("/") and
@@ -100,6 +101,9 @@ def prepare_locked(destination, archive, python, native, manifest):
         for relative in manifest["requiredRuntimeFiles"]:
             if not usable(source / relative):
                 raise ValueError(f"Engine archive lacks {relative}")
+        for path, expected in manifest["runtimeFileHashes"].items():
+            if sha256(source / path) != expected:
+                raise ValueError(f"Engine archive has an incorrect checksum for {path}")
         native = Path(native).resolve() if native else bundled / "basalt.gz"
         if not native.is_file():
             raise ValueError("The bundled native engine is missing. Install the complete DSH Basalt package.")

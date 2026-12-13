@@ -50,7 +50,9 @@ class ArchiveSafety(unittest.TestCase):
     def test_receipt_needs_exact_revision_and_present_binary(self):
         import json
         required = json.loads((Path(__file__).resolve().parents[1] / "engine.json").read_text())["requiredRuntimeFiles"]
-        for changed in ("sourceRevision", "nativeRevision", "missing-binary", "valid", "empty-server", "serve/config.py", "serve/engine/process.py", "data/flags.toml"):
+        ranking = "data/profiles/qwen4exp-40x256.prof"
+        self.assertIn(ranking, required)
+        for changed in (ranking, "corrupt-ranking", "sourceRevision", "nativeRevision", "missing-binary", "valid", "empty-server", "serve/config.py", "serve/engine/process.py", "data/flags.toml"):
             with self.subTest(changed=changed), tempfile.TemporaryDirectory() as base:
                 base = Path(base)
                 root = base / "runtime"
@@ -62,6 +64,9 @@ class ArchiveSafety(unittest.TestCase):
                     f.chmod(0o755)
                 manifest = {"requiredRuntimeFiles": required, "version": "0.7.3", "nativeSha256": installer.sha256(root / "bin/basalt"),
                             "nativeRevision": "local", "sourceRevision": "source", "sha256": "fixture"}
+                manifest["runtimeFileHashes"] = {ranking: installer.sha256(root / ranking)}
+                if changed == "corrupt-ranking":
+                    (root / ranking).write_bytes(b"damaged")
                 saved = {**manifest, "libraryDirs": ["lib"]}
                 if changed.endswith("Revision"):
                     saved.pop(changed)
