@@ -209,3 +209,63 @@ test("first request applies the mode for a newly identified checkpoint and relea
   );
   assert.equal(released, 2);
 });
+
+test("DeepSeek reconnected before model resolution or during acquisition preserves the advertised reasoning level", async () => {
+  for (const online of [false, true]) {
+    const pack = {
+      architecture: "deepseek41",
+      size: 97,
+      path: "/mounted/pack.basalt",
+    };
+    const full = {
+      ...pack,
+      checkpointName: "DeepSeek-V4.1-Flash-1017",
+      layerCount: 40,
+      embeddingLength: 5120,
+    };
+    const p = { id: "old", model: pack };
+    let wire;
+    const service = {
+      profiles: [p],
+      profile: () => p,
+      shutdown: new AbortController(),
+      inspectModel: async () => {
+        if (!online) throw Object.assign(Error("offline"), { code: "ENOENT" });
+        return full;
+      },
+      acquire: async () => {
+        p.model = full;
+        return { state: {}, release() {} };
+      },
+    };
+    const adapter = new BasaltAdapter({}, service);
+    adapter.delegate = (_provider, _profile, _state, payload) => ({
+      resolveModel: async () => ({}),
+      prepareCall: async () => ({
+        async *stream() {
+          wire = payload;
+          yield { type: "finish" };
+        },
+      }),
+    });
+    const call = await adapter.prepareCall("basalt", p.id);
+    assert.equal(p.model, pack);
+    const info = call.model.reasoning;
+    assert.equal(info.defaultEffort, online ? "medium" : "high");
+    assert.equal(
+      info.efforts.some((e) => e.id === "medium"),
+      online,
+    );
+    // Harness fills in the advertised default before entering the stream.
+    await Array.fromAsync(call.stream({ reasoningEffort: info.defaultEffort }));
+    assert.equal(wire.reasoning_effort, online ? "medium" : "high");
+    await Array.fromAsync(
+      call.stream({ reasoningEffort: online ? "high" : "max" }),
+    );
+    assert.equal(wire.reasoning_effort, "xhigh");
+    const next = await adapter.prepareCall("basalt", p.id);
+    assert.equal(next.model.reasoning.defaultEffort, "medium");
+    await Array.fromAsync(next.stream({ reasoningEffort: "high" }));
+    assert.equal(wire.reasoning_effort, "xhigh");
+  }
+});
