@@ -119,9 +119,14 @@ def prepare_projection(state):
             atomic_json(receipt, {'sha256': spec['sha256'], 'stat': signature(target)})
 
 
-def prepare_dflash(folder, engine, recheck):
+def prepare_dflash(folder, engine, recheck, *, managed=False):
     key = 'basalt' if engine == 'basalt' else 'llama'
     entries = MANIFEST['dflash2'][key]['files']
+    if managed and key == 'basalt':
+        # The shared engine reads the bundled tensor index and never opens the publisher's config.json.
+        entries = [entry for entry in entries if entry['path'].endswith('.safetensors')]
+        if len(entries) != 1:
+            raise ValueError('Expected one external DFlash2 weights file')
     home = folder / 'DFlash2'
     home.mkdir(parents=True, exist_ok=True)
     receipt = home / '.dsh-verified.json'
@@ -225,7 +230,7 @@ def main():
     if args.only != 'engine':
         if args.dflash2 and not (args.engine == 'basalt' and args.weights == 'nvfp4'):
             directory = (args.nvfp4_dir or args.model_dir.parent / MANIFEST['basaltNvfp4']['localDirectory']) if args.engine == 'basalt' else args.model_dir
-            prepare_dflash(directory.resolve(), args.engine, args.verify)
+            prepare_dflash(directory.resolve(), args.engine, args.verify, managed=bool(args.managed_root))
         if args.engine == 'basalt':
             basis = ROOT / 'assets/refusal-edit.safetensors'
             if digest(basis) != MANIFEST['projection']['basisSha256']:

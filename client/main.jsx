@@ -80,6 +80,11 @@ function Profile({ profile, architectures, busy, act }) {
               <input readOnly value="FP16" />
             ) : (
               <select value={p.kv} onChange={(e) => edit("kv", e.target.value)}>
+                {p.model.architecture === "qwen4-35b-a3b" && p.kv === "fp8" && (
+                  <option disabled value="fp8">
+                    FP8 unavailable — choose a format
+                  </option>
+                )}
                 {(
                   profile.kvChoices ??
                   architectures[profile.model.architecture].kv

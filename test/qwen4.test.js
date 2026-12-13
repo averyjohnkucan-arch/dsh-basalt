@@ -408,3 +408,91 @@ test("registered Qwen profiles use the shared engine installer and preserve the 
     await r.dispose();
   }
 });
+
+test("export includes the companions acquired after importing renamed Q8 shards", async (t) => {
+  const { exportConfig, importConfig } =
+    await import("../lib/config-transfer.js");
+  const root = await temporary(t);
+  const service = {
+    root,
+    qwenModelRoot: root,
+    settings: { coresKeptFree: 0, python: "python3.12" },
+  };
+  const profile = qwenProfiles(root).find((p) => p.model.weights === "q8");
+  const src = {
+    model: join(root, "first.bin"),
+    "model-shard": join(root, "second.bin"),
+  };
+  for (const [role, path] of Object.entries(src)) await writeFile(path, role);
+  profile.model.path = src.model;
+  profile.model.sourceFiles = src;
+  profile.vision = true;
+  const signal = new AbortController().signal;
+  for (const draftMode of ["mtp8", "dflash2"]) {
+    profile.draftMode = draftMode;
+    const runtime = await qwenRuntime(profile, service);
+    const parts = qwenFileEntries(profile.model, true, draftMode);
+    for (const entry of parts.filter((p) => !src[p.role])) {
+      const dest = join(
+        entry.role === "projector"
+          ? runtime.config.models
+          : runtime.config.nvModels,
+        entry.relative,
+      );
+      await mkdir(dirname(dest), { recursive: true });
+      await writeFile(dest, entry.role);
+    }
+    await runtime.dispose();
+    const manifest = await exportConfig(profile, signal, undefined, service);
+    assert.deepEqual(
+      manifest.files.map((f) => f.role),
+      parts.map((p) => p.role),
+    );
+    assert.deepEqual(
+      manifest.files.map((f) => f.size),
+      parts.map((p) => p.role.length),
+    );
+    manifest.files.push({
+      role: "draft",
+      name: "obsolete.gguf",
+      size: 997,
+      id: "990",
+      md5: "0".repeat(32),
+    });
+    // The tiny stand-ins reach checkpoint validation without requiring the retired draft.
+    await assert.rejects(
+      importConfig(manifest, root, signal),
+      /Wrong size or missing Qwen4 model/,
+    );
+  }
+});
+
+test("legacy Qwen4 FP8 stays editable and never silently loads another precision", async (t) => {
+  const { kvChoices } = await import("../lib/models.js");
+  const root = await temporary(t);
+  const service = new BasaltService({ dataDir: root });
+  await service.init();
+  const p = service.profiles.find((p) => p.model.weights === "nvfp4");
+  p.kv = "fp8";
+  await service.store.write("profiles", service.profiles);
+  await service.dispose();
+  const next = new BasaltService({ dataDir: root });
+  await next.init();
+  t.after(() => next.dispose());
+  const old = next.profile(p.id);
+  const { exportConfig } = await import("../lib/config-transfer.js");
+  assert.throws(() => exportConfig(old), /Qwen4 FP8 cache is unavailable/);
+  assert.equal(old.kv, "fp8");
+  assert.deepEqual(kvChoices(old), ["int8", "nvfp4", "fp16"]);
+  assert.throws(() => validateProfile(old), /Qwen4 FP8 cache is unavailable/);
+  await assert.rejects(
+    qwenRuntime(old, next),
+    /Qwen4 FP8 cache is unavailable/,
+  );
+  assert.equal(
+    next.profiles.find((p) => p.model.architecture === "deepseek41").kv,
+    "fp8",
+  );
+  await next.action("save", { profile: { id: p.id, kv: "int8" } });
+  assert.equal(next.profile(p.id).kv, "int8");
+});
