@@ -46,3 +46,34 @@ class ArchiveSafety(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "SHA-256"):
                     installer.prepare(root / "runtime", pack)
             self.assertFalse((root / "runtime").exists())
+
+    def test_receipt_needs_exact_revision_and_present_binary(self):
+        import json
+        required = json.loads((Path(__file__).resolve().parents[1] / "engine.json").read_text())["requiredRuntimeFiles"]
+        for changed in ("sourceRevision", "nativeRevision", "missing-binary", "valid", "empty-server", *required):
+            with self.subTest(changed=changed), tempfile.TemporaryDirectory() as base:
+                base = Path(base)
+                root = base / "runtime"
+                for relative in (*required, "bin/basalt", ".venv/bin/python", "lib/libcublas.so.13",
+                                 "lib/libcudart.so.13", "lib/libcublasLt.so.13"):
+                    f = root / relative
+                    f.parent.mkdir(parents=True, exist_ok=True)
+                    f.write_bytes(b"fixture")
+                    f.chmod(0o755)
+                manifest = {"requiredRuntimeFiles": required, "version": "0.7.3", "nativeSha256": installer.sha256(root / "bin/basalt"),
+                            "nativeRevision": "local", "sourceRevision": "source", "sha256": "fixture"}
+                saved = {**manifest, "libraryDirs": ["lib"]}
+                if changed.endswith("Revision"):
+                    saved.pop(changed)
+                if changed in required:
+                    (root / changed).unlink()
+                if changed == "empty-server":
+                    (root / "serve/server.py").write_bytes(b"")
+                if changed == "missing-binary":
+                    (root / "bin/basalt").unlink()
+                (root / "dsh-engine.json").write_text(json.dumps(saved))
+                if changed == "valid":
+                    installer.prepare_locked(root, base / "absent", "python", None, manifest)
+                else:
+                    with self.assertRaisesRegex(ValueError, "bundled runtime is missing"):
+                        installer.prepare_locked(root, base / "absent", "python", None, manifest)

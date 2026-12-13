@@ -13,8 +13,6 @@ import sys
 import tarfile
 import tempfile
 import time
-import urllib.error
-import urllib.request
 
 
 def extract(archive, root):
@@ -24,19 +22,6 @@ def extract(archive, root):
             if not target.is_relative_to(root.resolve()) or not (member.isfile() or member.isdir()):
                 raise ValueError("Unsafe engine archive member")
         tar.extractall(root, filter="data")
-
-
-def download(url, target):
-    for attempt in range(3):
-        try:
-            request = urllib.request.Request(url, headers={"User-Agent": "dsh-basalt/0.3"})
-            with urllib.request.urlopen(request, timeout=120) as response, target.open("wb") as out:
-                shutil.copyfileobj(response, out)
-            return
-        except (OSError, urllib.error.URLError) as error:
-            if attempt == 2 or (isinstance(error, urllib.error.HTTPError) and error.code not in (408, 429, 500, 502, 503, 504)):
-                raise
-            time.sleep(2 ** attempt)
 
 
 def sha256(path):
@@ -58,18 +43,35 @@ def prepare(destination, archive=None, python=sys.executable, native=None):
         return prepare_locked(destination, archive, python, native, manifest)
 
 
+def usable(path, mode=os.R_OK):
+    return path.is_file() and path.stat().st_size > 0 and os.access(path, mode)
+
+
 def prepare_locked(destination, archive, python, native, manifest):
     marker = destination / ".dsh-installing"
     receipt = destination / "dsh-engine.json"
     if destination.exists():
         if receipt.is_file():
-            saved = json.loads(receipt.read_text())
+            try:
+                saved = json.loads(receipt.read_text())
+            except (ValueError, UnicodeError):
+                saved = {}
+            if not isinstance(saved, dict):
+                saved = {}
             libs = saved.get("libraryDirs", [])
             if (saved.get("nativeSha256") == manifest["nativeSha256"] and
                     saved.get("version") == manifest["version"] and
-                    (destination / ".venv/bin/python").is_file() and
+                    saved.get("sourceRevision") == manifest["sourceRevision"] and
+                    saved.get("nativeRevision") == manifest["nativeRevision"] and
+                    saved.get("sha256") == manifest["sha256"] and
+                    usable(destination / ".venv/bin/python", os.X_OK) and
+                    usable(destination / "bin/basalt", os.X_OK) and
+                    all(usable(destination / path) for path in manifest["requiredRuntimeFiles"]) and
                     sha256(destination / "bin/basalt") == manifest["nativeSha256"] and
-                    all(any((destination / d / lib).is_file() for d in libs)
+                    isinstance(libs, list) and libs and
+                    all(isinstance(d, str) and ".." not in d and not d.startswith("/") and
+                        (destination / d).is_dir() for d in libs) and
+                    all(any(usable(destination / d / lib) for d in libs)
                         for lib in ("libcudart.so.13", "libcublas.so.13", "libcublasLt.so.13"))):
                 print("Runtime already prepared at " + str(destination), flush=True)
                 return
@@ -83,10 +85,10 @@ def prepare_locked(destination, archive, python, native, manifest):
         raise ValueError("Engine preparation needs at least 1.5 GiB of free disk space")
     with tempfile.TemporaryDirectory(prefix=".basalt-setup-", dir=destination.parent) as temp:
         temp = Path(temp)
-        pack = Path(archive).resolve() if archive else temp / "engine.tar.gz"
-        if not archive:
-            print("Downloading Basalt " + manifest["version"], flush=True)
-            download(manifest["url"], pack)
+        bundled = Path(__file__).resolve().parents[1] / "native"
+        pack = Path(archive).resolve() if archive else bundled / "runtime.tar.gz"
+        if not pack.is_file():
+            raise ValueError("The bundled runtime is missing. Install the complete DSH Basalt package.")
         if sha256(pack) != manifest["sha256"]:
             raise ValueError("Engine archive SHA-256 mismatch")
         extracted = temp / "unpack"
@@ -95,11 +97,12 @@ def prepare_locked(destination, archive, python, native, manifest):
         source = extracted / ("basalt-v" + manifest["version"] + "-linux-x64")
         if not source.joinpath("bin/basalt").is_file():
             raise ValueError("Engine archive has no Basalt executable")
-        native = Path(native).resolve() if native else Path(__file__).resolve().parents[1] / "native/basalt.gz"
+        for relative in manifest["requiredRuntimeFiles"]:
+            if not usable(source / relative):
+                raise ValueError(f"Engine archive lacks {relative}")
+        native = Path(native).resolve() if native else bundled / "basalt.gz"
         if not native.is_file():
-            native = temp / manifest["nativeAsset"]
-            print("Downloading the DSH native engine", flush=True)
-            download(manifest["nativeUrl"], native)
+            raise ValueError("The bundled native engine is missing. Install the complete DSH Basalt package.")
         if sha256(native) != manifest["nativeArchiveSha256"]:
             raise ValueError("DSH engine archive SHA-256 mismatch")
         executable = source / "bin/basalt"
