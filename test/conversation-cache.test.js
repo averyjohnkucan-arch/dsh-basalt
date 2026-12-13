@@ -1,4 +1,5 @@
 import test from "node:test";
+import { withWriteQueue } from "../lib/conversation-cache.js";
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import { defaultProfiles, presetOptions } from "../lib/presets.js";
@@ -77,4 +78,18 @@ test("queue limits survive migration, partial saves, preset restoration and rest
   assert.equal(next.profile(profiles[0].id).diskCacheQueueMiB, 0);
   assert.equal(next.profile(profiles[2].id).diskCacheQueueMiB, 16384);
   assert.equal(next.profile(profiles.at(-1).id).diskCacheQueueMiB, 32768);
+});
+
+test("custom benchmark settings inherit only the queue for enabled disk caches", () => {
+  const saved = { diskCacheQueueMiB: 8192, diskCacheMiB: 1024 };
+  const queue = "conversation-cache-disk-queue-mib";
+  const options = { "conversation-cache-disk-mib": 32768, kv: "int8" };
+  assert.deepEqual(withWriteQueue(options, saved), {
+    ...options,
+    [queue]: 8192,
+  });
+  assert.equal(withWriteQueue(options, {})[queue], 16384);
+  assert.equal(withWriteQueue({ ...options, [queue]: 0 }, saved)[queue], 0);
+  assert.deepEqual(withWriteQueue({}, saved), {});
+  assert.equal(queue in options, false);
 });

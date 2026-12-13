@@ -2,6 +2,7 @@
 import { parseArgs } from "node:util";
 import { readFile, rename, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
+import { withWriteQueue } from "../lib/conversation-cache.js";
 import { BasaltService } from "../lib/service.js";
 import { isQwen4, qwenRuntime } from "../lib/qwen4.js";
 import { defaultNvfp4Kv } from "../qwen4/lib/config.js";
@@ -63,7 +64,10 @@ try {
   if (custom)
     runtime.config.profile = {
       ...custom,
-      options: { ...custom.options, "qwen-kv-gpu-percent": fraction },
+      options: withWriteQueue(
+        { ...custom.options, "qwen-kv-gpu-percent": fraction },
+        saved,
+      ),
     };
   runtime.benchmarkGpuKvFraction = fraction / 100;
   const stop = () => void runtime.dispose();

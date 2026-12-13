@@ -47,6 +47,8 @@ Open the profile in Basalt settings, make the changes, select **Save**, then loa
 
 The queue limit is separate from the RAM and disk conversation cache sizes. Basalt uses this memory as needed. Set the disk cache size to zero to turn off disk caching while keeping the queue setting for later. Older saved and imported profiles receive the default queue limit when the setting is missing. Exporting a profile includes the saved `diskCacheQueueMiB` value. With disk caching enabled, the plugin passes it to Basalt as `conversation-cache-disk-queue-mib`.
 
+When benchmarking Qwen4 with `--profile-file`, an explicit queue limit in the file takes precedence. If the file enables disk caching without specifying a queue limit, the benchmark inherits the saved model's limit.
+
 ## Move a profile
 
 Save your changes, select **Export config**, then **Download config JSON**. Copy the weight files separately. Keep the `.basalt` extension on model packs. The server reserves `.gguf` for raw checkpoints. On the destination, select **Import config**, choose the JSON and the folder containing the weights, then select **Find files and import profile**. The plugin checks file identities and creates a separate profile. Use the [upgrade procedure](OPERATIONS.md) when replacing an installed provider to avoid adding copies of your profiles.
