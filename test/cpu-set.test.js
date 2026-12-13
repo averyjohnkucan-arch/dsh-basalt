@@ -2,7 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
-import { cpuLaunch, validateCpuSet } from "../lib/cpu-set.js";
+import {
+  cpuQuota,
+  workerCapacity,
+  cpuLaunch,
+  validateCpuSet,
+} from "../lib/cpu-set.js";
 
 test("CPU sets accept core ranges and reject injected or ambiguous arguments", () => {
   assert.equal(validateCpuSet("0-21"), "0-21");
@@ -49,3 +54,34 @@ test(
     assert.equal(output.match(/^Cpus_allowed_list:\s*(.+)$/m)[1], first);
   },
 );
+
+test("worker capacity respects affinity, quota ancestors and the configured CPU reserve", () => {
+  const ids = Array.from({ length: 24 }, (_, i) => i);
+  const limits = {
+    "/proc/self/cgroup": "0::/user.slice/app:worker",
+    "/sys/fs/cgroup/user.slice/app:worker/cpu.max": "max 100000",
+    "/sys/fs/cgroup/user.slice/cpu.max": "450000 100000",
+  };
+  const quota = cpuQuota((path) => limits[path] ?? "");
+  assert.equal(quota, 4.5);
+  assert.equal(workerCapacity(2, ids, 24, quota), 4);
+  assert.equal(workerCapacity(2, ids, 24, Infinity), 22);
+  assert.equal(workerCapacity(2, ids, 3, Infinity), 3);
+  assert.equal(workerCapacity(2, ids, 24, 0.5), 1);
+});
+
+test("legacy controller names and container root limits apply to the pool", () => {
+  const files = {
+    "/proc/self/cgroup": "2:cpu,cpuacct:/nested\n0::/unified",
+    "/sys/fs/cgroup/cpu,cpuacct/cpu.cfs_quota_us": "300000",
+    "/sys/fs/cgroup/cpu,cpuacct/cpu.cfs_period_us": "100000",
+  };
+  const quota = () => cpuQuota((path) => files[path] ?? "");
+  assert.equal(quota(), 3);
+  files["/sys/fs/cgroup/cpu,cpuacct/cpu.cfs_quota_us"] = "-1";
+  assert.equal(quota(), Infinity);
+  assert.equal(
+    cpuQuota(() => ""),
+    Infinity,
+  );
+});
