@@ -40,7 +40,7 @@ Open the profile in Basalt settings, make the changes, select **Save**, then loa
 | KV cache | Format used to remember prior tokens. Available formats depend on the model. |
 | GPU device number | Choose one device, for example `0`. If a saved profile lists several, select one and save before loading. The provider does not configure multi-GPU modes. |
 | Disk and RAM conversation caches | Space for parked conversations. These settings are separate from the expert budget. |
-| Disk write queue (MiB) | Caps the RAM used by queued and active disk writes. Each profile defaults to 16,384 MiB (16 GiB). Basalt skips a conversation larger than the limit. Zero stops new writes. |
+| Disk write queue (MiB) | Limits the RAM used by queued snapshots, including the one being written. Each profile defaults to 16,384 MiB (16 GiB). Zero disables queueing. Under memory pressure, supported models can still stream directly to disk. |
 | VRAM kept free | GPU headroom for other allocations. Too little headroom can cause a load failure. |
 | Answer token reserve | Room for an answer at the end of the context. Zero disables this reserve. |
 | Image input | Available when the model has an image projector. |

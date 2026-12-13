@@ -169,8 +169,9 @@ function Profile({ profile, architectures, busy, act }) {
               }
             />
             <small>
-              Limits RAM for disk cache writes. The default is 16 GiB. Set to 0
-              to stop new writes.
+              Limits RAM for queued writes. Default 16 GiB. Zero disables
+              queueing. Direct writes can still occur. Set the disk cache size
+              to zero to disable disk caching.
             </small>
           </label>
           <label>

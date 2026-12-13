@@ -335,7 +335,7 @@ function Profile({ profile, architectures, busy, act }) {
           e.target.value === "" ? "" : Number(e.target.value)
         )
       }
-    ), /* @__PURE__ */ import_react3.default.createElement("small", null, "Limits RAM for disk cache writes. The default is 16 GiB. Set to 0 to stop new writes.")), /* @__PURE__ */ import_react3.default.createElement("label", null, "RAM conversation cache (MiB)", /* @__PURE__ */ import_react3.default.createElement(
+    ), /* @__PURE__ */ import_react3.default.createElement("small", null, "Limits RAM for queued writes. Default 16 GiB. Zero disables queueing. Direct writes can still occur. Set the disk cache size to zero to disable disk caching.")), /* @__PURE__ */ import_react3.default.createElement("label", null, "RAM conversation cache (MiB)", /* @__PURE__ */ import_react3.default.createElement(
       "input",
       {
         type: "number",
