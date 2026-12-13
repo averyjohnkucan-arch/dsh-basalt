@@ -105,13 +105,13 @@ var engine_panel_default = '.dsh-engine-panel[class] {\n  box-sizing: border-box
 // package.json
 var package_default = {
   name: "dsh-basalt",
-  version: "0.5.11",
+  version: "0.5.12-rc.1",
   description: "Basalt Blackwell model provider for DSH: native model packs, saved profiles, reasoning controls, CPU reservation and shared GPU scheduling.",
   type: "module",
   license: "MIT",
   engines: {
     node: ">=24.9.0",
-    dsh: "0.2.2-rc.4 || 0.2.2-rc.5"
+    dsh: "0.2.2-rc.4 || 0.2.2-rc.5 || 0.3.0-rc.1"
   },
   repository: {
     type: "git",
@@ -129,13 +129,13 @@ var package_default = {
     "engine.json",
     "cordis.patch.yml",
     "README.md",
+    "docs",
     "LICENSE",
     "ENGINE-INSPECTION.md",
     "assets/*.gguf",
     "native/basalt.gz",
     "native/LICENSE",
     "native/THIRD_PARTY_LICENSES",
-    "patches/basalt-0.6.2-dsh.patch",
     "assets/profiles.json",
     "scripts/restore-instance.mjs",
     "HANDOFF.md",
@@ -153,20 +153,23 @@ var package_default = {
     "qwen4/engine/LICENSE.basalt",
     "qwen4/engine/*.patch",
     "qwen4/engine/*.py",
-    "qwen4/engine/basalt-linux-sm120.tar.gz",
     "scripts/bench-qwen4.mjs",
-    "qwen4/engine/basalt-linux-sm120-v3.tar.gz",
-    "qwen4/engine/basalt-qwen4-nvfp4-kv.patch"
+    "qwen4/engine/basalt-qwen4-nvfp4-kv.patch",
+    "native/runtime.tar.gz",
+    "patches/basalt-0.7.3-dsh.patch",
+    "scripts/package-native.py",
+    "scripts/release-assets.py"
   ],
   scripts: {
     build: "node build.mjs",
     test: 'node --test --test-concurrency=1 test/*.test.js && python3 -m unittest discover -s test -p "*_test.py"',
-    check: "prettier --check index.js lib client test/*.js build.mjs"
+    check: "prettier --check index.js lib client test/*.js build.mjs",
+    prepack: "python3 scripts/release-assets.py"
   },
   peerDependencies: {
-    "@deepseek-ai/schemastery": "~3.19.0",
-    "@deepseek-ai/dsh-llm": "0.2.2-rc.4 || 0.2.2-rc.5",
-    "@deepseek-ai/dsh-llm-pi-ai": "0.2.2-rc.4 || 0.2.2-rc.5",
+    "@deepseek-ai/schemastery": "~3.19.0 || ~3.20.0",
+    "@deepseek-ai/dsh-llm": "0.2.2-rc.4 || 0.2.2-rc.5 || 0.3.0-rc.1",
+    "@deepseek-ai/dsh-llm-pi-ai": "0.2.2-rc.4 || 0.2.2-rc.5 || 0.3.0-rc.1",
     "@earendil-works/pi-ai": "^1.3.0"
   },
   devDependencies: {
@@ -268,7 +271,9 @@ function Profile({ profile, architectures, busy, act }) {
         onChange: (e) => edit("context", Number(e.target.value)),
         required: true
       }
-    )), /* @__PURE__ */ import_react3.default.createElement("label", null, "KV cache", p.model.architecture === "qwen4-35b-a3b" && p.model.weights === "q8" ? /* @__PURE__ */ import_react3.default.createElement("input", { readOnly: true, value: "FP16" }) : /* @__PURE__ */ import_react3.default.createElement("select", { value: p.kv, onChange: (e) => edit("kv", e.target.value) }, architectures[p.model.architecture].kv.map((k) => /* @__PURE__ */ import_react3.default.createElement("option", { key: k, value: k }, k === "auto" ? "Tuned for GPU residency" : k)))), p.model.architecture === "qwen4-35b-a3b" && /* @__PURE__ */ import_react3.default.createElement(import_react3.default.Fragment, null, /* @__PURE__ */ import_react3.default.createElement("label", null, "KV cache on GPU", /* @__PURE__ */ import_react3.default.createElement(
+    )), /* @__PURE__ */ import_react3.default.createElement("label", null, "KV cache", p.model.architecture === "qwen4-35b-a3b" && p.model.weights === "q8" ? /* @__PURE__ */ import_react3.default.createElement("input", { readOnly: true, value: "FP16" }) : /* @__PURE__ */ import_react3.default.createElement("select", { value: p.kv, onChange: (e) => edit("kv", e.target.value) }, (p.kvChoices ?? architectures[p.model.architecture].kv).map(
+      (k) => /* @__PURE__ */ import_react3.default.createElement("option", { key: k, value: k }, k === "auto" ? "Tuned for GPU residency" : k)
+    ))), p.model.architecture === "qwen4-35b-a3b" && /* @__PURE__ */ import_react3.default.createElement(import_react3.default.Fragment, null, /* @__PURE__ */ import_react3.default.createElement("label", null, "KV cache on GPU", /* @__PURE__ */ import_react3.default.createElement(
       "select",
       {
         value: p.gpuKvPercent ?? 50,
@@ -314,7 +319,7 @@ function Profile({ profile, architectures, busy, act }) {
       "input",
       {
         type: "number",
-        min: "256",
+        min: p.model.architecture === "deepseek41" ? 0 : 256,
         value: p.vramReserveMiB,
         onChange: (e) => edit("vramReserveMiB", Number(e.target.value))
       }

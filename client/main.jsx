@@ -76,11 +76,13 @@ function Profile({ profile, architectures, busy, act }) {
               <input readOnly value="FP16" />
             ) : (
               <select value={p.kv} onChange={(e) => edit("kv", e.target.value)}>
-                {architectures[p.model.architecture].kv.map((k) => (
-                  <option key={k} value={k}>
-                    {k === "auto" ? "Tuned for GPU residency" : k}
-                  </option>
-                ))}
+                {(p.kvChoices ?? architectures[p.model.architecture].kv).map(
+                  (k) => (
+                    <option key={k} value={k}>
+                      {k === "auto" ? "Tuned for GPU residency" : k}
+                    </option>
+                  ),
+                )}
               </select>
             )}
           </label>
@@ -149,7 +151,7 @@ function Profile({ profile, architectures, busy, act }) {
             VRAM kept free (MiB)
             <input
               type="number"
-              min="256"
+              min={p.model.architecture === "deepseek41" ? 0 : 256}
               value={p.vramReserveMiB}
               onChange={(e) => edit("vramReserveMiB", Number(e.target.value))}
             />

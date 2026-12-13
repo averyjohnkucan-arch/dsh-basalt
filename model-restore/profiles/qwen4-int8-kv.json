@@ -2,7 +2,7 @@
   "format": "dsh-local-model",
   "version": 1,
   "engine": "basalt",
-  "name": "Qwen4-35B-A3B \u00b7 NVFP4 \u00b7 INT8 KV \u00b7 DFlash2 K7",
+  "name": "Qwen4-35B-A3B · NVFP4 · INT8 KV · DFlash2 K7",
   "settings": {
     "context": 1048576,
     "gpuKvPercent": 100,
@@ -229,7 +229,7 @@
   "picker": {
     "provider": "basalt",
     "stableId": "qwen4-35b-a3b-nvfp4-int8-kv",
-    "pluginRelease": "v0.5.11",
+    "pluginRelease": "v0.5.12-rc.1",
     "gpu": "0",
     "nativeRuntime": {
       "tag": "basalt-qwen4-sm120-v4",

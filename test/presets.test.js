@@ -375,3 +375,33 @@ test("legacy Hybrid settings are migrated when metadata becomes available before
     await svc.dispose();
   }
 });
+
+test("picker rates match the shipped native revision and the complete quick count", async () => {
+  const read = async (name) =>
+    JSON.parse(await readFile(new URL(name, import.meta.url), "utf8"));
+  const [engine, run] = await Promise.all([
+    read("../engine.json"),
+    read("../docs/deepseek-counts.json"),
+  ]);
+  assert.equal(run.nativeRevision, engine.nativeRevision);
+  assert.equal(run.nativeSha256, engine.nativeSha256);
+  assert.deepEqual(
+    [run.promptTokens, run.reusedTokens, run.generatedTokens],
+    [26, 0, 1000],
+  );
+  const tiers = defaultProfiles("/models").filter(
+    (p) => p.model.architecture === "deepseek41",
+  );
+  assert.equal(run.measurements.length, tiers.length);
+  for (const [index, tier] of tiers.entries()) {
+    const m = run.measurements[index];
+    const p = ((1000 * run.promptTokens) / m.prefillMs).toFixed(1);
+    const d = ((1000 * run.generatedTokens) / m.decodeMs).toFixed(1);
+    assert.equal(m.label, `p${p}/d${d}`);
+    assert.equal(tier.residentBudgetGiB, m.expertBudgetGiB);
+    assert.ok(tier.name.endsWith(`${m.expertBudgetGiB} GiB · ${m.label}`));
+    assert.ok(
+      m.expertGiB <= m.expertBudgetGiB && m.expertGiB > m.expertBudgetGiB - 1,
+    );
+  }
+});

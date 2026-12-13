@@ -10,7 +10,12 @@ import {
   checkpointKv,
   fixedCacheProfile,
 } from "../qwen4/lib/config.js";
-import { migrateNvfp4Pack, qwenFileEntries, qwenPresetId, qwenProfiles } from "../lib/qwen4.js";
+import {
+  migrateNvfp4Pack,
+  qwenFileEntries,
+  qwenPresetId,
+  qwenProfiles,
+} from "../lib/qwen4.js";
 import { validateProfile } from "../lib/models.js";
 
 test("Qwen4 migration preserves user profiles and removals on restart", async (t) => {
@@ -37,7 +42,11 @@ test("Qwen4 migration preserves user profiles and removals on restart", async (t
     assert.equal(p.gpuKvPercent, preset.gpuKvPercent);
     assert.equal(
       p.kv,
-      p.model.weights === "q8" ? "fp16" : p.id.endsWith("-kv") ? defaultNvfp4Kv : "nvfp4",
+      p.model.weights === "q8"
+        ? "fp16"
+        : p.id.endsWith("-kv")
+          ? defaultNvfp4Kv
+          : "nvfp4",
     );
     assert.equal(thinkingInfo(p).defaultEffort, "medium");
   }
@@ -76,8 +85,12 @@ test("both model choices use the shared GPU lease and originals-only setup", asy
     }),
   });
   await service.init();
-  const q = service.profiles.find((p) => p.model.weights === "nvfp4" && p.kv === "int8");
-  const nv = service.profiles.find((p) => p.model.weights === "nvfp4" && p.kv === "nvfp4");
+  const q = service.profiles.find(
+    (p) => p.model.weights === "nvfp4" && p.kv === "int8",
+  );
+  const nv = service.profiles.find(
+    (p) => p.model.weights === "nvfp4" && p.kv === "nvfp4",
+  );
   const a = await service.acquire(q.id);
   assert.equal(a.state.apiKey, "private-fixture");
   a.release();
@@ -160,7 +173,9 @@ test("Qwen4 cache placement and per-turn samplers", () => {
 });
 
 test("the maintainer download replaces the canonical old pack for both KV choices", () => {
-  const profiles = qwenProfiles("/models").filter((p) => p.model.weights === "nvfp4");
+  const profiles = qwenProfiles("/models").filter(
+    (p) => p.model.weights === "nvfp4",
+  );
   assert.equal(profiles.length, 2);
   for (const expected of profiles) {
     const old = structuredClone(expected);
@@ -175,10 +190,16 @@ test("the maintainer download replaces the canonical old pack for both KV choice
     assert.equal(old.name, "My Qwen4");
     assert.deepEqual(old.model, expected.model);
     assert.equal(old.model.size, 46176601478);
-    assert.deepEqual(qwenFileEntries(old.model, true).map((f) => f.role), ["model"]);
+    assert.deepEqual(
+      qwenFileEntries(old.model, true).map((f) => f.role),
+      ["model"],
+    );
     const medium = sampling({}, "medium", "basalt");
     const enabled = sampling({}, "uncensored", "basalt");
-    assert.deepEqual({ ...enabled, experimental_speed_projection: false }, medium);
+    assert.deepEqual(
+      { ...enabled, experimental_speed_projection: false },
+      medium,
+    );
     assert.equal(enabled.experimental_speed_projection, true);
   }
 });
@@ -188,20 +209,58 @@ test("the release removes the retired seeded Q8 picker entry on upgrade and rest
   const service = new BasaltService({ dataDir: root });
   await service.init();
   const wanted = service.profiles.map((p) => p.id);
-  const old = { ...service.profiles.at(-1), id: "qwen4-35b-a3b-q8-k-xl", kv: "fp16" };
+  const old = {
+    ...service.profiles.at(-1),
+    id: "qwen4-35b-a3b-q8-k-xl",
+    kv: "fp16",
+  };
   old.model = { ...old.model, weights: "q8" };
   await service.store.write("profiles", [...service.profiles, old]);
-  await service.store.write("settings", { ...service.settings, qwen4PresetsVersion: 3 });
+  await service.store.write("settings", {
+    ...service.settings,
+    qwen4PresetsVersion: 3,
+  });
   await service.dispose();
   const updated = new BasaltService({ dataDir: root });
   await updated.init();
-  assert.deepEqual(updated.profiles.map((p) => p.id), wanted);
+  assert.deepEqual(
+    updated.profiles.map((p) => p.id),
+    wanted,
+  );
   await updated.restorePresets();
-  assert.deepEqual(updated.profiles.map((p) => p.id), wanted);
+  assert.deepEqual(
+    updated.profiles.map((p) => p.id),
+    wanted,
+  );
   await updated.dispose();
 });
 
 test("Qwen4 preset ids match profile ids for every target KV", () => {
   for (const profile of qwenProfiles("/models"))
     assert.equal(qwenPresetId(profile.model, profile.kv), profile.id);
+});
+
+test("Q8 uses a split 1M FP16 cache by default and preserves custom placement", async (t) => {
+  const root = await temporary(t);
+  const first = new BasaltService({ dataDir: root });
+  await first.init();
+  const q8 = first.profiles.find((p) => p.model.weights === "q8");
+  assert.equal(q8.gpuKvPercent, 50);
+  assert.equal(q8.kv, "fp16");
+  assert.equal(q8.context, 1048576);
+  assert.equal(q8.draftMode, "dflash2");
+  const state = await first.state();
+  assert.deepEqual(
+    state.profiles.find((p) => p.id === q8.id).unavailableOnBlackwellLaptop24,
+    [100],
+  );
+  await first.action("save", { profile: { id: q8.id, gpuKvPercent: 100 } });
+  await first.dispose();
+  const next = new BasaltService({ dataDir: root });
+  await next.init();
+  assert.equal(next.profile(q8.id).gpuKvPercent, 100);
+  await next.action("remove", { id: q8.id });
+  await next.restorePresets();
+  assert.equal(next.profile(q8.id).gpuKvPercent, 50);
+  await next.dispose();
 });

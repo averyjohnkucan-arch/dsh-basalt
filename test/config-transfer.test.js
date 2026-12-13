@@ -82,7 +82,10 @@ test("portable Basalt config verifies the entire pack and creates an independent
   assert.equal(q.context, 32768);
   const restarted = new BasaltService({ dataDir: root });
   await restarted.init();
-  assert.deepEqual(JSON.parse(JSON.stringify(restarted.profile(q.id))), JSON.parse(JSON.stringify(q)));
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(restarted.profile(q.id))),
+    JSON.parse(JSON.stringify(q)),
+  );
   await restarted.dispose();
   const file = await open(moved, "r+");
   try {

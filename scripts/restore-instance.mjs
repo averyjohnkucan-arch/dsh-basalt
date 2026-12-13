@@ -54,14 +54,19 @@ try {
   for (const key of values.model || [])
     if (!names.includes(key)) throw new Error("Unknown preset: " + key);
   await service.restorePresets();
+  const prepared = new Set();
   for (const item of presets) {
     const key = presetId(item.model, item.kv);
     if (values.model && !values.model.includes(key)) continue;
     const profile = service.profile(item.id);
-    await service.ensureReady(profile, {
-      verify: values.verify,
-      onData: (data) => process.stderr.write(data),
-    });
+    const source = JSON.stringify([key, profile.model.path]);
+    if (!prepared.has(source)) {
+      await service.ensureReady(profile, {
+        verify: values.verify,
+        onData: (data) => process.stderr.write(data),
+      });
+      prepared.add(source);
+    }
     console.log(
       JSON.stringify({
         preset: key,

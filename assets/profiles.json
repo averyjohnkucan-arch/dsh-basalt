@@ -1,7 +1,9 @@
 [
   {
     "id": "2533a9dc-b99e-4e74-8dac-8601b3d642fc",
-    "name": "DeepSeek V4.1 Flash - IQ2_XXS - FP8/FP8 - p1012/d38.9 - p711/d24.8",
+    "name": "DeepSeek V4.1 Flash 1017 · IQ2_XXS · FP8 · Plain decode · 96 GiB · p39.4/d41.8",
+    "residentBudgetGiB": 96,
+    "specWindow": 0,
     "model": {
       "path": "deepseek-gsq-rco-iq2xxs.basalt",
       "size": 257274786862,
@@ -33,8 +35,10 @@
     "vision": false,
     "diskCacheMiB": 0,
     "ramCacheMiB": 0,
-    "vramReserveMiB": 700,
-    "answerRoom": 0
+    "vramReserveMiB": 0,
+    "answerRoom": 0,
+    "ramReserveMiB": 2048,
+    "draftExperts": 0
   },
   {
     "id": "e0fe13e1-e446-4e80-9406-c28be4beebdf",
@@ -117,6 +121,7 @@
     "diskCacheMiB": 0,
     "ramCacheMiB": 0,
     "vramReserveMiB": 700,
-    "answerRoom": 0
+    "answerRoom": 0,
+    "residentBudgetGiB": 92
   }
 ]

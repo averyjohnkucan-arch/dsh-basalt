@@ -10,7 +10,8 @@
     "diskCacheMiB": 0,
     "ramCacheMiB": 0,
     "vramReserveMiB": 700,
-    "answerRoom": 0
+    "answerRoom": 0,
+    "residentBudgetGiB": 92
   },
   "files": [
     {
@@ -248,14 +249,19 @@
   "picker": {
     "provider": "basalt",
     "stableId": "67a78e05-eb06-49a6-bb3a-204a4fec0f6d",
-    "pluginRelease": "v0.5.11",
+    "pluginRelease": "v0.5.12-rc.1",
     "gpu": "0",
     "nativeRuntime": {
-      "version": "0.7.2",
-      "sourceRevision": "27fab8d14f0c",
-      "nativeSha256": "b403c459bf59dcb860935823f71df843417702608a07fbc3da99bff350891790",
-      "nativeArchiveSha256": "2358df9e2ab3678875479fcfb746e5b1f17d669c00d4cb6c15b61324487bf215",
-      "nativeUrl": "https://github.com/averyjohnkucan-arch/basalt/releases/download/v0.7.2-merged/basalt-0.7.2-merged-linux-sm120.gz"
+      "version": "0.7.3",
+      "source": "https://github.com/jesdga95/basalt",
+      "sourceRevision": "e26fa1a5c0d0be8f45979a79dd5426b8b32ccedc",
+      "nativeRevision": "75cb2f54570fc74aadb62da6a4156a87423fbe64",
+      "patchSha256": "2585d6f03f7494351477e038765c272377b9443cdc0a75492cc5c24b12353ad1",
+      "nativeSha256": "09ab2948f87a04b30eb55086961ddde77c6c52b4e44368dae0506bbf5616f4db",
+      "nativeArchiveSha256": "1d2ffb3d61b8f90c520b6f97086c57f445a58856bb6e758f4efcbdc461412908",
+      "nativeAsset": "native/basalt.gz",
+      "runtimeAsset": "native/runtime.tar.gz",
+      "sha256": "6e6039d704168260d1ce7025720f4038b2b3a8701d77a32483dc775f111c0656"
     },
     "deployment": {
       "nativeOptions": {

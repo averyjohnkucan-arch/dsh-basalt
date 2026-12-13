@@ -213,7 +213,7 @@
         "engineOptions": {
           "spec": 0,
           "pool-workers": 21,
-          "resident-budget-gib": 102.3,
+          "resident-budget-gib": 96,
           "expert-profile": "DSH runtime assets/Basalt rankings/scratch-deepseek-iq2-xxs.bin",
           "deepseek-engram-gguf": "DeepSeek-V4.1-Flash-1017-GSQ-RCO-GGUF/DeepSeek-V4.1-Flash-Engram-IQ4_NL.gguf"
         },

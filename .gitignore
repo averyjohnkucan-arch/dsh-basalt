@@ -6,3 +6,5 @@ __pycache__/
 native/basalt.gz
 qwen4/engine/basalt-linux-sm120.tar.gz
 qwen4/engine/basalt-linux-sm120-v3.tar.gz
+
+native/runtime.tar.gz

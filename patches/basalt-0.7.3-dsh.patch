@@ -1,0 +1,2164 @@
+From 7c4ba8219ea234b8b10d56d9c04e916592d95ac2 Mon Sep 17 00:00:00 2001
+From: Codex <codex@local>
+Date: Sat, 12 Dec 2026 23:41:23 -0800
+Subject: [PATCH 1/8] engine: port merged Basalt features to the 0.7.3 flag
+ table and session layout
+
+Preserve external Engram reads, F8 PLE scaling, Q8_0 VNNI-INT8 dispatch and session-specific control vectors. Share the vector loader, flags and kernel between models.
+
+Co-Authored-By: DSH Agent <agent@local>
+
+diff --git a/cmake/arm64.cmake b/cmake/arm64.cmake
+index 25dd33da6cda5883faef3dda17839abec0234d9b..5b2b813bb607873b6fe769c302494cc0d6c192fd 100644
+--- a/cmake/arm64.cmake
++++ b/cmake/arm64.cmake
+@@ -32,7 +32,7 @@ endfunction()
+ function(basalt_arm64_kernels_cpu)
+   # the AVX kernels carry a tier suffix past the ISA: `_vnni` (AVX-VNNI-INT8) and `_dpbusd` (the NVFP4 rows' AVX-VNNI rung)
+   basalt_drop_sources(kernels_cpu "(_avx[0-9]*(_vnni|_dpbusd)?\\.cpp$|/expert\\.cpp$|f16c_scalar_msvc\\.c$|TARGET_OBJECTS:ggml_dots_avx)")
+-  set_target_properties(ggml_dots_avx2 ggml_dots_avx512 PROPERTIES EXCLUDE_FROM_ALL ON)
++  set_target_properties(ggml_dots_avx2 ggml_dots_avx512 ggml_dots_avxvnniint8 PROPERTIES EXCLUDE_FROM_ALL ON)
+   add_library(ggml_dots_neon OBJECT src/kernels/cpu/ggml/ggml_cpu_dots_neon.c)
+   target_include_directories(ggml_dots_neon PRIVATE include src/kernels/cpu/ggml)
+   target_compile_options(ggml_dots_neon PRIVATE ${BASALT_NEON_FLAGS})
+diff --git a/cmake/core_libs.cmake b/cmake/core_libs.cmake
+index 04486a31662e0e647d24dc4ca6e0eaf336a34593..d299c0cc54f4197ed21f1bffba65832827efb9cb 100644
+--- a/cmake/core_libs.cmake
++++ b/cmake/core_libs.cmake
+@@ -97,6 +97,7 @@ endif()
+ # kernels link `artifact` for the scalar dequantizers, because using the VALIDATED scalar path as the
+ # reference is the whole point - a kernel checked against another copy of itself proves nothing.
+ add_library(kernels STATIC src/kernels/cuda/quantize_act.cu
++                        src/kernels/cuda/cvec.cu src/kernels/control_vectors.cpp
+                         src/kernels/cuda/expert_plan.cu
+                         src/kernels/cuda/sampler.cu
+                         src/kernels/cuda/logprobs.cu
+@@ -193,7 +194,7 @@ if(BASALT_PEER_ARCH_FLAGS)
+   set_property(SOURCE
+       src/models/qwen4exp/kernels/q5k_head.cu
+       src/models/qwen4exp/kernels/q80_vhead.cu
+-      src/models/qwen4exp/kernels/cvec.cu
++      src/kernels/cuda/cvec.cu
+       src/kernels/cuda/native_mmvq.cu
+       APPEND PROPERTY COMPILE_OPTIONS ${BASALT_PEER_ARCH_FLAGS})
+ endif()
+diff --git a/cmake/cpu_prefill_libs.cmake b/cmake/cpu_prefill_libs.cmake
+index 589569518393d6595f7d30b6d9850913df130417..d7cc7289fbcf0757c6558eb8eec195ced65bface 100644
+--- a/cmake/cpu_prefill_libs.cmake
++++ b/cmake/cpu_prefill_libs.cmake
+@@ -72,7 +72,8 @@ set_target_properties(ggml_quants PROPERTIES C_STANDARD 11 C_EXTENSIONS ON POSIT
+ # ggml_cpu_dispatch.cpp picks one at run time (cpu_avx512_ok / cpu_avx2_ok).
+ set(_ggml_dots_avx2_flags ${_isa_avx2_flags})
+ set(_ggml_dots_avx512_flags ${_isa_avx512_flags})
+-foreach(_isa avx2 avx512)
++set(_ggml_dots_avxvnniint8_flags ${_isa_avxvnniint8_flags})
++foreach(_isa avx2 avx512 avxvnniint8)
+   add_library(ggml_dots_${_isa} OBJECT src/kernels/cpu/ggml/ggml_cpu_dots.c)
+   target_include_directories(ggml_dots_${_isa} PRIVATE include src/kernels/cpu/ggml)
+   target_compile_options(ggml_dots_${_isa} PRIVATE ${_ggml_dots_${_isa}_flags})
+@@ -82,6 +83,7 @@ foreach(_isa avx2 avx512)
+                              ggml_mxfp8_q8_0_rows=ggml_mxfp8_q8_0_rows_${_isa})
+   set_target_properties(ggml_dots_${_isa} PROPERTIES C_STANDARD 11 C_EXTENSIONS ON POSITION_INDEPENDENT_CODE ON)
+ endforeach()
++target_compile_definitions(ggml_dots_avxvnniint8 PRIVATE __AVXVNNIINT8__=1)
+ # part of kernels_cpu (the pool calls these and they call its CPU probe: one library, so GNU ld's
+ # one-pass static linking has no cycle to resolve)
+ target_sources(kernels_cpu PRIVATE src/kernels/cpu/native_expert.cpp src/kernels/cpu/iq_avx512.cpp
+@@ -98,7 +100,8 @@ target_sources(kernels_cpu PRIVATE src/kernels/cpu/native_expert.cpp src/kernels
+                                          src/kernels/cpu/exl3_avx512.cpp
+                                          src/kernels/cpu/stq_pair_cpu.cpp src/kernels/cpu/stq_pair_avx2.cpp
+                                          src/kernels/cpu/stq_pair_avx2_vnni.cpp src/kernels/cpu/stq_pair_avx512.cpp
+-                                         $<TARGET_OBJECTS:ggml_dots_avx2> $<TARGET_OBJECTS:ggml_dots_avx512>)
++                                         $<TARGET_OBJECTS:ggml_dots_avx2> $<TARGET_OBJECTS:ggml_dots_avx512>
++                                         $<TARGET_OBJECTS:ggml_dots_avxvnniint8>)
+ # the i-quant rows also use BMI2 (pdep/pext for the sign masks; cpu_avx512_ok requires it). MSVC compiles the
+ # intrinsics without a switch.
+ if(MSVC)
+diff --git a/cmake/model_libs.cmake b/cmake/model_libs.cmake
+index e46f0c900c193a50ea13c4bfdb731ef879674001..87fd813e9d4e30d53b4316720297661111504247 100644
+--- a/cmake/model_libs.cmake
++++ b/cmake/model_libs.cmake
+@@ -61,7 +61,6 @@ add_library(model_qwen4exp STATIC src/models/qwen4exp/adapter.cpp src/models/qwe
+   src/models/qwen4exp/measure/gpu_modes.cpp
+   src/models/qwen4exp/measure/dump_set.cpp
+   src/models/qwen4exp/cli/options.cpp
+-  src/models/qwen4exp/cli/control_vectors.cpp
+   src/models/qwen4exp/cli/report.cpp
+   src/models/qwen4exp/load/engine_run.cpp)
+ target_include_directories(model_qwen4exp PRIVATE ${_gpu_include_directories} ${CMAKE_BINARY_DIR}/generated)
+diff --git a/data/flags.toml b/data/flags.toml
+index db841757af5f07e6ce24285ddc6dcfd7d1622eed..04a036595280210f1703eb618c615866ddf7d7e3 100644
+--- a/data/flags.toml
++++ b/data/flags.toml
+@@ -254,21 +254,24 @@ kv-pool.help = "a model with a KV pool backs every slot's cells from it, each sl
+ mtp-max-t.flag = {value = "M", type = "int", min = 0, default = 0, models = ["qwen4exp"]}
+ mtp-max-t.help = "cap the MTP's windows at M tokens (0 = --spec; longer ones come from suffixes)"
+ mtp-max-t.doc = {type = "integer", default = "0 (= `spec`)", text = "Flash-Next only. Caps the MTP's own windows."}
+-control-vector-scaled.flag = {value = "FILE:SCALE[,...]", type = "custom", models = ["qwen4exp"]}
++deepseek-engram-gguf.flag = {value = "FILE", type = "string", models = ["deepseek41"]}
++deepseek-engram-gguf.help = "read the Engram table from an external GGUF with matching layers, type and number of rows"
++deepseek-engram-gguf.doc = {type = "file", default = "in the pack", text = "DeepSeek V4.1. Read the Engram table from a matching external GGUF."}
++control-vector-scaled.flag = {value = "FILE:SCALE[,...]", type = "custom", models = ["qwen4exp", "deepseek41"]}
+ control-vector-scaled.help = "a control vector GGUF on the residual stream (llama.cpp's\nformat; --control-vector FILE = scale 1).  --serve: requests switch it (cvec=0|1)"
+-control-vector-scaled.doc = {type = "`FILE:SCALE[,...]`", default = "off", text = "Flash-Next only. Vectors with their scales."}
+-control-vector.flag = {value = "FILE", type = "string", models = ["qwen4exp"]}
++control-vector-scaled.doc = {type = "`FILE:SCALE[,...]`", default = "off", text = "Flash-Next and DeepSeek V4.1. Vectors with their scales."}
++control-vector.flag = {value = "FILE", type = "string", models = ["qwen4exp", "deepseek41"]}
+ control-vector.help_in = "control-vector-scaled"
+-control-vector.doc = {type = "file", default = "off", text = "Flash-Next only. A vector at scale 1."}
+-control-vector-layer-range.flag = {value = "A B", form = "two", parts = ["start", "end"], type = "custom", models = ["qwen4exp"]}
++control-vector.doc = {type = "file", default = "off", text = "Flash-Next and DeepSeek V4.1. A vector at scale 1."}
++control-vector-layer-range.flag = {value = "A B", form = "two", parts = ["start", "end"], type = "custom", models = ["qwen4exp", "deepseek41"]}
+ control-vector-layer-range.help = "the layers it follows (inclusive; default 1 .. the last)"
+-control-vector-layer-range.doc = {type = "`A B`", default = "1 to last layer", text = "Flash-Next only. Layers it applies to, inclusive."}
+-cvec-mode.flag = {value = "add|project", type = "choice", choices = ["project", "add"], default = "add", error = "--cvec-mode: add or project, got '{value}'", models = ["qwen4exp"]}
++control-vector-layer-range.doc = {type = "`A B`", default = "1 to last layer", text = "Flash-Next and DeepSeek V4.1. Layers it applies to, inclusive."}
++cvec-mode.flag = {value = "add|project", type = "choice", choices = ["project", "add"], default = "add", error = "--cvec-mode: add or project, got '{value}'", models = ["qwen4exp", "deepseek41"]}
+ cvec-mode.help = "h += s v (default) or h -= s (h.v) v with v unit"
+-cvec-mode.doc = {type = "`add`, `project`", default = "`add`", text = "Flash-Next only. `add`: h += s v. `project`: h -= s (h.v) v."}
+-cvec-dir.flag = {value = "per-layer|single:L", type = "custom", default = "per-layer", models = ["qwen4exp"]}
++cvec-mode.doc = {type = "`add`, `project`", default = "`add`", text = "Flash-Next and DeepSeek V4.1. `add`: h += s v. `project`: h -= s (h.v) v."}
++cvec-dir.flag = {value = "per-layer|single:L", type = "custom", default = "per-layer", models = ["qwen4exp", "deepseek41"]}
+ cvec-dir.help = "each layer's own direction (default) or layer L's everywhere (project)"
+-cvec-dir.doc = {type = "`per-layer`, `single:L`", default = "`per-layer`", text = "Flash-Next only. Each layer's own direction, or layer L's everywhere."}
++cvec-dir.doc = {type = "`per-layer`, `single:L`", default = "`per-layer`", text = "Flash-Next and DeepSeek V4.1. Each layer's own direction, or layer L's everywhere."}
+ prefill.flag = {value = "CHUNK", type = "custom", default = "auto", models = ["qwen4exp"]}
+ prefill.help = "batched prompt processing in chunks of CHUNK tokens (default auto); auto = the fewest\nequal chunks of at most 16384 tokens (32768 for packs whose expert blobs\nexceed 1.5 MiB, such as NVFP4), within\nwhat the expert cache can lend (with --resident-experts the lent slots the\nRAM copy backs, else 8192); auto:N (8192, 16384, 32768 or 65536; another N is\nrounded down to one of them, at least 8192) sets the ceiling"
+ prefill.doc = {type = "`auto`, `auto:N` (N = 8192, 16384, 32768 or 65536; another N rounds down to one of them, at least 8192), or tokens", default = "`auto`", text = "Flash-Next only. Prompt chunk size."}
+diff --git a/docs/configuration/basalt_config.schema.json b/docs/configuration/basalt_config.schema.json
+index 4130f1ec2ecbc2efe5ebd3b96d700dffcabc2281..b40ea009fdd350afcb622cacdd64dc65163011c6 100644
+--- a/docs/configuration/basalt_config.schema.json
++++ b/docs/configuration/basalt_config.schema.json
+@@ -173,11 +173,12 @@
+     "route-prior": {"type": ["boolean", "string", "number"], "description": "Flash-Next, Qwen4-35B-A3B, DeepSeek, Hy4-flash and ERNIE-5.5-Flash. **Changes output.** Adds LAMBDA to held experts' router scores; alone, LAMBDA is 0.5 (DeepSeek 0.1, Hy4-flash 0.01, ERNIE-5.5-Flash 0.05). Flash-Next and Qwen4-35B-A3B: needs the device MoE tail. [precision](../precision/qwen38-flash-next.md#lossy-routing-flags)"},
+     "script-filter": {"enum": ["auto", "ban-cjk", "off"], "description": "Suppress cross-lingual script leakage (CJK, Hangul, Kana, Cyrillic, Thai, Arabic, Hebrew, Devanagari) in `--serve` without touching the unhit hot path (hits incur one masked redraw): `auto` applies a `-10` logit penalty on scripts absent from the system/last user turn with adaptive unlock; `ban-cjk` hard-bans (`-inf`) CJK/Hangul even on Chinese/Korean prompts. Overridable per request via `script_filter`."},
+     "mtp-max-t": {"type": ["string", "number"], "description": "Flash-Next only. Caps the MTP's own windows."},
+-    "control-vector-scaled": {"type": ["string", "number"], "description": "Flash-Next only. Vectors with their scales."},
+-    "control-vector": {"type": ["string", "number"], "description": "Flash-Next only. A vector at scale 1."},
+-    "control-vector-layer-range": {"type": "array", "items": {"type": ["string", "number"]}, "minItems": 2, "maxItems": 2, "description": "Flash-Next only. Layers it applies to, inclusive."},
+-    "cvec-mode": {"enum": ["project", "add"], "description": "Flash-Next only. `add`: h += s v. `project`: h -= s (h.v) v."},
+-    "cvec-dir": {"type": ["string", "number"], "description": "Flash-Next only. Each layer's own direction, or layer L's everywhere."},
++    "deepseek-engram-gguf": {"type": ["string", "number"], "description": "DeepSeek V4.1. Read the Engram table from a matching external GGUF."},
++    "control-vector-scaled": {"type": ["string", "number"], "description": "Flash-Next and DeepSeek V4.1. Vectors with their scales."},
++    "control-vector": {"type": ["string", "number"], "description": "Flash-Next and DeepSeek V4.1. A vector at scale 1."},
++    "control-vector-layer-range": {"type": "array", "items": {"type": ["string", "number"]}, "minItems": 2, "maxItems": 2, "description": "Flash-Next and DeepSeek V4.1. Layers it applies to, inclusive."},
++    "cvec-mode": {"enum": ["project", "add"], "description": "Flash-Next and DeepSeek V4.1. `add`: h += s v. `project`: h -= s (h.v) v."},
++    "cvec-dir": {"type": ["string", "number"], "description": "Flash-Next and DeepSeek V4.1. Each layer's own direction, or layer L's everywhere."},
+     "prefill": {"type": ["string", "number"], "description": "Flash-Next only. Prompt chunk size."},
+     "no-pool": {"type": "boolean", "description": "Skip the CPU expert pool: the GPU-only floor."},
+     "dump-mixed": {"type": ["string", "number"], "description": "Write residual or head inputs as f32, for bisecting."},
+diff --git a/docs/configuration/index.md b/docs/configuration/index.md
+index cc52675d3edd5d930082c3d7fc6468dab2da6cd6..b8cdb58398f670f9fb4a9d379625a53504c1e4e4 100644
+--- a/docs/configuration/index.md
++++ b/docs/configuration/index.md
+@@ -161,6 +161,7 @@ namespace, supply its `namespace` alongside its `name`. The server offers only t
+ | `resident-cpu-experts` | engine | switch | off (implied by `resident-experts`) | Flash-Next only. With `mmap-experts`: keep RAM-resident experts in ordinary RAM. |
+ | `vram-elastic` | engine | switch | off | Flash-Next only. Hold the expert cache in segments so `POST /v1/vram` can lend VRAM between requests ([queued while a request runs](../running.md#lending-vram-post-v1vram)). |
+ | `vram-segment-mib` | engine | MiB, at least 64 | 512 | Flash-Next only. Segment size for `vram-elastic`. |
++| `deepseek-engram-gguf` | engine | file | in the pack | DeepSeek V4.1. Read the Engram table from a matching external GGUF. |
+ | `ple-io` | engine | `direct`, `ram` | `direct` | Qwen4-35B-A3B, DeepSeek and Hy4-flash (the models with an n-gram table). `direct`: rows are read from the SSD in 4 KiB reads, so the table takes no RAM of its own; `ram`: the whole table is locked in RAM at start (in transparent huge pages where the system gives them), which reads its rows faster and takes the RAM. A rotational disk needs `ram`. On Linux the GPU driver holds the lock, so the process's locked-memory limit (`ulimit -l`, systemd `LimitMEMLOCK`) does not cap it. |
+ | `ple-row-cache` | engine | rows | 1048576 (`0` = off) | Qwen4-35B-A3B. Bounded cache of fetched n-gram rows, 90 bytes each. |
+ | `ple-inflight` | engine | integer, at least 1 | 256 | Qwen4-35B-A3B. Outstanding SSD reads of the n-gram table with `ple-io direct`. |
+@@ -262,8 +263,8 @@ A split or a peer's prompt stage keeps it on every card: each stage applies the
+ <!-- flag rows: server engine -->
+ | Setting | Where | Type, values | Default | What it does |
+ | --- | --- | --- | --- | --- |
+-| `control-vector` | engine | file | off | Flash-Next only. A vector at scale 1. |
+-| `control-vector-scaled` | engine | `FILE:SCALE[,...]` | off | Flash-Next only. Vectors with their scales. |
+-| `control-vector-layer-range` | engine | `A B` | 1 to last layer | Flash-Next only. Layers it applies to, inclusive. |
+-| `cvec-mode` | engine | `add`, `project` | `add` | Flash-Next only. `add`: h += s v. `project`: h -= s (h.v) v. |
+-| `cvec-dir` | engine | `per-layer`, `single:L` | `per-layer` | Flash-Next only. Each layer's own direction, or layer L's everywhere. |
++| `control-vector` | engine | file | off | Flash-Next and DeepSeek V4.1. A vector at scale 1. |
++| `control-vector-scaled` | engine | `FILE:SCALE[,...]` | off | Flash-Next and DeepSeek V4.1. Vectors with their scales. |
++| `control-vector-layer-range` | engine | `A B` | 1 to last layer | Flash-Next and DeepSeek V4.1. Layers it applies to, inclusive. |
++| `cvec-mode` | engine | `add`, `project` | `add` | Flash-Next and DeepSeek V4.1. `add`: h += s v. `project`: h -= s (h.v) v. |
++| `cvec-dir` | engine | `per-layer`, `single:L` | `per-layer` | Flash-Next and DeepSeek V4.1. Each layer's own direction, or layer L's everywhere. |
+diff --git a/include/basalt/ggml/ggml.h b/include/basalt/ggml/ggml.h
+index e1ad8a8cb69e34f63381ddaac4bc95252e768462..7e877bbf4ab647a8958e301778c0a4823fba6460 100644
+--- a/include/basalt/ggml/ggml.h
++++ b/include/basalt/ggml/ggml.h
+@@ -94,6 +94,7 @@ const struct ggml_type_traits_cpu* ggml_get_type_traits_cpu(enum ggml_type type)
+ // Each instruction set's table, whatever this CPU has (parity tests compare them).
+ const struct ggml_type_traits_cpu* ggml_get_type_traits_cpu_avx2(enum ggml_type type);
+ const struct ggml_type_traits_cpu* ggml_get_type_traits_cpu_avx512(enum ggml_type type);
++const struct ggml_type_traits_cpu* ggml_get_type_traits_cpu_avxvnniint8(enum ggml_type type);
+ // The Arm64 build's table (ggml_cpu_dots_neon.c); the two above exist on x86-64 only, this one on Arm64 only.
+ const struct ggml_type_traits_cpu* ggml_get_type_traits_cpu_neon(enum ggml_type type);
+ 
+diff --git a/include/basalt/models/qwen4exp/kernels/cvec.hpp b/include/basalt/kernels/cvec.hpp
+similarity index 92%
+rename from include/basalt/models/qwen4exp/kernels/cvec.hpp
+rename to include/basalt/kernels/cvec.hpp
+index 0f4b0cd16e944a7682866f015ec0a9ebd31f7d01..675e04667acba06af829aedf8e82bcdc58ca6a2a 100644
+--- a/include/basalt/models/qwen4exp/kernels/cvec.hpp
++++ b/include/basalt/kernels/cvec.hpp
+@@ -1,6 +1,6 @@
+-// include/basalt/models/qwen4exp/kernels/cvec.hpp - a control vector on the residual stream: the engine's side of llama.cpp's
++// include/basalt/kernels/cvec.hpp - a control vector on the residual stream: the engine's side of llama.cpp's
+ // `llama_adapter_cvec` with the `--cvec-mode` / `--cvec-dir` extension of the `experimental-speed-projection`
+-// package (its `02-cvec-projection-mode.patch`, and `01-qwen4exp-cvec-hooks.patch` for WHERE it applies).
++// package.
+ //
+ // After layer l's FFN write - llama.cpp's `build_cvec(res_hc, il)` right after the layer's second
+ // `build_hc_combine` - every one of the hc residual streams h of every token becomes
+@@ -57,6 +57,6 @@ bool cvec_enabled();
+ /// pending FFN write `R += bo * 2 sigmoid(inj / hc)` (the fused read's arithmetic) is applied first, for callers
+ /// whose writes are folded into the next layer's read; without it, R must already hold the layer's output.
+ void cvec_apply(float* R, int64_t layer, int64_t T, int64_t r_ld, const float* bo, int64_t bo_ld, const float* inj,
+-                int64_t inj_ld, bool write, void* stream);
++                int64_t inj_ld, bool write, void* stream, const int* on_override = nullptr);
+ 
+ }  // namespace basalt::kernels
+diff --git a/include/basalt/model/adapter.hpp b/include/basalt/model/adapter.hpp
+index b0f17dfd469a254b3a8d4e43cf4a7daf59feaccc..fc94827cf2b58dc642d35822d22f9a08c003ac9e 100644
+--- a/include/basalt/model/adapter.hpp
++++ b/include/basalt/model/adapter.hpp
+@@ -18,6 +18,7 @@
+ #include "basalt/model/route_flags.hpp"
+ #include "basalt/program/gpu_select.hpp"
+ #include "basalt/program/grammar/reply_form.hpp"
++#include "basalt/model/control_vectors.hpp"
+ #include "basalt/program/grammar/tool_form.hpp"
+ 
+ #include <cstdint>
+@@ -118,6 +119,8 @@ struct LoadRequest {
+     std::string kv;                   ///< --kv: the KV storage as the model names it, checked by its flags (empty: default)
+     std::string ple_io = "direct";    ///< --ple-io: n-gram table read mode ("direct" or "ram")
+     RopeFlags rope;                   ///< the rope scaling flags, for a model that takes them (rope_flags.hpp)
++    basalt::model::ControlVectorOptions control_vector;
++    std::string external_engram_gguf;  ///< external Engram table for a split pack
+     RouteFlags route;                 ///< the lossy routing flags, for a model that takes them (route_flags.hpp)
+     int64_t kv_resident = 0;          ///< --kv-resident: K/V cells per attention layer kept in VRAM (0: all)
+     int64_t kv_floor = 0;             ///< --kv-pool: the KV held from start as a floor, in tokens (core::kKvFloorFull: all of it); 0: none, the pool is elastic
+@@ -186,6 +189,7 @@ struct PrefillRequest {
+ class ModelSession {
+ public:
+     virtual ~ModelSession() = default;
++
+     virtual Result decode_window(const DecodeRequest& r) = 0;
+     virtual Result prefill_chunk(const PrefillRequest& r) = 0;
+     /// The canonical prompt chunk: a batch admission reads its prompt in chunks that end at multiples of it (absolute
+diff --git a/include/basalt/model/control_vectors.hpp b/include/basalt/model/control_vectors.hpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..20b27426b96f7633ad7edcf362ba2e5d6fc7def7
+--- /dev/null
++++ b/include/basalt/model/control_vectors.hpp
+@@ -0,0 +1,19 @@
++#pragma once
++
++#include <cstdint>
++#include <string>
++#include <utility>
++#include <vector>
++
++namespace basalt::model {
++
++struct ControlVectorOptions {
++    std::vector<std::pair<std::string, float>> files;
++    int first = -1, last = -1;
++    int mode = 1;      // 0 projects out the direction, 1 adds it
++    int single = -1;   // negative selects each layer's own direction
++};
++bool load_control_vectors(const ControlVectorOptions& options, int64_t layers, int64_t width, int64_t streams,
++                          const char* model_hint, bool strict, std::string& summary, std::string& error);
++
++}  // namespace basalt::model
+diff --git a/include/basalt/model/flag_table.inc b/include/basalt/model/flag_table.inc
+index ef73b6791219cd36fab5f39dd3abb138fd85c7da..e24ea9aa12653c59edd3e743f46c126c194a286b 100644
+--- a/include/basalt/model/flag_table.inc
++++ b/include/basalt/model/flag_table.inc
+@@ -1,5 +1,5 @@
+ // Written by tools/flags/gen.py from data/flags.toml: edit the table and run it again.
+-// table sha256 993cce39f326f66bbd99ee23eca59f8fe4a2eb170a2e2e97cf22ae20e5fce0a6
++// table sha256 b1a8da813359577cef1be86e179f97e6ee813d4c334914cba133eb8d08d53a0f
+ // models sha256 27409313a9addd8fc6878fe9d43672ffdec8bb84d9696dfe6da0c7adc59bfab1
+ //
+ // BASALT_FLAG(id, name, kind, common, eq, models, min_models, min, choices, error, area)
+@@ -13,9 +13,9 @@ BASALT_FLAG(adapt_decay, "--adapt-decay", F64, false, false, 0x1, 0x0, 0, "", ""
+ BASALT_FLAG(adapt_every, "--adapt-every", Int, false, false, 0x1, 0x0, 0, "", "", "basalt")
+ BASALT_FLAG(adapt_swaps, "--adapt-swaps", Int, false, false, 0x1, 0x0, 0, "", "", "basalt")
+ BASALT_FLAG(checkpoint_pool_mib, "--checkpoint-pool-mib", CountMib, true, false, 0x0, 0x0, 0, "", "", "basalt")
+-BASALT_FLAG(control_vector, "--control-vector", String, false, false, 0x1, 0x0, 0, "", "", "basalt")
+-BASALT_FLAG(control_vector_layer_range, "--control-vector-layer-range", Custom, false, false, 0x1, 0x0, 0, "", "", "basalt")
+-BASALT_FLAG(control_vector_scaled, "--control-vector-scaled", Custom, false, false, 0x1, 0x0, 0, "", "", "basalt")
++BASALT_FLAG(control_vector, "--control-vector", String, false, false, 0x3, 0x0, 0, "", "", "basalt")
++BASALT_FLAG(control_vector_layer_range, "--control-vector-layer-range", Custom, false, false, 0x3, 0x0, 0, "", "", "basalt")
++BASALT_FLAG(control_vector_scaled, "--control-vector-scaled", Custom, false, false, 0x3, 0x0, 0, "", "", "basalt")
+ BASALT_FLAG(conversation_cache_dir, "--conversation-cache-dir", String, true, false, 0x0, 0x0, 0, "", "", "basalt")
+ BASALT_FLAG(conversation_cache_disk_mib, "--conversation-cache-disk-mib", CountMib, true, false, 0x0, 0x0, 0, "", "", "basalt")
+ BASALT_FLAG(conversation_cache_disk_min_tokens, "--conversation-cache-disk-min-tokens", CountI32, true, false, 0x0, 0x0, 0, "", "", "basalt")
+@@ -26,9 +26,10 @@ BASALT_FLAG(conversation_cache_min_free_mib, "--conversation-cache-min-free-mib"
+ BASALT_FLAG(conversation_cache_min_tokens, "--conversation-cache-min-tokens", CountI32, true, false, 0x0, 0x0, 0, "", "", "basalt")
+ BASALT_FLAG(conversation_cache_prefault_mib, "--conversation-cache-prefault-mib", CountMib, true, false, 0x0, 0x0, 0, "", "", "basalt")
+ BASALT_FLAG(conversation_cache_slots, "--conversation-cache-slots", CountI32, true, false, 0x0, 0x0, 0, "", "", "basalt")
+-BASALT_FLAG(cvec_dir, "--cvec-dir", Custom, false, false, 0x1, 0x0, 0, "", "", "basalt")
+-BASALT_FLAG(cvec_mode, "--cvec-mode", Choice, false, false, 0x1, 0x0, 0, "project|add", "--cvec-mode: add or project, got '{value}'", "basalt")
++BASALT_FLAG(cvec_dir, "--cvec-dir", Custom, false, false, 0x3, 0x0, 0, "", "", "basalt")
++BASALT_FLAG(cvec_mode, "--cvec-mode", Choice, false, false, 0x3, 0x0, 0, "project|add", "--cvec-mode: add or project, got '{value}'", "basalt")
+ BASALT_FLAG(decode_timing, "--decode-timing", Switch, false, false, 0x1, 0x0, 0, "", "", "basalt")
++BASALT_FLAG(deepseek_engram_gguf, "--deepseek-engram-gguf", String, false, false, 0x2, 0x0, 0, "", "", "basalt")
+ BASALT_FLAG(diag_batch_check, "--diag-batch-check", Switch, true, false, 0x0, 0x0, 0, "", "", "basalt")
+ BASALT_FLAG(diag_drafter_gpu, "--diag-drafter-gpu", Int, false, false, 0x2, 0x0, 0, "", "", "basalt")
+ BASALT_FLAG(diag_dump, "--diag-dump", String, true, false, 0x0, 0x0, 0, "", "", "basalt")
+diff --git a/include/basalt/models/qwen4exp/options.hpp b/include/basalt/models/qwen4exp/options.hpp
+index 480145f6bc5d367184ffdf78fd705d9d895f4573..198c79dc85a45ef505b64e9dec0939133a92534a 100644
+--- a/include/basalt/models/qwen4exp/options.hpp
++++ b/include/basalt/models/qwen4exp/options.hpp
+@@ -133,13 +133,6 @@ struct Options : CommonOptions {
+     /// result) goes through the verify windows, S tokens at a time, instead of the batched prompt path (0 = always
+     /// the batched path)
+     int64_t short_read = model::flag_default::short_read;
+-    /// A control vector on the residual stream (basalt/kernels/cvec.hpp), with llama.cpp's flags: the
+-    /// `experimental-speed-projection` profile passes `--control-vector-scaled FILE:1.0 --control-vector-layer-range
+-    /// 4 44 --cvec-mode project --cvec-dir per-layer`.  None by default; --serve switches a loaded one per request.
+-    std::vector<std::pair<std::string, float>> cvec_files;
+-    int cvec_first = -1, cvec_last = -1;   ///< llama.cpp's defaults: 1 .. the last layer
+-    int cvec_mode = 1;                     ///< 0 = project, 1 = add (llama.cpp's default)
+-    int cvec_single = -1;                  ///< --cvec-dir single:L (project mode): layer L's direction everywhere
+     /// --serve: also keep a checkpoint every N freshly read prompt tokens (0 = only at the last turn boundary)
+     int64_t prompt_cache_every = model::flag_default::prompt_cache_every;
+ };
+diff --git a/include/basalt/program/options.hpp b/include/basalt/program/options.hpp
+index aed97249004aed3749112dbd4f6e27731dfc2b37..87fcb4ff83f634906e80b60b470e1736969f8c45 100644
+--- a/include/basalt/program/options.hpp
++++ b/include/basalt/program/options.hpp
+@@ -11,6 +11,7 @@
+ #include "basalt/model/multi_gpu.hpp"
+ #include "basalt/model/rope_flags.hpp"
+ #include "basalt/model/route_flags.hpp"
++#include "basalt/model/control_vectors.hpp"
+ #include "basalt/platform/memory.hpp"
+ #include "basalt/program/gpu_select.hpp"
+ 
+@@ -57,6 +58,8 @@ struct CommonOptions {
+     /// --rope-scaling, --rope-scale, --yarn-* ...: taken by the models that extend their context (basalt/model/rope_flags.hpp)
+     basalt::model::RopeFlags rope;
+     /// --route-tail-skip, --route-prior: taken by the mixture-of-experts models (basalt/model/route_flags.hpp)
++    basalt::model::ControlVectorOptions control_vector;
++    std::string external_engram_gguf;  ///< external Engram table for a split pack
+     basalt::model::RouteFlags route;
+     /// --kv-resident N: K/V streaming, N cells of each attention layer in VRAM and the rest in page-locked RAM (0: all in
+     /// VRAM), for the models that take it
+diff --git a/src/models/qwen4exp/cli/control_vectors.cpp b/src/kernels/control_vectors.cpp
+similarity index 73%
+rename from src/models/qwen4exp/cli/control_vectors.cpp
+rename to src/kernels/control_vectors.cpp
+index c3dfdc8afc005fbf8bbf6094abd271156e6b38d2..8ec742e1984cf1c3628858a3062b7da57cb870dd 100644
+--- a/src/models/qwen4exp/cli/control_vectors.cpp
++++ b/src/kernels/control_vectors.cpp
+@@ -1,27 +1,24 @@
+-#include "basalt/models/qwen4exp/shared_names.hpp"
+-#include "control_vectors.hpp"
+-
+ #include "basalt/artifact/gguf_reader.hpp"
+-#include "basalt/models/qwen4exp/decode/layout.hpp"
+-#include "basalt/models/qwen4exp/kernels/cvec.hpp"
++#include "basalt/model/control_vectors.hpp"
++#include "basalt/kernels/cvec.hpp"
+ #include "basalt/log.hpp"
+-#include "basalt/models/qwen4exp/options.hpp"
++
+ 
+ #include <algorithm>
+ #include <cmath>
+ #include <cstdlib>
+ #include <vector>
+ 
+-namespace basalt::models::qwen4exp::cli {
++namespace basalt::model {
+ 
+ // --control-vector-scaled: llama.cpp's `common_control_vector_load` (every file's `direction.<l>` times its scale,
+ // summed; layer 0 has none) and `llama_adapter_cvec::apply` with the projection-mode patch (project: the unit
+ // direction and its norm as the scale), into the tables `cvec_upload` takes.  `summary` is what INFO reports.
+-bool load_control_vectors(const Options& o, const basalt::core::ModelGeometry& g, std::string& summary, std::string& err) {
+-    const int64_t L = g.n_layers, N = g.n_embd;
++bool load_control_vectors(const ControlVectorOptions& o, int64_t L, int64_t N, int64_t streams,
++                          const char* model_hint, bool strict, std::string& summary, std::string& err) {
+     std::vector<float> data((size_t) (L * N), 0.0f);
+     std::vector<bool> have((size_t) L, false);
+-    for (const auto& [path, scale] : o.cvec_files) {
++    for (const auto& [path, scale] : o.files) {
+         try {
+             basalt::GgufFile f(path);
+             const basalt::MetaValue* arch = f.get("general.architecture");
+@@ -30,8 +27,13 @@ bool load_control_vectors(const Options& o, const basalt::core::ModelGeometry& g
+                 return false;
+             }
+             const basalt::MetaValue* hint = f.get("controlvector.model_hint");
+-            if (hint != nullptr && hint->s != "qwen4exp")
+-                basalt::log::warn("basalt generate", "%s was made for '%s', not qwen4exp", path.c_str(), hint->s.c_str());
++            if (hint != nullptr && hint->s != model_hint) {
++                if (strict) {
++                    err = path + ": vector is for " + hint->s + ", expected " + model_hint;
++                    return false;
++                }
++                basalt::log::warn("basalt generate", "%s was made for '%s', expected '%s'", path.c_str(), hint->s.c_str(), model_hint);
++            }
+             int found = 0;
+             for (const basalt::TensorInfo& t : f.tensors()) {
+                 if (t.name.rfind("direction.", 0) != 0) continue;
+@@ -52,9 +54,9 @@ bool load_control_vectors(const Options& o, const basalt::core::ModelGeometry& g
+             return false;
+         }
+     }
+-    const int first = o.cvec_first <= 0 ? 1 : o.cvec_first;
+-    const int last = (o.cvec_last <= 0 || o.cvec_last >= L) ? (int) L - 1 : o.cvec_last;
+-    const int single = o.cvec_mode == 0 ? o.cvec_single : -1;
++    const int first = o.first <= 0 ? 1 : o.first;
++    const int last = (o.last <= 0 || o.last >= L) ? (int) L - 1 : o.last;
++    const int single = o.mode == 0 ? o.single : -1;
+     if (single >= 0 && (single >= L || !have[(size_t) single])) {
+         err = "--cvec-dir single:" + std::to_string(single) + ": the vector has no direction for that layer";
+         return false;
+@@ -65,7 +67,7 @@ bool load_control_vectors(const Options& o, const basalt::core::ModelGeometry& g
+         const int64_t src = single >= 0 ? single : l;
+         if (!have[(size_t) src]) continue;
+         const float* d = data.data() + (size_t) (src * N);
+-        if (o.cvec_mode == 0) {
++        if (o.mode == 0) {
+             double nrm = 0.0;
+             for (int64_t j = 0; j < N; ++j) nrm += (double) d[j] * d[j];
+             nrm = std::sqrt(nrm);
+@@ -79,13 +81,13 @@ bool load_control_vectors(const Options& o, const basalt::core::ModelGeometry& g
+         ++steered;
+     }
+     if (steered == 0) { err = "the control vector has no direction in layers " + std::to_string(first) + ".." + std::to_string(last); return false; }
+-    if (!basalt::kernels::cvec_upload(dir, s, o.cvec_mode, first, last, N, g.hc, err)) return false;
+-    summary = std::string(o.cvec_mode == 0 ? "project" : "add") + ":" + std::to_string(first) + "-" + std::to_string(last) +
++    if (!basalt::kernels::cvec_upload(dir, s, o.mode, first, last, N, streams, err)) return false;
++    summary = std::string(o.mode == 0 ? "project" : "add") + ":" + std::to_string(first) + "-" + std::to_string(last) +
+               (single >= 0 ? ":single" + std::to_string(single) : "");
+     // the line llama.cpp's patched build prints, so a log shows the same thing
+     basalt::log::info("basalt generate", "control vector mode = %s, dir = %s, layers %d..%d (%d steered)",
+-                 o.cvec_mode == 0 ? "project" : "add", single >= 0 ? "single" : "per-layer", first, last, steered);
++                 o.mode == 0 ? "project" : "add", single >= 0 ? "single" : "per-layer", first, last, steered);
+     return true;
+ }
+ 
+-}  // namespace basalt::models::qwen4exp::cli
++}  // namespace basalt::model
+diff --git a/src/kernels/cpu/ggml/ggml_cpu_dispatch.cpp b/src/kernels/cpu/ggml/ggml_cpu_dispatch.cpp
+index 49a9e1e617d92da1ccd0ab0e70a313d2759a8244..2bb58249d4ec343514645f3ec51ac4cd9ce62c78 100644
+--- a/src/kernels/cpu/ggml/ggml_cpu_dispatch.cpp
++++ b/src/kernels/cpu/ggml/ggml_cpu_dispatch.cpp
+@@ -13,7 +13,9 @@ const ggml_type_traits_cpu* ggml_get_type_traits_cpu(ggml_type type) {
+     } else {
+         static const bool avx512 = cpu::cpu_avx512_ok();
+         static const bool avx2 = cpu::cpu_avx2_ok();
++        static const bool vnni8 = cpu::cpu_avxvnni_int8_ok();
+         if (avx512) return ggml_get_type_traits_cpu_avx512(type);
++        if (vnni8 && type == GGML_TYPE_Q8_0) return ggml_get_type_traits_cpu_avxvnniint8(type);
+         if (avx2) return ggml_get_type_traits_cpu_avx2(type);
+         return nullptr;
+     }
+diff --git a/src/models/qwen4exp/kernels/cvec.cu b/src/kernels/cuda/cvec.cu
+similarity index 95%
+rename from src/models/qwen4exp/kernels/cvec.cu
+rename to src/kernels/cuda/cvec.cu
+index 7cfab9dbb327848521a7cda359e7ef7efd3d1f69..a65b9ff857a8f9485768a13f2f98c79ce5a0f747 100644
+--- a/src/models/qwen4exp/kernels/cvec.cu
++++ b/src/kernels/cuda/cvec.cu
+@@ -1,6 +1,6 @@
+-// src/models/qwen4exp/kernels/cvec.cu - see include/basalt/models/qwen4exp/kernels/cvec.hpp.
++// src/kernels/cuda/cvec.cu - see include/basalt/kernels/cvec.hpp.
+ #include "basalt/core/device_copy.hpp"
+-#include "basalt/models/qwen4exp/kernels/cvec.hpp"
++#include "basalt/kernels/cvec.hpp"
+ 
+ #include <cuda_runtime.h>
+ 
+@@ -10,7 +10,7 @@ namespace basalt::kernels {
+ namespace {
+ 
+ constexpr int THREADS = 256;
+-constexpr int MAXK = 16;   // n_embd up to 4096, held in registers between the dot and the update
++constexpr int MAXK = 20;   // n_embd up to 5120, held in registers between the dot and the update
+ 
+ Cvec g_cvec;                 // the description; its device pointers are the uploading device's
+ bool g_on_host = false;
+@@ -163,12 +163,13 @@ void cvec_set_enabled(bool on) {
+ bool cvec_enabled() { return g_cvec.loaded() && g_on_host; }
+ 
+ void cvec_apply(float* R, int64_t layer, int64_t T, int64_t r_ld, const float* bo, int64_t bo_ld, const float* inj,
+-                int64_t inj_ld, bool write, void* stream) {
++                int64_t inj_ld, bool write, void* stream, const int* on_override) {
+     if (!g_cvec.loaded() || T < 1) return;
+     const DevTables& t = g_dev[cur_device()];
+     if (t.dir == nullptr) throw std::runtime_error("cvec_apply: the control vector is not on this device (cvec_replicate)");
+     const dim3 grid((unsigned) T, (unsigned) g_cvec.hc);
+-    cvec_kernel<<<grid, THREADS, 0, (cudaStream_t) stream>>>(R, t.dir, t.s, t.on, g_cvec.mode, layer,
++    const int* on = on_override != nullptr ? on_override : t.on;
++    cvec_kernel<<<grid, THREADS, 0, (cudaStream_t) stream>>>(R, t.dir, t.s, on, g_cvec.mode, layer,
+                                                             (int) g_cvec.n_embd, (int) g_cvec.hc, r_ld, bo, bo_ld,
+                                                             inj, inj_ld, write ? 1 : 0);
+     if (cudaPeekAtLastError() != cudaSuccess) throw std::runtime_error("cvec_apply: launch failed");
+diff --git a/src/models/deepseek41/adapter.cpp b/src/models/deepseek41/adapter.cpp
+index 3dbdf6a91fd6321312411bdd66a4e5915b3fefc9..8f338b4a775fff6daf6a0db473763b25f09f691f 100644
+--- a/src/models/deepseek41/adapter.cpp
++++ b/src/models/deepseek41/adapter.cpp
+@@ -83,6 +83,10 @@ public:
+ 
+ 
+     bool apply_flag(const model::FlagRow& row, const model::FlagValue& value, model::FlagArgs&, program::CommonOptions& o, int&) const override {
++        if (row.id == model::Flag::deepseek_engram_gguf) {
++            o.external_engram_gguf = value.text;
++            return true;
++        }
+         if (row.id != model::Flag::draft_experts) return false;
+         o.draft_experts = (int) value.number;
+         return true;
+diff --git a/src/models/deepseek41/engram_external.hpp b/src/models/deepseek41/engram_external.hpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..cf66e76a1efbf541c7251a91c06c242948dc85a7
+--- /dev/null
++++ b/src/models/deepseek41/engram_external.hpp
+@@ -0,0 +1,46 @@
++// Optional external DeepSeek Engram: validate the original adjacent GGUF table views.
++#pragma once
++#include "basalt/artifact/gguf_reader.hpp"
++#include <cstdint>
++#include <limits>
++#include <string>
++#include <vector>
++
++namespace basalt::models::deepseek41 {
++inline bool external_engram_offset(const std::string& path, uint64_t rows, uint32_t row_bytes,
++                                  int row_values, int type, const std::vector<int>& layers,
++                                  uint64_t& offset, std::string& err) {
++    try {
++        GgufFile file(path);
++        if (rows == 0 || row_bytes == 0 || row_values != 256 ||
++            (type != 20 && type != 39) || file.tensors().size() != layers.size() || layers.empty()) {
++            err = "external Engram: incompatible table geometry";
++            return false;
++        }
++        uint64_t covered = 0, bytes = 0;
++        for (size_t i = 0; i < layers.size(); ++i) {
++            const auto& t = file.tensors()[i];
++            if (t.name != "blk." + std::to_string(layers[i]) + ".engram_embd.weight" ||
++                t.type != static_cast<uint32_t>(type) || t.shape.size() != 2 ||
++                t.shape[0] != static_cast<uint64_t>(row_values) || t.shape[1] == 0 ||
++                covered > rows || t.shape[1] > rows - covered || t.offset != bytes ||
++                t.shape[1] > (std::numeric_limits<uint64_t>::max() - bytes) / row_bytes) {
++                err = "external Engram: wrong layers, type, rows or nonadjacent table offsets";
++                return false;
++            }
++            covered += t.shape[1];
++            bytes += t.shape[1] * row_bytes;
++        }
++        if (covered != rows || file.data_start() > file.file_size() ||
++            bytes != file.file_size() - file.data_start()) {
++            err = "external Engram: incomplete table or unexpected trailing payload";
++            return false;
++        }
++        offset = file.data_start();
++        return true;
++    } catch (const std::exception& e) {
++        err = std::string("external Engram: ") + e.what();
++        return false;
++    }
++}
++} // namespace basalt::models::deepseek41
+diff --git a/src/models/deepseek41/model.cpp b/src/models/deepseek41/model.cpp
+index 97263f5b4e6b866a0aeaccaa06fb6ae275b04a95..4463166d8379340d8f10c0c2f50e5f166d9553d3 100644
+--- a/src/models/deepseek41/model.cpp
++++ b/src/models/deepseek41/model.cpp
+@@ -3,6 +3,7 @@
+ #include "basalt/program/flag_rules.hpp"
+ #include "basalt/core/device.hpp"
+ #include "basalt/core/gpu_mem_info.hpp"
++#include "basalt/models/deepseek41/kernels.hpp"
+ #include "basalt/core/load_progress.hpp"
+ #include "basalt/core/expert_tier.hpp"
+ #include "basalt/core/loader.hpp"
+@@ -10,6 +11,7 @@
+ #include "basalt/log.hpp"
+ #include "basalt/model/pack_json.hpp"
+ #include "models/deepseek41/model.hpp"
++#include "models/deepseek41/engram_external.hpp"
+ 
+ #include "basalt/artifact/dequant.hpp"
+ #include "basalt/artifact/gguf_reader.hpp"
+@@ -126,7 +128,7 @@ DsModel::~DsModel() {
+     if (experts_fd_ >= 0) platform::close_fd(experts_fd_);
+ }
+ 
+-bool DsModel::load(core::LoadPlan& plan, bool ple_ram, std::string& err) {
++bool DsModel::load(core::LoadPlan& plan, bool ple_ram, const std::string& external_engram, std::string& err) {
+     // dense tensors to the device; the token embedding and the Engram table stay in the file
+     uint64_t total = 0;
+     const int dense_file = plan.file_fd(embd_fd_);
+@@ -164,16 +166,28 @@ bool DsModel::load(core::LoadPlan& plan, bool ple_ram, std::string& err) {
+     basalt::log::info("basalt deepseek41", "%zu dense tensors, %.2f GiB on the GPU", dev_.size(),
+                  (double) total / (1024.0 * 1024.0 * 1024.0));
+ 
++    if (!external_engram.empty() && !pack_.engram.present) {
++        err = "--deepseek-engram-gguf: model has no Engram table";
++        return false;
++    }
+     if (pack_.engram.present) {
+         engram_ = std::make_unique<ngram::PleReader>();
+         const EngramInfo& e = pack_.engram;
++        const std::string& table = external_engram.empty() ? path_ : external_engram;
++        uint64_t offset = e.file_offset;
++        if (!external_engram.empty()) {
++            if (!external_engram_offset(table, e.rows, e.row_bytes, e.row_values, e.type, e.layers, offset, err))
++                return false;
++            basalt::log::info("basalt deepseek41", "external Engram: %s, %llu rows of %u bytes", table.c_str(),
++                              (unsigned long long) e.rows, e.row_bytes);
++        }
+         // under --ple-io ram its RAM is taken and held here, before the context and the tier are sized, and its bytes
+         // are a part of the start's one pass
+         if (ple_ram) {
+-            if (!engram_ram_.open(path_, e.file_offset, e.rows * (uint64_t) e.row_bytes, core::RamTable::kNgramPart, plan, err) ||
++            if (!engram_ram_.open(table, offset, e.rows * (uint64_t) e.row_bytes, core::RamTable::kNgramPart, plan, err) ||
+                 !engram_->open_ram(engram_ram_.data(), e.rows, err, e.row_bytes))
+                 return false;
+-        } else if (!engram_->open(path_, e.file_offset, e.rows, 256, 1 << 20, err, e.row_bytes)) {
++        } else if (!engram_->open(table, offset, e.rows, 256, 1 << 20, err, e.row_bytes)) {
+             return false;
+         }
+     }
+@@ -720,6 +734,10 @@ model::Result DsModel::plan(const model::LoadRequest& req, core::LoadPlan& reads
+     embd_fd_ = platform::open_fd_utf8(path_);
+     experts_fd_ = platform::open_fd_utf8(path_);
+     if (embd_fd_ < 0 || experts_fd_ < 0) return {model::Status::Error, "deepseek41: cannot open " + path_};
++    if (!req.control_vector.files.empty() &&
++        !model::load_control_vectors(req.control_vector, geo().n_layers, geo().n_embd, kHcMult,
++                                     "dsv41", /*strict=*/true, control_vector_, err))
++        return {model::Status::Error, "deepseek41: " + err};
+     CacheFormat fmt = CacheFormat::Fp8;
+     if (!req.kv.empty() && !ctxp::cache_format(req.kv, fmt)) return {model::Status::Error, "deepseek41: --kv " + req.kv + ": fp8 or fp16"};
+     set_cache_format(fmt);
+@@ -744,7 +762,7 @@ model::Result DsModel::plan(const model::LoadRequest& req, core::LoadPlan& reads
+     const bool split_ok = split_open(req.gpus, err);
+     req_ = nullptr;   // the request is the caller's: only the hooks above read it, through this pointer
+     if (!split_ok) return {model::Status::Error, "deepseek41: " + err};
+-    if (!load(reads, req.ple_io == "ram", err)) return {model::Status::Error, "deepseek41: " + err};
++    if (!load(reads, req.ple_io == "ram", req.external_engram_gguf, err)) return {model::Status::Error, "deepseek41: " + err};
+     if (!resolve_context(req.max_context, err)) return {model::Status::Error, err};
+     // the first session (the drafter takes its memory with it), then the KV pool and the expert tier, sized from what it
+     // leaves, opened by the first session; what those share queues its reads in the start's plan. The slots beside it are
+diff --git a/src/models/deepseek41/model.hpp b/src/models/deepseek41/model.hpp
+index 1252a0134bcc23be464c195641584a75c30e141b..cfba9d4b7046df4b56df5137e2599cd838b2f1cf 100644
+--- a/src/models/deepseek41/model.hpp
++++ b/src/models/deepseek41/model.hpp
+@@ -65,6 +65,7 @@ public:
+     /// The expert tier, its experts landed: pinned, its copies seeded and grown.
+     model::Result attach(const model::LoadRequest& req, std::vector<std::unique_ptr<model::ModelSession>>& sessions) override;
+     /// The start's reads while it plans (null after): what the sessions' shared parts (the tier, the drafter) queue into.
++    const std::string& control_vector() const { return control_vector_; }
+     core::LoadPlan* planning() const { return planning_; }
+ 
+     const model::ModelDesc& desc() const override { return desc_; }
+@@ -180,8 +181,9 @@ private:
+     std::string split_part(size_t card) const override;
+ 
+     /// Opens the pack and allocates every dense tensor, their reads queued in `reads`.
+-    bool load(core::LoadPlan& reads, bool ple_ram, std::string& err);
++    bool load(core::LoadPlan& reads, bool ple_ram, const std::string& external_engram, std::string& err);
+ 
++    std::string control_vector_;
+     core::LoadPlan* planning_ = nullptr;
+     CacheFormat cache_format_ = CacheFormat::Fp8;
+     Pack pack_;
+diff --git a/src/models/deepseek41/prefill.cpp b/src/models/deepseek41/prefill.cpp
+index ca8f12c50eeadf696222ca1b68f617aa1eff8d79..63c60f2ee3aad280a953b490f3927e16382e6201 100644
+--- a/src/models/deepseek41/prefill.cpp
++++ b/src/models/deepseek41/prefill.cpp
+@@ -7,6 +7,7 @@
+ #include "basalt/core/device.hpp"
+ #include "basalt/core/device_copy.hpp"
+ #include "basalt/core/on_device.hpp"
++#include "basalt/kernels/cvec.hpp"
+ #include "basalt/log.hpp"
+ #include "models/deepseek41/prefill.hpp"
+ 
+@@ -800,7 +801,11 @@ private:
+                 dump_rows("ffn_moe_out", il, pos0 + r1, Tf, cd.moe, n, card);
+                 dump_rows("ffn_shexp", il, pos0 + r1, Tf, cd.sh, n, card);
+                 add(cd.moe, cd.sh, cd.sum, (int) (Tf * n), st);
+-                hc_post(cd.sum, cd.x2 + (size_t) r1 * 4 * n, coef_f + (size_t) r1 * kHcCoef, kHcCoef, Tf, (int) n, cd.x + (size_t) r1 * 4 * n, st);
++                float* out = cd.x + (size_t) r1 * kHcMult * n;
++                hc_post(cd.sum, cd.x2 + (size_t) r1 * kHcMult * n, coef_f + (size_t) r1 * kHcCoef, kHcCoef, Tf, (int) n, out, st);
++                if (direction_enabled[card] && kernels::cvec().covers(il)) {
++                    kernels::cvec_apply(out, il, Tf, kHcMult * n, nullptr, 0, nullptr, 0, false, st, direction_enabled[card]);
++                }
+                 dump_rows("l_out", il, pos0 + r1, Tf, cd.x + (size_t) r1 * 4 * n, 4 * n, card);
+                 pre_prev = coef_f;
+             }
+diff --git a/src/models/deepseek41/prefill.hpp b/src/models/deepseek41/prefill.hpp
+index d989e681c075e09e21e4e1a274f03d962c1f9b9f..11a2ff4674c342e6643a3b8f9bc65f796ab856ea 100644
+--- a/src/models/deepseek41/prefill.hpp
++++ b/src/models/deepseek41/prefill.hpp
+@@ -1,6 +1,8 @@
+ // src/models/deepseek41/prefill.hpp - batched prompt processing for DeepSeek-V4.1: a chunk of tokens per layer call.
+ #pragma once
+ 
++#include <array>
++
+ #include <cstdint>
+ #include <functional>
+ #include <memory>
+@@ -15,6 +17,7 @@ class LayerOps;
+ class Prefill {
+ public:
+     virtual ~Prefill() = default;
++    std::array<const int*, 2> direction_enabled{};  // owning session's device switch, also read by decode graphs
+     /// Optional: called after each chunk with the tokens of the current run read so far.
+     std::function<void(int)> progress;
+     /// Optional: called from a driver thread as each layer of a chunk finishes on the GPU, with an estimate of the
+diff --git a/src/models/deepseek41/session.cpp b/src/models/deepseek41/session.cpp
+index 2dd0d82e8bb44d985aa061b1726ceb48f487b39a..4e559527d233afe9ea6259668ce5811e8ef6cd87 100644
+--- a/src/models/deepseek41/session.cpp
++++ b/src/models/deepseek41/session.cpp
+@@ -149,6 +149,14 @@ bool Session::init_card(int card, std::string& err) {
+         err = "cannot create a CUDA stream";
+         return false;
+     }
++    if (!m_.control_vector().empty()) {
++        if (!kernels::cvec_replicate(err)) return false;
++        if (!buf(direction_enabled_[card], 1) ||
++            cudaMemsetAsync(direction_enabled_[card], 1, sizeof(int), stream_) != cudaSuccess) {
++            err = "cannot initialize the session control-vector switch";
++            return false;
++        }
++    }
+     for (cudaEvent_t& e : mix_ev_)
+         if (cudaEventCreateWithFlags(&e, cudaEventDisableTiming) != cudaSuccess) {
+             err = "cannot create a CUDA event";
+diff --git a/src/models/deepseek41/session_batch.cpp b/src/models/deepseek41/session_batch.cpp
+index fbab381d5acee6183de590ea6e944b370277f928..8e14f71446b72854a3deb1d8e3378e5e98899ab8 100644
+--- a/src/models/deepseek41/session_batch.cpp
++++ b/src/models/deepseek41/session_batch.cpp
+@@ -208,6 +208,19 @@ bool Session::batch_prologue(const int32_t* tokens, int T, int64_t pos, bool car
+ // Runs layers [il_lo, il_hi) of a batch window on the card that owns them. When `allow_cross_stage` is true
+ // (serial batch_layers), handles the mid-cut hand-off and cross-card drafter staging inline; when false
+ // (2-stage split pipeline), stage 0 and stage 1 run on separate threads without touching the other card.
++void Session::batch_ffn_post(const model::BatchView& v, int layer, void* st) {
++    const int n = (int) g_.n_embd;
++    hc_post(ffn_sum_, x2_, coef_f_[layer & 1], kHcCoef, v.w.rows, n, x_, st);
++    if (!has_control_vector() || !kernels::cvec().covers(layer)) return;
++    const size_t stride = (size_t) kHcMult * n;
++    for (int i = 0; i < v.n; ++i) {
++        const auto& seg = v.w.segs[(size_t) i];
++        const auto* session = static_cast<const Session*>(v.ss[i]);
++        kernels::cvec_apply(x_ + seg.row0 * stride, layer, seg.rows, stride, nullptr, 0, nullptr, 0,
++                            false, st, session->direction_enabled_[card_]);
++    }
++}
++
+ bool Session::batch_layers_range(const model::BatchView& v, int il_lo, int il_hi, bool allow_cross_stage) {
+     const size_t n = (size_t) g_.n_embd;
+     const int R = v.w.rows;
+@@ -232,7 +245,7 @@ bool Session::batch_layers_range(const model::BatchView& v, int il_lo, int il_hi
+     for (int il = il_lo; il < il_hi; ++il) {
+         const bool expand = il > 0 && !(split_ && il == xcut_);   // the previous layer's expansion into x_, on its own card
+         if (allow_cross_stage && split_ && il == xcut_) {   // card 0's part ends here: its last expansion lands on card 0, then the rows cross
+-            hc_post(ffn_sum_, x2_, coef_f_[(xcut_ - 1) & 1], kHcCoef, R, (int) n, x_, st);
++            batch_ffn_post(v, xcut_ - 1, st);
+             if (!hand_off_rows(R)) return false;
+             if (drafter_ && drafter_card_ == head_) drafter_->after_staging(stream_on(head_));   // the last staging has read the head's rows
+             set_card(head_);
+@@ -243,7 +256,7 @@ bool Session::batch_layers_range(const model::BatchView& v, int il_lo, int il_hi
+                     if (!carry_feature_slots(*seg(i), rows(i), 0, head_)) return false;
+         }
+         const size_t card = m_.card_of(il);   // the follower sessions' rows on the card that runs this layer
+-        if (expand) hc_post(ffn_sum_, x2_, coef_f_[(il - 1) & 1], kHcCoef, R, (int) n, x_, st);
++        if (expand) batch_ffn_post(v, il - 1, st);
+         for (size_t k = 0; k < en.layers.size(); ++k) {
+             if (en.layers[k] != il) continue;
+             const DevTensor* gw = m_.tensor(il, "engram_gate.weight");
+@@ -358,7 +371,7 @@ bool Session::batch_layers(const model::BatchView& v) {
+     set_card(0);
+     if (!batch_layers_range(v, 0, g_.n_layers, /*allow_cross_stage=*/true)) return false;
+     void* st = stream_;
+-    hc_post(ffn_sum_, x2_, coef_f_[(g_.n_layers - 1) & 1], kHcCoef, R, (int) n, x_, st);
++    batch_ffn_post(v, g_.n_layers - 1, st);
+     hc_pre(x_, coef_f_[(g_.n_layers - 1) & 1], kHcCoef, R, (int) n, cur_, st);
+     rms_norm(cur_, (const float*) m_.tensor("output_norm.weight")->ptr, R, (int) n, g_.rms_eps, normed_, st);
+     dense_f32(*m_.tensor("output.weight"), normed_, q8_, blogits_, (int) n, g_.n_vocab, R, st);
+@@ -368,11 +381,10 @@ bool Session::batch_layers(const model::BatchView& v) {
+ 
+ // Split-pipeline stage 0 (card 0 only): layers [0, xcut_), last expansion, hand-off out, and card 0 tier pump.
+ bool Session::batch_layers_stage0(const model::BatchView& v) {
+-    const size_t n = (size_t) g_.n_embd;
+     const int R = v.w.rows;
+     set_card(0);
+     if (!batch_layers_range(v, 0, xcut_, /*allow_cross_stage=*/false)) return false;
+-    hc_post(ffn_sum_, x2_, coef_f_[(xcut_ - 1) & 1], kHcCoef, R, (int) n, x_, stream_);
++    batch_ffn_post(v, xcut_ - 1, stream_);
+     if (!hand_off_out(R)) return false;
+     op_[0]->end_window();
+     return true;
+@@ -386,7 +398,7 @@ bool Session::batch_layers_stage1(const model::BatchView& v) {
+     if (!hand_off_in(R)) return false;
+     if (!batch_layers_range(v, xcut_, g_.n_layers, /*allow_cross_stage=*/false)) return false;
+     void* st = stream_;
+-    hc_post(ffn_sum_, x2_, coef_f_[(g_.n_layers - 1) & 1], kHcCoef, R, (int) n, x_, st);
++    batch_ffn_post(v, g_.n_layers - 1, st);
+     hc_pre(x_, coef_f_[(g_.n_layers - 1) & 1], kHcCoef, R, (int) n, cur_, st);
+     rms_norm(cur_, (const float*) m_.tensor("output_norm.weight")->ptr, R, (int) n, g_.rms_eps, normed_, st);
+     dense_f32(*m_.tensor("output.weight"), normed_, q8_, blogits_, (int) n, g_.n_vocab, R, st);
+diff --git a/src/models/deepseek41/session_internal.hpp b/src/models/deepseek41/session_internal.hpp
+index df4008244cb448b1cb025123fcfe4f51c8d5568a..a7933051d96acdbcde973c9437060e2a9cacd331 100644
+--- a/src/models/deepseek41/session_internal.hpp
++++ b/src/models/deepseek41/session_internal.hpp
+@@ -16,6 +16,7 @@
+ #include "models/deepseek41/session.hpp"
+ #include "basalt/ggml/ggml.h"
+ 
++#include "basalt/kernels/cvec.hpp"
+ #include "basalt/kernels/native_mmvq.hpp"
+ #include "basalt/kernels/logprobs.hpp"
+ #include "basalt/kernels/sampler.hpp"
+@@ -174,6 +175,8 @@ public:
+     std::vector<CardExperts> experts_by_card() const override;
+     double off_card_expert_share() const override;
+     bool expert_map(int64_t& total, std::vector<uint8_t>& homes, std::vector<uint32_t>& routed) override;
++    bool has_control_vector() const { return direction_enabled_[0] != nullptr; }
++    void set_control_vector(bool on) override;
+     std::string info_words() const override;
+     size_t cells_bytes(int64_t positions) const override;
+     model::Result save_cells(std::vector<core::ConversationKv>& kv, int64_t positions) override;
+@@ -323,6 +326,7 @@ private:
+     void sync_rewind(int64_t pos);
+     // session_batch.cpp
+     bool batch_prologue(const int32_t* tokens, int T, int64_t pos, bool card0_only);
++    void batch_ffn_post(const model::BatchView& v, int layer, void* st);
+     bool batch_layers_range(const model::BatchView& v, int il_lo, int il_hi, bool allow_cross_stage);
+     bool batch_layers(const model::BatchView& v);
+     bool batch_layers_stage0(const model::BatchView& v);
+@@ -419,6 +423,8 @@ private:
+     std::unique_ptr<VisionEncoder> vis_;
+     int vis_merge_ = 3, vis_min_pixels_ = 0;
+     bool vis_borrowed_ = false;
++    std::array<int*, 2> direction_enabled_{};
++    bool direction_on_ = true;
+     std::vector<void*> allocs_;
+     std::vector<int32_t> hist_;
+     std::string dump_dir_, err_;
+diff --git a/src/models/deepseek41/session_prompt.cpp b/src/models/deepseek41/session_prompt.cpp
+index 564f20580b3f3184a502fd1f1199045975b51d7c..3cc76afee8e2d8aa22b4183f5eedd7e73996cbf7 100644
+--- a/src/models/deepseek41/session_prompt.cpp
++++ b/src/models/deepseek41/session_prompt.cpp
+@@ -295,6 +295,7 @@ bool Session::make_prefill_fit(int tokens, std::string& err) {
+         LayerOps* ops_a[2] = {op_[0].get(), op_[1].get()};
+         void* sts[2] = {stream_on(0), stream_on(head_)};
+         prefill_ = split_ ? make_prefill(m_, ops_a, sts, cap, e) : make_prefill(m_, *op_[0], stream_on(0), cap, e);
++        if (prefill_) for (int c = 0; c < nc_; ++c) prefill_->direction_enabled[c] = direction_enabled_[c];
+         const uint64_t after = prefillp::chunk_bytes(d, cap, plan_t) - prefillp::workspace_bytes(d, cap) + margin;
+         bool fits = prefill_ != nullptr;
+         for (int c = 0; fits && c < nc_; ++c) {
+diff --git a/src/models/deepseek41/session_state.cpp b/src/models/deepseek41/session_state.cpp
+index 03358d6fc601995610cde13926be98edc2de9846..bfb7d9d216297a09324dc215686dd1edef335d9b 100644
+--- a/src/models/deepseek41/session_state.cpp
++++ b/src/models/deepseek41/session_state.cpp
+@@ -1,6 +1,8 @@
+ // src/models/deepseek41/session_state.cpp - Session state: running state, memory limits, expert counts and map, cell save and restore, KV trim and room.
+ #include "models/deepseek41/session_internal.hpp"
+ 
++#include <stdexcept>
++
+ namespace basalt::models::deepseek41 {
+ 
+ model::Result Session::running_state(int64_t pos, bool save, core::RunningState& s) {
+@@ -90,8 +92,21 @@ bool Session::expert_map(int64_t& total, std::vector<uint8_t>& homes, std::vecto
+     return core::tier_map(tiers(), total, homes, routed);
+ }
+ 
++void Session::set_control_vector(bool on) {
++    if (!has_control_vector() || on == direction_on_) return;
++    for (int c = 0; c < nc_; ++c) {
++        core::OnDevice here(m_.card_device(c));
++        const auto st = stream_on(c);
++        if (cudaMemsetAsync(direction_enabled_[c], on ? 1 : 0, sizeof(int), st) != cudaSuccess ||
++            cudaStreamSynchronize(st) != cudaSuccess)
++            throw std::runtime_error("cannot switch the session control vector");
++    }
++    direction_on_ = on;
++}
++
+ std::string Session::info_words() const {
+-    const std::string kv = m_.cache_format() == CacheFormat::Fp8 ? "kv=fp8+fp4" : "kv=fp16";
++    std::string kv = m_.cache_format() == CacheFormat::Fp8 ? "kv=fp8+fp4" : "kv=fp16";
++    if (has_control_vector()) kv += " cvec=" + m_.control_vector();
+     const std::string words = core::tier_info_words(tiers(), kv);
+     // the caches grow with the conversation: a whole context's bytes beyond what the load reported
+     const std::string room = m_.context_room() > 0
+diff --git a/src/models/deepseek41/session_step.cpp b/src/models/deepseek41/session_step.cpp
+index 7e19af72debc51a78ea4bd4b7889f95eec7d6b35..8e217cf7d95a98f1c053e65858cf448cddbab897 100644
+--- a/src/models/deepseek41/session_step.cpp
++++ b/src/models/deepseek41/session_step.cpp
+@@ -188,6 +188,8 @@ bool Session::enqueue_tail(int il, int64_t pos, void* st, int T) {
+         add(moe_out_, sh_out_, ffn_sum_, (int) n, st);
+     }
+     hc_post(ffn_sum_, x2_, coef_f_[il & 1], kHcCoef, T, (int) n, x_, st);
++    if (direction_enabled_[card_] && kernels::cvec().covers(il))
++        kernels::cvec_apply(x_, il, T, kHcMult * n, nullptr, 0, nullptr, 0, false, st, direction_enabled_[card_]);
+     dump("l_out", il, pos, x_, 4 * n * sizeof(float));
+     return true;
+ }
+diff --git a/src/models/qwen4exp/cli/control_vectors.hpp b/src/models/qwen4exp/cli/control_vectors.hpp
+deleted file mode 100644
+index 9cf7c2bc3c01d826f87b737d6ca240e31079beb7..0000000000000000000000000000000000000000
+--- a/src/models/qwen4exp/cli/control_vectors.hpp
++++ /dev/null
+@@ -1,20 +0,0 @@
+-// Load the control-vector files selected by the CLI.
+-#pragma once
+-
+-#include "basalt/models/qwen4exp/shared_names.hpp"
+-#include <string>
+-
+-namespace basalt::core {
+-struct ModelGeometry;
+-}
+-
+-namespace basalt::models::qwen4exp {
+-struct Options;
+-}
+-
+-namespace basalt::models::qwen4exp::cli {
+-
+-bool load_control_vectors(const Options& o, const basalt::core::ModelGeometry& g, std::string& summary,
+-                          std::string& error);
+-
+-}  // namespace basalt::models::qwen4exp::cli
+diff --git a/src/models/qwen4exp/decode/layer.cpp b/src/models/qwen4exp/decode/layer.cpp
+index c06b7a7747115dfa10e524944c35c7cafcb0e8c0..ad9b559ab9660985acff9c4abb811f9edf7a08a3 100644
+--- a/src/models/qwen4exp/decode/layer.cpp
++++ b/src/models/qwen4exp/decode/layer.cpp
+@@ -28,7 +28,7 @@
+ #include "basalt/models/qwen4exp/kernels/mrope.hpp"
+ #include "basalt/models/qwen4exp/kernels/native_rope.hpp"
+ #include "basalt/models/qwen4exp/kernels/fused_gr.hpp"
+-#include "basalt/models/qwen4exp/kernels/cvec.hpp"
++#include "basalt/kernels/cvec.hpp"
+ #include "basalt/models/qwen4exp/kernels/qsa_decode_attn.hpp"
+ #include "basalt/models/qwen4exp/kernels/fused_gdn.hpp"
+ #include "basalt/models/qwen4exp/kernels/qsa_select.hpp"
+diff --git a/src/models/qwen4exp/decode/layer_ops.cpp b/src/models/qwen4exp/decode/layer_ops.cpp
+index 75e8e8cde8073055f7221e77d8cfae54b0dced5c..fb2c4e534d2e50bbff0e6acb232365242991460a 100644
+--- a/src/models/qwen4exp/decode/layer_ops.cpp
++++ b/src/models/qwen4exp/decode/layer_ops.cpp
+@@ -28,7 +28,7 @@
+ #include "basalt/models/qwen4exp/kernels/mrope.hpp"
+ #include "basalt/models/qwen4exp/kernels/native_rope.hpp"
+ #include "basalt/models/qwen4exp/kernels/fused_gr.hpp"
+-#include "basalt/models/qwen4exp/kernels/cvec.hpp"
++#include "basalt/kernels/cvec.hpp"
+ #include "basalt/models/qwen4exp/kernels/qsa_decode_attn.hpp"
+ #include "basalt/models/qwen4exp/kernels/fused_gdn.hpp"
+ #include "basalt/models/qwen4exp/kernels/qsa_select.hpp"
+diff --git a/src/models/qwen4exp/decode/layer_run.cpp b/src/models/qwen4exp/decode/layer_run.cpp
+index e64c7ba2081a677df84629f9632450c84ad93ed3..3afea2dc0c76ce4e0f05ccc81151a560d9ba3862 100644
+--- a/src/models/qwen4exp/decode/layer_run.cpp
++++ b/src/models/qwen4exp/decode/layer_run.cpp
+@@ -28,7 +28,7 @@
+ #include "basalt/models/qwen4exp/kernels/mrope.hpp"
+ #include "basalt/models/qwen4exp/kernels/native_rope.hpp"
+ #include "basalt/models/qwen4exp/kernels/fused_gr.hpp"
+-#include "basalt/models/qwen4exp/kernels/cvec.hpp"
++#include "basalt/kernels/cvec.hpp"
+ #include "basalt/models/qwen4exp/kernels/qsa_decode_attn.hpp"
+ #include "basalt/models/qwen4exp/kernels/fused_gdn.hpp"
+ #include "basalt/models/qwen4exp/kernels/qsa_select.hpp"
+diff --git a/src/models/qwen4exp/decode/verify/head_split.cpp b/src/models/qwen4exp/decode/verify/head_split.cpp
+index 0a56886f2aa70da19115eff14812137879071feb..d9fa941bde2155396fead46924e5ec63a1432417 100644
+--- a/src/models/qwen4exp/decode/verify/head_split.cpp
++++ b/src/models/qwen4exp/decode/verify/head_split.cpp
+@@ -3,7 +3,7 @@
+ #include "basalt/models/qwen4exp/decode/verify.hpp"
+ #include "basalt/models/qwen4exp/decode/native_head.hpp"
+ #include "basalt/core/on_device.hpp"
+-#include "basalt/models/qwen4exp/kernels/cvec.hpp"
++#include "basalt/kernels/cvec.hpp"
+ #include "basalt/kernels/native_mmvq.hpp"
+ #include "basalt/kernels/pdl.hpp"
+ #include "basalt/models/qwen4exp/kernels/q5k_head.hpp"
+diff --git a/src/models/qwen4exp/decode/verify/record.cpp b/src/models/qwen4exp/decode/verify/record.cpp
+index 246bb9639d9f62e2a8f5607d2ce365943935fbbf..d203085a7dc92b7c576d0fe377ca07717f6ff0e3 100644
+--- a/src/models/qwen4exp/decode/verify/record.cpp
++++ b/src/models/qwen4exp/decode/verify/record.cpp
+@@ -4,7 +4,7 @@
+ #include "basalt/models/qwen4exp/decode/verify.hpp"
+ #include "basalt/models/qwen4exp/decode/native_head.hpp"
+ #include "basalt/kernels/elementwise.hpp"
+-#include "basalt/models/qwen4exp/kernels/cvec.hpp"
++#include "basalt/kernels/cvec.hpp"
+ #include "basalt/models/qwen4exp/kernels/verify_kernels.hpp"
+ #include <string>
+ 
+diff --git a/src/models/qwen4exp/decode/verify/record_head.cpp b/src/models/qwen4exp/decode/verify/record_head.cpp
+index 183eb6a541824f9939f17880c237788cfb7d9e4d..8a4133bc37e057ba550a72d8c88d3123f95973bc 100644
+--- a/src/models/qwen4exp/decode/verify/record_head.cpp
++++ b/src/models/qwen4exp/decode/verify/record_head.cpp
+@@ -7,7 +7,7 @@
+ #include "basalt/models/qwen4exp/kernels/i8p_head.hpp"
+ #include "basalt/models/qwen4exp/kernels/fused_gr.hpp"
+ #include "basalt/models/qwen4exp/kernels/hc_fused.hpp"
+-#include "basalt/models/qwen4exp/kernels/cvec.hpp"
++#include "basalt/kernels/cvec.hpp"
+ #include "basalt/kernels/native_mmvq.hpp"
+ #include "basalt/models/qwen4exp/kernels/q5k_head.hpp"
+ #include "basalt/models/qwen4exp/kernels/q6k_head.hpp"
+diff --git a/src/models/qwen4exp/decode/verify/record_layer.cpp b/src/models/qwen4exp/decode/verify/record_layer.cpp
+index a00702e96f59e26772862b3448a7c0038b7dadb7..d4cdc534ea866d633bdc06b84803e4067a0a512c 100644
+--- a/src/models/qwen4exp/decode/verify/record_layer.cpp
++++ b/src/models/qwen4exp/decode/verify/record_layer.cpp
+@@ -15,7 +15,7 @@
+ #include "basalt/models/qwen4exp/kernels/mid_chain.hpp"
+ #include "basalt/models/qwen4exp/kernels/hc_fused.hpp"
+ #include "basalt/core/diag.hpp"
+-#include "basalt/models/qwen4exp/kernels/cvec.hpp"
++#include "basalt/kernels/cvec.hpp"
+ #include "basalt/kernels/gdn_window.hpp"
+ #include "basalt/models/qwen4exp/kernels/dense_tc.hpp"
+ #include "basalt/models/qwen4exp/kernels/gr.hpp"
+diff --git a/src/models/qwen4exp/decode/verify/record_moe.cpp b/src/models/qwen4exp/decode/verify/record_moe.cpp
+index 664da994f4b3764ba5718fde74f29bf0034a581e..10d209d8ca16b079d7f88ec750b72529d91f03dc 100644
+--- a/src/models/qwen4exp/decode/verify/record_moe.cpp
++++ b/src/models/qwen4exp/decode/verify/record_moe.cpp
+@@ -12,7 +12,7 @@
+ #include "basalt/models/qwen4exp/geometry.hpp"
+ #include "basalt/models/qwen4exp/kernels/native_moe.hpp"
+ #include "basalt/kernels/elementwise.hpp"
+-#include "basalt/models/qwen4exp/kernels/cvec.hpp"
++#include "basalt/kernels/cvec.hpp"
+ #include "basalt/models/qwen4exp/kernels/gr.hpp"
+ #include "basalt/models/qwen4exp/kernels/hc_fp8_mix.hpp"
+ #include "basalt/kernels/pdl.hpp"
+diff --git a/src/models/qwen4exp/flags.cpp b/src/models/qwen4exp/flags.cpp
+index 9686842713841468986863943b74c4986a01ccda..e27e43a5e1946f21df94263540bb6d34d4a29e0c 100644
+--- a/src/models/qwen4exp/flags.cpp
++++ b/src/models/qwen4exp/flags.cpp
+@@ -81,43 +81,6 @@ bool apply_flag(const model::FlagRow& row, const model::FlagValue& value, model:
+     case Flag::drafter: o.drafter = text; break;
+     case Flag::dmtp_weights: o.dmtp_weights = text; break;
+     case Flag::mtp_max_t: o.mtp_max_t = (int) value.number; break;
+-    case Flag::control_vector: o.cvec_files.push_back({text, 1.0f}); break;
+-    case Flag::control_vector_scaled: {
+-        // FILE:SCALE, comma-separated; the LAST colon splits
+-        std::stringstream list(args.next(row.name));
+-        std::string item;
+-        while (std::getline(list, item, ',')) {
+-            const size_t colon = item.rfind(':');
+-            char* end = nullptr;
+-            const float sc = colon == std::string::npos ? 0.0f : std::strtof(item.c_str() + colon + 1, &end);
+-            if (colon == std::string::npos || colon == 0 || end == item.c_str() + colon + 1 || *end != '\0') {
+-                basalt::log::error("basalt", "--control-vector-scaled: expected FILE:SCALE, got '%s'", item.c_str());
+-                { code = 2; return true; }
+-            }
+-            o.cvec_files.push_back({item.substr(0, colon), sc});
+-        }
+-        break;
+-    }
+-    case Flag::control_vector_layer_range: {
+-        model::FlagValue first, last;
+-        if (!model::read_number(row.name, args.next(row.name), model::FlagKind::Int, first, code)) return true;
+-        if (!model::read_number(row.name, args.next(row.name), model::FlagKind::Int, last, code)) return true;
+-        o.cvec_first = (int) first.number;
+-        o.cvec_last = (int) last.number;
+-        break;
+-    }
+-    case Flag::cvec_mode: o.cvec_mode = text == "project" ? 0 : 1; break;   // add
+-    case Flag::cvec_dir: {
+-        const std::string d = args.next(row.name);
+-        if (d == "per-layer") o.cvec_single = -1;
+-        else if (d.rfind("single:", 0) == 0) {
+-            model::FlagValue layer;
+-            if (!model::read_number(row.name, d.c_str() + 7, model::FlagKind::Int, layer, code)) return true;
+-            o.cvec_single = (int) layer.number;
+-        }
+-        else { basalt::log::error("basalt", "--cvec-dir: per-layer or single:L, got '%s'", d.c_str()); { code = 2; return true; } }
+-        break;
+-    }
+     case Flag::adapt_swaps: o.adapt_swaps = (int) value.number; o.adapt_swaps_given = true; break;
+     case Flag::peer_exclusive: o.peer_exclusive = true; o.peer_exclusive_given = true; break;
+     case Flag::peer_adapt_swaps: o.peer_adapt_swaps = (int) value.number; break;
+diff --git a/src/models/qwen4exp/kernels/ngram.cpp b/src/models/qwen4exp/kernels/ngram.cpp
+index 77150746b210366f31874f103eddd3e101a11569..771142adbfa8a1477b48a2b8ed8241d764ac273f 100644
+--- a/src/models/qwen4exp/kernels/ngram.cpp
++++ b/src/models/qwen4exp/kernels/ngram.cpp
+@@ -15,6 +15,7 @@
+ #include <cstdio>
+ #include <cstring>
+ #include <algorithm>
++#include <limits>
+ #include <atomic>
+ #include <bit>
+ #ifdef BASALT_PLE_CAPTURE_SEAM
+@@ -163,13 +164,14 @@ void exl3_ring_dequant_row(const uint8_t* row, int k, const float* bias160, floa
+ }
+ 
+ // ---------------------------------------------------------------------------------------------------
+-enum class PleFormat { IQ4_NL, Q5_0, Q5_1, Q8_0, BF16, EXL3 };
++enum class PleFormat { IQ4_NL, Q5_0, Q5_1, Q8_0, BF16, F8_E4M3, EXL3 };
+ 
+ struct PleTable::Impl {
+     GgufFile* file = nullptr;
+     const uint8_t* data = nullptr;
+     uint64_t n_rows = 0;
+     PleFormat fmt = PleFormat::IQ4_NL;
++    float f8_scale = 1.0f;   // F8_E4M3 PLE rows are stored as codes times this table scale
+     mutable std::atomic<uint64_t> bytes_read{0};
+     // Direct mode: the mapping above is released after the header parse and every row comes
+     // from an SSD read into `raw` (see PleReader).
+@@ -227,6 +229,17 @@ struct PleTable::Impl {
+         case PleFormat::Q8_0:
+             for (int b = 0; b < hd / 32; ++b) basalt::dequantize_q8_0(row + (size_t) b * 34, out160 + b * 32);
+             break;
++        case PleFormat::F8_E4M3:
++            for (int j = 0; j < hd; ++j) {
++                const uint8_t b = row[j];
++                const int sign = b >> 7, expo = (b >> 3) & 15, mant = b & 7;
++                float v;
++                if (expo == 15 && mant == 7) v = std::numeric_limits<float>::quiet_NaN();
++                else if (expo == 0) v = (mant / 8.0f) * std::ldexp(1.0f, -6);
++                else v = (1.0f + mant / 8.0f) * std::ldexp(1.0f, expo - 7);
++                out160[j] = (sign ? -v : v) * f8_scale;
++            }
++            break;
+         case PleFormat::BF16:
+             for (int j = 0; j < hd; ++j) {
+                 uint16_t u;
+@@ -279,6 +292,17 @@ bool PleTable::open(const std::string& gguf_path, std::string& err, const PleIoO
+     else if (std::strcmp(t->type_name(), "Q5_1") == 0) impl_->fmt = PleFormat::Q5_1;
+     else if (std::strcmp(t->type_name(), "Q8_0") == 0) impl_->fmt = PleFormat::Q8_0;
+     else if (std::strcmp(t->type_name(), "BF16") == 0) impl_->fmt = PleFormat::BF16;
++    else if (std::strcmp(t->type_name(), "F8_E4M3") == 0) {
++        impl_->fmt = PleFormat::F8_E4M3;
++        const MetaValue* sc = impl_->file->get("basalt.ple.scale");
++        if (sc == nullptr) sc = impl_->file->get("strata.ple.scale");
++        if (sc == nullptr || !sc->is_num() || !(sc->num() > 0) || !std::isfinite(sc->num())) {
++            err = "F8_E4M3 per-layer token embeddings need basalt.ple.scale (a positive finite number)";
++            close();
++            return false;
++        }
++        impl_->f8_scale = (float) sc->num();
++    }
+     else if (t->type > (uint32_t) PLE_EXL3_TYPE_BASE && t->type <= (uint32_t) PLE_EXL3_TYPE_BASE + 8) {
+         // each head's bias is its own small tensor beside the table
+         const TensorInfo* b = impl_->file->find("per_layer_token_embd.head_bias");
+@@ -313,7 +337,8 @@ bool PleTable::open(const std::string& gguf_path, std::string& err, const PleIoO
+               : impl_->fmt == PleFormat::Q8_0 ? (uint32_t) (hd / 32) * 34
+               : impl_->fmt == PleFormat::Q5_0 ? (uint32_t) (hd / 32) * 22
+               : impl_->fmt == PleFormat::Q5_1 ? (uint32_t) (hd / 32) * 24
+-              : impl_->fmt == PleFormat::BF16 ? (uint32_t) hd * 2 : (uint32_t) (hd / 32) * 18;
++              : impl_->fmt == PleFormat::BF16 ? (uint32_t) hd * 2
++              : impl_->fmt == PleFormat::F8_E4M3 ? (uint32_t) hd : (uint32_t) (hd / 32) * 18;
+     // PleReader's row_bytes is a runtime parameter: every format's rows go through the same generic path
+     // (ple_reader_test --selftest covers straddling, caching, in-flight tickets, keep-alive).
+     impl_->n_rows = t->shape[1];
+@@ -464,7 +489,7 @@ const char* PleTable::format() const {
+     return impl_->fmt == PleFormat::EXL3 ? ggml_type_name((uint32_t) (PLE_EXL3_TYPE_BASE + impl_->exl3_k))
+          : impl_->fmt == PleFormat::Q8_0 ? "Q8_0" : impl_->fmt == PleFormat::Q5_0 ? "Q5_0"
+            : impl_->fmt == PleFormat::Q5_1 ? "Q5_1"
+-           : impl_->fmt == PleFormat::BF16 ? "BF16" : "IQ4_NL";
++           : impl_->fmt == PleFormat::BF16 ? "BF16" : impl_->fmt == PleFormat::F8_E4M3 ? "F8_E4M3" : "IQ4_NL";
+ }
+ PleIo PleTable::mode() const { return impl_->mode; }
+ 
+diff --git a/src/models/qwen4exp/load/dependencies.hpp b/src/models/qwen4exp/load/dependencies.hpp
+index b5d77d7a6aec22a8517dec95d1c63b5ba35fd9c2..0ea9ae771237f8fc4b60ab574956195955302566 100644
+--- a/src/models/qwen4exp/load/dependencies.hpp
++++ b/src/models/qwen4exp/load/dependencies.hpp
+@@ -9,7 +9,7 @@
+ #include "../../../program/cli/tokens.hpp"
+ #include "../../../program/cli/gpu.hpp"
+ #include "../cli/report.hpp"
+-#include "../cli/control_vectors.hpp"
++#include "basalt/model/control_vectors.hpp"
+ #include "../measure/dump_set.hpp"
+ #include "../measure/gpu_modes.hpp"
+ #include "../serve/loans.hpp"
+@@ -79,7 +79,7 @@
+ #include "basalt/program/ppl_gate.hpp"
+ #include "basalt/spec/draft_policy.hpp"
+ #include "basalt/spec/suffix_drafter.hpp"
+-#include "basalt/models/qwen4exp/kernels/cvec.hpp"
++#include "basalt/kernels/cvec.hpp"
+ #include "basalt/models/qwen4exp/kernels/hc_fused.hpp"
+ #include "basalt/core/progress.hpp"
+ #include "basalt/core/device.hpp"
+diff --git a/src/models/qwen4exp/load/prompt_split.cpp b/src/models/qwen4exp/load/prompt_split.cpp
+index 458a5c45ce1e31dd3660aba79cae9b465575259c..ec62a5e3852a2f9d1cd0bf99b6db0eda968a74e4 100644
+--- a/src/models/qwen4exp/load/prompt_split.cpp
++++ b/src/models/qwen4exp/load/prompt_split.cpp
+@@ -7,7 +7,7 @@
+ #include "basalt/core/cuda_cc.hpp"
+ #include "basalt/core/model_file.hpp"
+ #include "basalt/kernels/bf16_bits.hpp"
+-#include "basalt/models/qwen4exp/kernels/cvec.hpp"
++#include "basalt/kernels/cvec.hpp"
+ 
+ namespace basalt::models::qwen4exp::generate {
+ 
+diff --git a/src/models/qwen4exp/load/weights.cpp b/src/models/qwen4exp/load/weights.cpp
+index 7ba762a4484a898c32dc526f2b92986be871d732..26e9f54918dec22c84ae7147504a9e06813be3b0 100644
+--- a/src/models/qwen4exp/load/weights.cpp
++++ b/src/models/qwen4exp/load/weights.cpp
+@@ -212,9 +212,10 @@ int weights(Context& context) {
+     }
+     // before session_init: every graph captured from here on has the vector's kernels where it applies
+     std::string cvec_summary = "0";
+-    if (!o.cvec_files.empty()) {
++    if (!o.control_vector.files.empty()) {
+         std::string ce;
+-        if (!cli::load_control_vectors(o, g, cvec_summary, ce)) {
++        if (!basalt::model::load_control_vectors(o.control_vector, g.n_layers, g.n_embd, g.hc,
++                                                "qwen4exp", /*strict=*/false, cvec_summary, ce)) {
+             basalt::log::error("basalt generate", "control vector: %s", ce.c_str());
+             return 2;
+         }
+diff --git a/src/models/qwen4exp/prefill/layer.cpp b/src/models/qwen4exp/prefill/layer.cpp
+index 185a9ff30dc78362eb48abf783ced54f14663527..9afe143dec7588215fbfdd7ab4d7cc315bafe9ac 100644
+--- a/src/models/qwen4exp/prefill/layer.cpp
++++ b/src/models/qwen4exp/prefill/layer.cpp
+@@ -4,7 +4,7 @@
+ #include "basalt/models/qwen4exp/decode/mtp.hpp"
+ #include "basalt/core/progress.hpp"
+ #include "basalt/models/qwen4exp/decode/layout.hpp"
+-#include "basalt/models/qwen4exp/kernels/cvec.hpp"
++#include "basalt/kernels/cvec.hpp"
+ #include "basalt/models/qwen4exp/prefill/kernels.hpp"
+ #include "basalt/prefill/i8_gemm.hpp"
+ #include <algorithm>
+diff --git a/src/models/qwen4exp/qwen4exp.cmake b/src/models/qwen4exp/qwen4exp.cmake
+index 469f3eb89361e7b89f850190cdcd9185107fa95e..3730934bfe1a7846b656959ae87b28c0389eab5d 100644
+--- a/src/models/qwen4exp/qwen4exp.cmake
++++ b/src/models/qwen4exp/qwen4exp.cmake
+@@ -36,7 +36,6 @@ add_library(model_qwen4exp_kernels STATIC
+   src/models/qwen4exp/kernels/kv_stream.cu
+   src/models/qwen4exp/kernels/kv_q4.cu
+   src/models/qwen4exp/kernels/fused_gr.cu
+-  src/models/qwen4exp/kernels/cvec.cu
+   src/models/qwen4exp/kernels/qsa_decode_attn.cu
+   src/models/qwen4exp/kernels/qsa_dec_fused.cu
+   src/models/qwen4exp/kernels/q5k_head.cu
+diff --git a/src/models/qwen4exp/serve/engine.hpp b/src/models/qwen4exp/serve/engine.hpp
+index 257aada44c5ff44db8a3cffad7f7adf76a9b70e0..71bb053c0810d39e1be59fbff6efdf59afb5c509 100644
+--- a/src/models/qwen4exp/serve/engine.hpp
++++ b/src/models/qwen4exp/serve/engine.hpp
+@@ -13,7 +13,7 @@
+ #include "tier_rank.hpp"
+ #include "basalt/models/qwen4exp/options.hpp"
+ #include "basalt/program/community_row.hpp"
+-#include "basalt/models/qwen4exp/kernels/cvec.hpp"
++#include "basalt/kernels/cvec.hpp"
+ #include "basalt/core/logit_bias.hpp"
+ #include "basalt/core/window_parts.hpp"
+ #include "basalt/program/grammar/guard.hpp"
+diff --git a/src/program/cli/arguments.cpp b/src/program/cli/arguments.cpp
+index 06155242c5d288025837fdaff81e9af8cd550fb6..7a7d432b381c49d63d487f9b1fb1ff19e46f4ba7 100644
+--- a/src/program/cli/arguments.cpp
++++ b/src/program/cli/arguments.cpp
+@@ -36,6 +36,45 @@ std::optional<int> store_flag(const model::FlagRow& row, const model::FlagValue&
+     switch (row.id) {
+     case Flag::help: usage(); return 0;
+     case Flag::model: o.model = text; break;
++    case Flag::control_vector: o.control_vector.files.push_back({text, 1.0f}); break;
++    case Flag::control_vector_scaled: {
++        // FILE:SCALE, comma-separated; the LAST colon splits
++        std::stringstream list(args.next(row.name));
++        std::string item;
++        while (std::getline(list, item, ',')) {
++            const size_t colon = item.rfind(':');
++            char* end = nullptr;
++            const float sc = colon == std::string::npos ? 0.0f : std::strtof(item.c_str() + colon + 1, &end);
++            if (colon == std::string::npos || colon == 0 || end == item.c_str() + colon + 1 || *end != '\0' || !std::isfinite(sc)) {
++                basalt::log::error("basalt", "--control-vector-scaled: expected FILE:SCALE, got '%s'", item.c_str());
++                return 2;
++            }
++            o.control_vector.files.push_back({item.substr(0, colon), sc});
++        }
++        break;
++    }
++    case Flag::control_vector_layer_range: {
++        int code = 0;
++        model::FlagValue first, last;
++        if (!model::read_number(row.name, args.next(row.name), model::FlagKind::Int, first, code)) return code;
++        if (!model::read_number(row.name, args.next(row.name), model::FlagKind::Int, last, code)) return code;
++        o.control_vector.first = (int) first.number;
++        o.control_vector.last = (int) last.number;
++        break;
++    }
++    case Flag::cvec_mode: o.control_vector.mode = text == "project" ? 0 : 1; break;   // add
++    case Flag::cvec_dir: {
++        const std::string d = args.next(row.name);
++        if (d == "per-layer") o.control_vector.single = -1;
++        else if (d.rfind("single:", 0) == 0) {
++            int code = 0;
++            model::FlagValue layer;
++            if (!model::read_number(row.name, d.c_str() + 7, model::FlagKind::Int, layer, code)) return code;
++            o.control_vector.single = (int) layer.number;
++        }
++        else { basalt::log::error("basalt", "--cvec-dir: per-layer or single:L, got '%s'", d.c_str()); return 2; }
++        break;
++    }
+     case Flag::tokens: {
+         if (have_tokens) { basalt::log::error("basalt", "supply one token input only"); return 2; }
+         std::string e;
+diff --git a/src/program/cli/flag_help.inc b/src/program/cli/flag_help.inc
+index 573dd314530c629e651c06519681fcd3372fac9d..861cc78650bb7a9941f983351d9ff5aaed8526e3 100644
+--- a/src/program/cli/flag_help.inc
++++ b/src/program/cli/flag_help.inc
+@@ -162,6 +162,7 @@
+ "                       allocated at start and never trimmed. A start whose floor does not fit is refused with\n"
+ "                       the largest N that does. --max-context still caps each conversation.\n"
+ "  --mtp-max-t M        cap the MTP's windows at M tokens (0 = --spec; longer ones come from suffixes)\n"
++"  --deepseek-engram-gguf FILE  read the Engram table from an external GGUF with matching layers, type and number of rows\n"
+ "  --control-vector-scaled FILE:SCALE[,...]  a control vector GGUF on the residual stream (llama.cpp's\n"
+ "                       format; --control-vector FILE = scale 1).  --serve: requests switch it (cvec=0|1)\n"
+ "  --control-vector-layer-range A B  the layers it follows (inclusive; default 1 .. the last)\n"
+diff --git a/src/program/generate/adapter.cpp b/src/program/generate/adapter.cpp
+index fdf4e2391a7d89fc941654fc2861de235084a6fd..f58a987c33bef012688b6f8820626e71ba579ad5 100644
+--- a/src/program/generate/adapter.cpp
++++ b/src/program/generate/adapter.cpp
+@@ -463,6 +463,8 @@ int run_session_model(basalt::program::CommonOptions& o, const basalt::model::Mo
+         lreq.ple_io = o.ple_io;
+         lreq.rope = o.rope;
+         lreq.route = o.route;
++        lreq.control_vector = o.control_vector;
++        lreq.external_engram_gguf = o.external_engram_gguf;
+         lreq.kv_resident = o.kv_resident;
+         lreq.kv_floor = o.kv_floor;
+         lreq.diag_rows = o.diag_rows;
+diff --git a/src/program/serve/session_engine.cpp b/src/program/serve/session_engine.cpp
+index 3bc0ad8e756bd7ba508868a5d5fb8e5bafac09c0..059d92c583bc591071324005e2b409e9d09bc794 100644
+--- a/src/program/serve/session_engine.cpp
++++ b/src/program/serve/session_engine.cpp
+@@ -30,6 +30,14 @@ int SessionRuntime::init_before_input() {
+         const auto t0 = Clock::now();
+         std::string text = "basalt conversation state " + model_.desc().arch + " vision_in_engine " + (o.vision_in_engine ? "1" : "0");
+         if (const std::string rope = basalt::model::rope_flag_words(o.rope); !rope.empty()) text += " " + rope;
++        const auto& cv = o.control_vector;
++        if (!cv.files.empty()) {
++            text += " cvec " + std::to_string(cv.first) + " " + std::to_string(cv.last) + " " +
++                    std::to_string(cv.mode) + " " + std::to_string(cv.single);
++            for (const auto& [path, scale] : cv.files)
++                text += " " + path + " " + std::to_string(scale) + " " +
++                        std::to_string(basalt::core::conversation_store_hash_file(path, 1));
++        }
+         const uint64_t identity = basalt::core::conversation_store_hash_file(
+             o.model, basalt::core::conversation_store_hash(text.data(), text.size(), 1));
+         std::string de;
+diff --git a/tests/models/qwen4exp/kernels/cvec_parity.cpp b/tests/models/qwen4exp/kernels/cvec_parity.cpp
+index 08a28cf573b057135937bc56378bf2e28412896e..72bb9ce03dbab569ca2842f40a8d8944d663d4fc 100644
+--- a/tests/models/qwen4exp/kernels/cvec_parity.cpp
++++ b/tests/models/qwen4exp/kernels/cvec_parity.cpp
+@@ -5,7 +5,7 @@
+ //      (fused_gr_read with apply), which is what keeps a loaded-but-off vector identical to the stock engine.
+ //   4. a layer without a direction is untouched.
+ 
+-#include "basalt/models/qwen4exp/kernels/cvec.hpp"
++#include "basalt/kernels/cvec.hpp"
+ #include "basalt/models/qwen4exp/kernels/fused_gr.hpp"
+ 
+ #include <cuda_runtime.h>
+@@ -279,6 +279,33 @@ int main() {
+         k::cvec_set_enabled(true);
+     }
+ 
++    // Full-width residuals use a session-local switch. Exercise the last vector element and both switch values
++    // against the opposite global state, in single and multi-token launches.
++    {
++        constexpr size_t width = 5120, rows = 3, stride = 4 * width;
++        std::vector<float> full_dir(2 * width, 0.0f), x(rows * stride);
++        full_dir.back() = 1.0f;
++        for (float& val : x) val = nd(rng);
++        if (!k::cvec_upload(full_dir, {0.0f, 1.0f}, 0, 1, 1, width, 4, err)) return 2;
++        float* residual = dalloc<float>(x.size());
++        int* enabled = dalloc<int>(1);
++        for (int on : {0, 1}) {
++            k::cvec_set_enabled(!on);
++            up(enabled, std::vector<int>{on});
++            auto expected = x;
++            if (on)
++                for (size_t j = width - 1; j < x.size(); j += width) expected[j] = 0.0f;
++            for (size_t batch : {size_t{1}, rows}) {
++                up(residual, x);
++                for (size_t row = 0; row < rows; row += batch)
++                    k::cvec_apply(residual + row * stride, 1, batch, stride, nullptr, 0, nullptr, 0, false, nullptr, enabled);
++                check(down(residual, x.size()) == expected, "5120 columns, session switch overrides the global setting");
++            }
++        }
++        ck(cudaFree(enabled), "release switch");
++        ck(cudaFree(residual), "release residual");
++    }
++
+     std::printf(g_fail ? "cvec_parity: %d FAILED\n" : "cvec_parity: all passed\n", g_fail);
+     return g_fail ? 1 : 0;
+ }
+diff --git a/tests/program/flag_dump.cpp b/tests/program/flag_dump.cpp
+index 114c678e5af288b22bdaba5c4daac31efb082017..bf256bde77dd743c4a66a26f428c524ae48f1ff2 100644
+--- a/tests/program/flag_dump.cpp
++++ b/tests/program/flag_dump.cpp
+@@ -116,9 +116,9 @@ void dump_qwen4exp(const basalt::models::qwen4exp::Options& o) {
+     put("qwen4exp.adapt_every_given", o.adapt_every_given); put("qwen4exp.peer_exclusive_given", o.peer_exclusive_given); put("qwen4exp.adapt_decay", o.adapt_decay);
+     put("qwen4exp.adapt_decay_set", o.adapt_decay_set); put("qwen4exp.prefill_cpu_share", o.prefill_cpu_share); put("qwen4exp.diag_fixed_experts", o.diag_fixed_experts);
+     put("qwen4exp.peer_device", o.peer_device); put("qwen4exp.peer_devices", o.peer_devices); put("qwen4exp.adapt_swaps", o.adapt_swaps);
+-    put("qwen4exp.adapt_swaps_given", o.adapt_swaps_given); put("qwen4exp.short_read", o.short_read); put("qwen4exp.cvec_files", o.cvec_files);
+-    put("qwen4exp.cvec_first", o.cvec_first); put("qwen4exp.cvec_last", o.cvec_last); put("qwen4exp.cvec_mode", o.cvec_mode);
+-    put("qwen4exp.cvec_single", o.cvec_single); put("qwen4exp.prompt_cache_every", o.prompt_cache_every);
++    put("qwen4exp.adapt_swaps_given", o.adapt_swaps_given); put("qwen4exp.short_read", o.short_read); put("qwen4exp.cvec_files", o.control_vector.files);
++    put("qwen4exp.cvec_first", o.control_vector.first); put("qwen4exp.cvec_last", o.control_vector.last); put("qwen4exp.cvec_mode", o.control_vector.mode);
++    put("qwen4exp.cvec_single", o.control_vector.single); put("qwen4exp.prompt_cache_every", o.prompt_cache_every);
+ }
+ #endif
+ 
+
+From 20bec9fa7e5bb2d519b6c154f792a4ed450f7eb8 Mon Sep 17 00:00:00 2001
+From: Codex <codex@local>
+Date: Sat, 12 Dec 2026 23:49:14 -0800
+Subject: [PATCH 2/8] deepseek41: fetch completed IQ RAM hits while SSD misses
+ await reads
+
+Send ready pinned blobs over PCIe for compact single-card IQ expert tiers. Preserve adaptive scheduling when no spill cache is open, never schedule a transfer from a read destination in use, and keep frozen tiers and other models unchanged.
+
+diff --git a/docs/models/deepseek41.md b/docs/models/deepseek41.md
+index dfac4a0426dda237843b3e4198e87ecc846025fa..ba999facd2901fbc4e0f14fcbc17b3154fa27f5e 100644
+--- a/docs/models/deepseek41.md
++++ b/docs/models/deepseek41.md
+@@ -63,10 +63,10 @@ bin/basalt serve DeepSeek-V4.1-Flash-1017-STQ-1.75bpw-Q8Trunk.basalt --gpu 0,1 -
+   (hugetlb / transparent huge pages via `MADV_HUGEPAGE`, reading unbuffered where supported) and locks it in RAM once the
+   experts load, falling back to a read-only file mapping if anonymous allocation fails.
+ - **Slots follow routing:** an expert that keeps missing takes the slot used longest ago, on either card.
+-- **Experts in the file:** with experts left in the file, the RAM tier is also a cache of it. A decode step that routes to a file
+-  expert reads it whole into the place of the layer's pinned expert used longest ago, around the OS file cache, while the CPU
+-  computes the experts already in RAM; the CPU then computes the ones read. A pinned expert the CPU keeps computing takes a VRAM
+-  slot. `TIER final: N experts read into the RAM tier` counts the reads at exit.
++- **Experts in the file:** The pinned RAM tier caches file experts. A decode step starts each file read in a RAM slot that
++  holds a least recently used expert outside the lookup. On a single card with compact IQ1_M, IQ2_XXS or IQ2_XS experts,
++  the GPU can fetch completed RAM hits over PCIe during those reads. The CPU waits for the read before computing each
++  file miss. The final TIER report gives the share of GPU bus copies and the count of experts read into RAM.
+ - **Context:** `--max-context` from 1,024 up to the pack's 1,048,576, default 8,192. Caches grow with position (a short chat maps
+   a few MiB, a 1M context about 0.97 GiB) into the memory the tier leaves free. A value past the maximum, or whose caches need more
+   than half the free memory, is refused; a quarter or more gives a warning.
+diff --git a/include/basalt/core/expert_tier.hpp b/include/basalt/core/expert_tier.hpp
+index 1e4eef2bdb6516626f21fcdba7d61b006a6970d0..78c2a5de11e4feba91e018153cb54e95b912dd5e 100644
+--- a/include/basalt/core/expert_tier.hpp
++++ b/include/basalt/core/expert_tier.hpp
+@@ -126,6 +126,8 @@ struct ExpertTierSpec {
+     /// misses that satisfy admit_uses/admit_margin claim a permanent slot, while cold misses stage into scratch
+     /// without evicting hot resident experts. Callers must call release_fetch(main) after consuming fetched experts.
+     int fetch_scratch = 0;
++    /// While the RAM tier caches the file, let the GPU fetch all completed pinned hits. The CPU handles file misses.
++    bool fetch_spill_hits = false;
+     /// The prompt path's host buffers, which are allocated before the RAM tier is sized beside them. Each is optional.
+     struct Host {
+         std::function<bool(std::string&)> open;                 ///< before the RAM tier is sized
+diff --git a/include/basalt/core/tier_policy.hpp b/include/basalt/core/tier_policy.hpp
+index f208238a7f4f6748b4c88e8743a417f65af71cdb..160b007e0ba3d3e96b5f8f0cc67cc2bf4641df14 100644
+--- a/include/basalt/core/tier_policy.hpp
++++ b/include/basalt/core/tier_policy.hpp
+@@ -353,7 +353,9 @@ inline int bus_regime(int n_tokens) { return n_tokens <= kBusSmallMaxTokens ? 0
+ /// would go to the bus, keeping at least 1 probe fetch whenever `pinned > 0` and `m >= 2` so small-K single-token
+ /// windows (e.g. K=6 at kBusShareMin=0.15) still observe fetch_ev_ and can recover from the floor; the CPU keeps every
+ /// file-backed miss and the bus never takes more than `pinned`. At share == kBusShareInit this is exactly bus_count.
+-inline int adaptive_bus_count(int pinned, int file, float share) {
++/// When fetching completed file-cache hits the CPU waits for the reads and the bus takes every ready miss.
++inline int adaptive_bus_count(int pinned, int file, float share, bool fetch_spill_hits = false) {
++    if (fetch_spill_hits) return pinned;
+     const float s = std::clamp(share, kBusShareMin, kBusShareMax);
+     const int m = pinned + file;
+     // A measured share above the even split means PCIe has proven faster than the CPU, so round to the nearest miss
+diff --git a/src/core/expert_tier_lookup.cpp b/src/core/expert_tier_lookup.cpp
+index 3c79ad96cb8f26cb158ac83acc5054aaca561d6b..0c1efc548c67ba24e149b44d6e811141f9b45dad 100644
+--- a/src/core/expert_tier_lookup.cpp
++++ b/src/core/expert_tier_lookup.cpp
+@@ -634,14 +634,16 @@ int ExpertTier::fetch_rows(int layer, Lookup& lk, const int* start) { return fet
+ int ExpertTier::fetch_impl(int layer, Lookup& lk, const Use* use, const int* start) {
+     fetch_active_.store(false, std::memory_order_relaxed);   // an early return leaves no stale fetch for finish_cpu to observe
+     fetch_scratch_used_ = false;
+-    // with the RAM tier caching the file the bus stays with the reads and the promotions
+-    if (s_.diag_tier_frozen || reads_.is_open()) return 0;
++    const bool spilling = reads_.is_open();
++    if (s_.diag_tier_frozen || (spilling && !s_.fetch_spill_hits)) return 0;
+     const bool use_scratch = fetch_scratch_ != nullptr && fetch_scratch_banks_ > 0 && fetch_scratch_bank_bytes_ > 0;
+     int np = 0, nf = 0;
+     // Without scratch, only an expert that earned a permanent slot goes over the bus; with non-evicting fetch scratch,
+     // every pinned RAM miss is eligible (hot ones claim a permanent slot, cold ones stage in scratch without thrashing LRU).
+     const auto eligible = [&](int i) {
+-        return !lk.dropped[i] && pinned(layer, lk.experts[i]) && (use_scratch || s_.admit_uses == 0 || lk.again[i]);
++        // read_misses assigns a pinned destination before the read completes. Only the CPU waits for that read.
++        return !lk.dropped[i] && !lk.reading[i] && pinned(layer, lk.experts[i]) &&
++               (use_scratch || s_.admit_uses == 0 || lk.again[i]);
+     };
+     for (int i = 0; i < lk.k; ++i)
+         if (!lk.dev[i] && !lk.peer[i] && !lk.dropped[i]) ++(eligible(i) ? np : nf);
+@@ -656,10 +658,10 @@ int ExpertTier::fetch_impl(int layer, Lookup& lk, const Use* use, const int* sta
+     // Single-miss PCIe fetches in short windows (m == 1, T <= 3) stream through non-evicting fetch_scratch
+     // on cold first misses so they offload the CPU without evicting warm VRAM slots; repeat misses still admit.
+     const bool single_miss_scratch = use_scratch && np == 1 && nf == 0 && win_tok < 4;
+-    int left = core::policy::adaptive_bus_count(np, nf, bus_share_[regime].load(std::memory_order_relaxed));
++    int left = core::policy::adaptive_bus_count(np, nf, bus_share_[regime].load(std::memory_order_relaxed), spilling);
+     // A layer that sends every pinned miss over the bus pairs no CPU batch with it, so finish_cpu learns nothing and the
+     // share freezes. Every 32nd such layer keeps its smallest miss on the CPU (near-zero overhead) to re-probe the split.
+-    if (nf == 0 && np >= 2 && left >= np && (bus_probe_tick_.fetch_add(1, std::memory_order_relaxed) & 31u) == 0) left = np - 1;
++    if (!spilling && nf == 0 && np >= 2 && left >= np && (bus_probe_tick_.fetch_add(1, std::memory_order_relaxed) & 31u) == 0) left = np - 1;
+     // A second card fetches a link-weighted share of the bus's misses over its own link into a scratch slot and computes
+     // them there (half on symmetric links; proportionally less/more on asymmetric PCIe topologies). Their main card slots
+     // are claimed all the same (when they earn one), filled behind the window's work as a promotion is.
+@@ -767,7 +769,7 @@ int ExpertTier::fetch_impl(int layer, Lookup& lk, const Use* use, const int* sta
+         (void) cudaStreamQuery(fetch_stream_);   // submit the copies now: the driver can hold queued work until a query
+         cudaStreamWaitEvent(copy_stream_, fetch_ev_, 0);   // keep background promotions behind this layer's critical-path fetch
+     }
+-    if (started > 0 || far_started > 0) {
++    if (!spilling && (started > 0 || far_started > 0)) {
+         fetch_main_ = started > 0;
+         fetch_peer_ = far_started > 0 ? pc : nullptr;
+         fetch_active_.store(true, std::memory_order_release);   // finish_cpu weighs the fetch event(s) against the CPU share
+diff --git a/src/models/deepseek41/model.cpp b/src/models/deepseek41/model.cpp
+index 4463166d8379340d8f10c0c2f50e5f166d9553d3..429927cc790c74efb5b3afa40884bebb0f4cffa9 100644
+--- a/src/models/deepseek41/model.cpp
++++ b/src/models/deepseek41/model.cpp
+@@ -293,6 +293,13 @@ core::ExpertTierSpec DsModel::tier_spec(int card) const {
+         s.profile_layers = g.n_layers;
+         s.profile_layer_lo = lo;
+     }
++    // For compact IQ experts the GPU can consume the ready RAM misses while the CPU waits for file reads.
++    const auto compact_iq = [](int type) {
++        return type == GGML_TYPE_IQ1_M || type == GGML_TYPE_IQ2_XXS || type == GGML_TYPE_IQ2_XS;
++    };
++    s.fetch_spill_hits = gpus_.cards.size() <= 1 && std::all_of(s.layers.begin(), s.layers.end(), [&](const auto& layer) {
++        return layer.expert_gu_type.empty() && compact_iq(layer.gu_type) && compact_iq(layer.d_type);
++    });
+     s.claims_per_row = kClaimsPerRow;
+     s.victim_half_life = kVictimHalfLife;
+     s.admit_margin = kAdmitMargin;
+diff --git a/tests/core/expert_tier_test.cpp b/tests/core/expert_tier_test.cpp
+index edafb4e1d22944fbbfa22ce29dffd13f4b6f9b74..beda113e8861a4878bc4e7d9ed700bd4b5362d62 100644
+--- a/tests/core/expert_tier_test.cpp
++++ b/tests/core/expert_tier_test.cpp
+@@ -106,6 +106,59 @@ int main() {
+     CHECK(fd >= 0);
+     if (fd < 0) return 1;
+ 
++    // A card hit, a ready RAM hit and a file read in the same layer. Only the ready hit can be fetched.
++    // Cover scalar and row-aware windows, the default policy and the frozen placement.
++    for (int mode : {0, 1, 2}) {
++        core::ExpertTierSpec spec;
++        spec.area = "basalt test";
++        spec.name = "test";
++        spec.n_layers = kLayers;
++        spec.n_expert = kExperts;
++        spec.top_k = 3;
++        spec.n_embd = kDim;
++        spec.n_ff = kDim;
++        for (int l = 0; l < kLayers; ++l) spec.layers.push_back({kQ4K, kQ4K, (uint64_t) l * kExperts * blob, blob, 0.f});
++        spec.path = path;
++        spec.fd = fd;
++        spec.range = core::FileRange(path, 0, data.size());
++        spec.diag_tier_ram = 16;
++        spec.diag_tier_vram = kSlots;
++        spec.fetch_scratch = 4;
++        spec.fetch_spill_hits = mode != 0;
++        spec.diag_tier_frozen = mode == 2;
++        core::ExpertTier tier(spec);
++        core::LoadPlan plan;
++        std::string err;
++        core::Loader loader;
++        if (!tier.open({}, nullptr, plan, err) || !loader.run(plan, err) || !tier.attach(err)) {
++            std::fprintf(stderr, "spill test setup: %s\n", err.c_str());
++            return 1;
++        }
++        CHECK(tier.spill().experts == kLayers * (kExperts - kSlots - 16));
++        std::vector<uint8_t> back(blob);
++        for (int l = 0; l < kLayers; ++l) {
++            const int32_t ids[] = {0, kSlots, kExperts - 1};
++            const int start[] = {0, 1, 2, 4};
++            tier.begin_token(l == 0 ? 1 : 2);
++            core::ExpertTier::Lookup lk;
++            CHECK(tier.lookup(l, ids, 3, lk, err));
++            CHECK(lk.dev[0] && !lk.reading[1] && lk.reading[2]);
++            const int n = l == 0 ? tier.fetch(l, lk) : tier.fetch_rows(l, lk, start);
++            CHECK(n == (mode == 1 ? 1 : 0));
++            CHECK(!lk.fetched[0] && lk.fetched[1] == (mode == 1) && !lk.fetched[2]);
++            CHECK(lk.host[2] && !lk.dev[2] && !lk.peer[2]);
++            if (n && lk.dev[1]) {
++                tier.await_fetch(nullptr);
++                CHECK(cudaMemcpy(back.data(), lk.dev[1], blob, cudaMemcpyDeviceToHost) == cudaSuccess);
++                CHECK(std::memcmp(back.data(), data.data() + ((size_t) l * kExperts + ids[1]) * blob, blob) == 0);
++                tier.release_fetch(nullptr);
++            }
++            CHECK(tier.await_reads(err));
++            CHECK(lk.host[2] && std::memcmp(lk.host[2], data.data() + ((size_t) l * kExperts + ids[2]) * blob, blob) == 0);
++        }
++        tier.settle();
++    }
++
+     for (int k : {1, 2, 3}) {
+         core::ExpertTierSpec spec;
+         spec.area = "basalt test";
+diff --git a/tests/core/tier_policy_test.cpp b/tests/core/tier_policy_test.cpp
+index 1db4cd7def02a3bbafa1a8539d13e1ecd97eebbe..64312d3da8a7a5347b772c2ab5cb0c73d9210e4f 100644
+--- a/tests/core/tier_policy_test.cpp
++++ b/tests/core/tier_policy_test.cpp
+@@ -95,6 +95,11 @@ int main() {
+                 prev = b;
+             }
+         }
++    // A cached file gives the CPU the file misses and the GPU every complete pinned miss, even a lone one.
++    for (int p = 0; p <= 6; ++p)
++        for (int f = 0; f <= 6 - p; ++f)
++            for (float share : {kBusShareMin, kBusShareInit, kBusShareMax})
++                CHECK(adaptive_bus_count(p, f, share, true) == p);
+     CHECK(adaptive_bus_count(0, 5, kBusShareMax) == 0);   // no pinned miss: no bus fetch
+     CHECK(adaptive_bus_count(1, 0, kBusShareMin) == 0);   // single miss stays on the CPU (matches bus_count)
+     CHECK(adaptive_bus_count(6, 0, kBusShareMin) == 1);   // small-K T=1 window (e.g. deepseek41 K=6) still probes the bus at the floor
+
+From edc0c0ffd82b58078951bacd385b77ad761308e2 Mon Sep 17 00:00:00 2001
+From: Codex <codex@local>
+Date: Sun, 13 Dec 2026 00:00:27 -0800
+Subject: [PATCH 3/8] expert_tier: keep home promotions active when scratch
+ serves every RAM hit
+
+
+diff --git a/include/basalt/core/expert_tier.hpp b/include/basalt/core/expert_tier.hpp
+index 78c2a5de11e4feba91e018153cb54e95b912dd5e..8c53f8b15964df9b34a7dd85b419b23d958cda52 100644
+--- a/include/basalt/core/expert_tier.hpp
++++ b/include/basalt/core/expert_tier.hpp
+@@ -462,6 +462,7 @@ private:
+     /// Fills each layer's empty slots with its recall_ experts, then with `ranked_too` the profile's order, and waits for
+     /// the copies (a placement the next lookup sees whatever the timing).
+     void restore(bool ranked_too);
++    void promote_pinned(int layer, const Lookup& lk, int i);
+     bool pinned(int layer, int e) const { return ram_idx_[(size_t) layer * n_expert_ + e] >= 0; }
+     /// Whether `layer` carries per-expert formats/sizes (from ExpertTierSpec::Layer or global expert_layout).
+     bool has_per_expert(int layer) const;
+diff --git a/src/core/expert_tier_lookup.cpp b/src/core/expert_tier_lookup.cpp
+index 0c1efc548c67ba24e149b44d6e811141f9b45dad..5bf3d7a865e02aa6a42e54c6e695b3e074b479e6 100644
+--- a/src/core/expert_tier_lookup.cpp
++++ b/src/core/expert_tier_lookup.cpp
+@@ -751,6 +751,9 @@ int ExpertTier::fetch_impl(int layer, Lookup& lk, const Use* use, const int* sta
+                 }
+                 uint8_t* dst = fetch_scratch_ + (size_t) bank * (size_t) fetch_scratch_bank_bytes_ + (size_t) scratch_off;
+                 cudaMemcpyAsync(dst, lk.host[i], e_bytes, cudaMemcpyHostToDevice, fetch_stream_);
++                // With only home slots a scratch hit cannot claim a slot above. Count it for the same
++                // delayed home swap as a CPU hit before clearing the host source for this window.
++                if (spilling && homes_.main > 0 && !ext_per_layer_) promote_pinned(layer, lk, i);
+                 scratch_off += aligned;
+                 lk.dev[i] = dst;
+                 lk.host[i] = nullptr;
+@@ -792,24 +795,28 @@ void ExpertTier::promote(int layer, const Lookup& lk) {
+     if (s_.diag_tier_frozen) return;
+     for (int i = 0; i < lk.k; ++i) {
+         if (lk.dev[i] || lk.fetched[i] || lk.dropped[i] || !pinned(layer, lk.experts[i])) continue;   // pinned sources only
+-        // with the RAM tier caching the file, the experts the CPU keeps computing; else a repeat miss
+-        if (reads_.is_open() && s_.admit_uses == 0 ? !core::policy::count_use(uses_[(size_t) layer * n_expert_ + lk.experts[i]]) : !lk.again[i]) continue;
+-        if (s_.admit_margin > 0 && !looks_.empty()) {   // only an expert looked up enough more than its victim
+-            uint64_t best = 0;
+-            const uint64_t need = blob_bytes_at(layer, lk.experts[i]);
+-            const int32_t vs = oldest_slot(layer, /*homes_too=*/true, best, need);
+-            if (vs < 0 || best == tick_) {
+-                // Keep peer promotions reachable when the main card has no evictable slot; without peers nothing can claim.
+-                if (peers_.empty()) continue;
+-            } else {
+-                const int32_t vo = owner_[(size_t) vs];
+-                const int lv = vo >= 0 ? looks_[(size_t) layer * n_expert_ + vo] : 0;
+-                if ((int) looks_[(size_t) layer * n_expert_ + lk.experts[i]] < lv + s_.admit_margin) continue;
+-            }
++        promote_pinned(layer, lk, i);
++    }
++}
++
++void ExpertTier::promote_pinned(int layer, const Lookup& lk, int i) {
++    // with the RAM tier caching the file, the experts the CPU keeps computing; else a repeat miss
++    if (reads_.is_open() && s_.admit_uses == 0 ? !core::policy::count_use(uses_[(size_t) layer * n_expert_ + lk.experts[i]]) : !lk.again[i]) return;
++    if (s_.admit_margin > 0 && !looks_.empty()) {   // only an expert looked up enough more than its victim
++        uint64_t best = 0;
++        const uint64_t need = blob_bytes_at(layer, lk.experts[i]);
++        const int32_t vs = oldest_slot(layer, /*homes_too=*/true, best, need);
++        if (vs < 0 || best == tick_) {
++            // Keep peer promotions reachable when the main card has no evictable slot; without peers nothing can claim.
++            if (peers_.empty()) return;
++        } else {
++            const int32_t vo = owner_[(size_t) vs];
++            const int lv = vo >= 0 ? looks_[(size_t) layer * n_expert_ + vo] : 0;
++            if ((int) looks_[(size_t) layer * n_expert_ + lk.experts[i]] < lv + s_.admit_margin) return;
+         }
+-        if (!move_to_peer(layer, lk.experts[i], lk.host[i]))
+-            claim(layer, lk.experts[i], lk.host[i], copy_stream_, /*homes_too=*/true, /*whole=*/false, /*later=*/true);
+     }
++    if (!move_to_peer(layer, lk.experts[i], lk.host[i]))
++        claim(layer, lk.experts[i], lk.host[i], copy_stream_, /*homes_too=*/true, /*whole=*/false, /*later=*/true);
+ }
+ 
+ }  // namespace basalt::core
+diff --git a/tests/core/expert_tier_test.cpp b/tests/core/expert_tier_test.cpp
+index beda113e8861a4878bc4e7d9ed700bd4b5362d62..eeac314e3ab2901a39a422a54ccd1b0dae7236e2 100644
+--- a/tests/core/expert_tier_test.cpp
++++ b/tests/core/expert_tier_test.cpp
+@@ -5,6 +5,7 @@
+ #include "basalt/core/gpu_mem_info.hpp"
+ #include "basalt/core/loader.hpp"
+ #include "basalt/core/vmm.hpp"
++#include "basalt/core/tier_policy.hpp"
+ #include "basalt/kernels/iq_kernels.hpp"
+ #include "basalt/platform/file.hpp"
+ 
+@@ -157,6 +158,28 @@ int main() {
+             CHECK(lk.host[2] && std::memcmp(lk.host[2], data.data() + ((size_t) l * kExperts + ids[2]) * blob, blob) == 0);
+         }
+         tier.settle();
++        if (mode == 1) {
++            // A fixed home can still be displaced by a frequent scratch hit with no extension slots.
++            int32_t e = kSlots + 1;
++            while (e < kExperts && !tier.locate(0, e).pinned) ++e;
++            if (e == kExperts) return 1;
++            for (int use = 0; use < core::policy::kPromoteUses; ++use) {
++                tier.begin_token(1);
++                core::ExpertTier::Lookup lk;
++                CHECK(tier.lookup(0, &e, 1, lk, err));
++                CHECK(tier.fetch(0, lk) == 1);
++                tier.await_fetch(nullptr);
++                tier.release_fetch(nullptr);
++                tier.pump(-1, core::ExpertTier::kAllPieces);
++                tier.settle();
++            }
++            const auto hot = tier.locate(0, e);
++            CHECK(hot.dev);
++            if (hot.dev) {
++                CHECK(cudaMemcpy(back.data(), hot.dev, blob, cudaMemcpyDeviceToHost) == cudaSuccess);
++                CHECK(std::memcmp(back.data(), data.data() + (size_t) e * blob, blob) == 0);
++            }
++        }
+     }
+ 
+     for (int k : {1, 2, 3}) {
+
+From 0128af8fdff9a761be92d4519ef03d2890ca6326 Mon Sep 17 00:00:00 2001
+From: Codex <codex@local>
+Date: Sun, 13 Dec 2026 00:00:27 -0800
+Subject: [PATCH 4/8] models: validate split Engram layer boundaries and finite
+ positive F8 scales
+
+
+diff --git a/src/models/deepseek41/engram_external.hpp b/src/models/deepseek41/engram_external.hpp
+index cf66e76a1efbf541c7251a91c06c242948dc85a7..b013415226f7d0ef55debb419b54c22df002da0f 100644
+--- a/src/models/deepseek41/engram_external.hpp
++++ b/src/models/deepseek41/engram_external.hpp
+@@ -7,9 +7,22 @@
+ #include <vector>
+ 
+ namespace basalt::models::deepseek41 {
++// Legacy table views must agree with the pack's global head offsets *at every layer boundary*.
++inline bool external_layer_span(uint64_t begin, uint64_t rows, const std::vector<uint64_t>& offsets,
++                                const std::vector<uint64_t>& primes, size_t layer, size_t cols) {
++    if (!cols || offsets.size() != primes.size() || layer >= offsets.size() / cols) return false;
++    for (size_t j = layer * cols; j < (layer + 1) * cols; ++j) {
++        if (offsets[j] != begin || !primes[j] || primes[j] > rows) return false;
++        begin += primes[j];
++        rows -= primes[j];
++    }
++    return rows == 0;
++}
++
+ inline bool external_engram_offset(const std::string& path, uint64_t rows, uint32_t row_bytes,
+                                   int row_values, int type, const std::vector<int>& layers,
+-                                  uint64_t& offset, std::string& err) {
++                                  const std::vector<uint64_t>& offsets, const std::vector<uint64_t>& primes,
++                                  size_t cols, uint64_t& offset, std::string& err) {
+     try {
+         GgufFile file(path);
+         if (rows == 0 || row_bytes == 0 || row_values != 256 ||
+@@ -24,6 +37,7 @@ inline bool external_engram_offset(const std::string& path, uint64_t rows, uint3
+                 t.type != static_cast<uint32_t>(type) || t.shape.size() != 2 ||
+                 t.shape[0] != static_cast<uint64_t>(row_values) || t.shape[1] == 0 ||
+                 covered > rows || t.shape[1] > rows - covered || t.offset != bytes ||
++                !external_layer_span(covered, t.shape[1], offsets, primes, i, cols) ||
+                 t.shape[1] > (std::numeric_limits<uint64_t>::max() - bytes) / row_bytes) {
+                 err = "external Engram: wrong layers, type, rows or nonadjacent table offsets";
+                 return false;
+diff --git a/src/models/deepseek41/engram_rows_test.cpp b/src/models/deepseek41/engram_rows_test.cpp
+index f580fa1419391fea48d5103201a6d3d334eaebde..483768e898333b474cf31eb185d42510af3b1bd7 100644
+--- a/src/models/deepseek41/engram_rows_test.cpp
++++ b/src/models/deepseek41/engram_rows_test.cpp
+@@ -4,6 +4,7 @@
+ // dequantize_row_q6_K, MXFP8 blocks against their definition, and IQ4_NL rows equal to the block dequantizer they
+ // always took. No GPU.
+ #include "models/deepseek41/engram_rows.hpp"
++#include "models/deepseek41/engram_external.hpp"
+ 
+ #include <cmath>
+ #include <cstdio>
+@@ -81,6 +82,12 @@ void ref_dequantize_row_q6_K(const uint8_t* x, float* y) {
+ }  // namespace
+ 
+ int main() {
++    const std::vector<uint64_t> offsets{0, 3, 8, 13}, primes{3, 5, 5, 7};
++    if (!external_layer_span(0, 8, offsets, primes, 0, 2) ||
++        !external_layer_span(8, 12, offsets, primes, 1, 2) ||
++        external_layer_span(0, 10, offsets, primes, 0, 2) ||
++        external_layer_span(10, 10, offsets, primes, 1, 2) ||
++        external_layer_span(0, 8, {0, 4}, {3, 5}, 0, 2)) return 1;
+     int bad = 0;
+     const float e2m1[16] = {0.f, .5f, 1.f, 1.5f, 2.f, 3.f, 4.f, 6.f, -0.f, -.5f, -1.f, -1.5f, -2.f, -3.f, -4.f, -6.f};
+     std::mt19937 rng(3);
+diff --git a/src/models/deepseek41/model.cpp b/src/models/deepseek41/model.cpp
+index 429927cc790c74efb5b3afa40884bebb0f4cffa9..86fdbaa7fcae1596ada0ad34b770c188a9c4a51f 100644
+--- a/src/models/deepseek41/model.cpp
++++ b/src/models/deepseek41/model.cpp
+@@ -176,7 +176,8 @@ bool DsModel::load(core::LoadPlan& plan, bool ple_ram, const std::string& extern
+         const std::string& table = external_engram.empty() ? path_ : external_engram;
+         uint64_t offset = e.file_offset;
+         if (!external_engram.empty()) {
+-            if (!external_engram_offset(table, e.rows, e.row_bytes, e.row_values, e.type, e.layers, offset, err))
++            if (!external_engram_offset(table, e.rows, e.row_bytes, e.row_values, e.type, e.layers,
++                                        e.hash.offsets, e.hash.primes, e.hash.n_cols(), offset, err))
+                 return false;
+             basalt::log::info("basalt deepseek41", "external Engram: %s, %llu rows of %u bytes", table.c_str(),
+                               (unsigned long long) e.rows, e.row_bytes);
+diff --git a/src/models/qwen4exp/kernels/ngram.cpp b/src/models/qwen4exp/kernels/ngram.cpp
+index 771142adbfa8a1477b48a2b8ed8241d764ac273f..93310a04bc89f6088bb225aca61a2baf01ef3bad 100644
+--- a/src/models/qwen4exp/kernels/ngram.cpp
++++ b/src/models/qwen4exp/kernels/ngram.cpp
+@@ -286,7 +286,7 @@ bool PleTable::open(const std::string& gguf_path, std::string& err, const PleIoO
+     }
+     impl_->hd = (int) t->shape[0];
+     const int hd = impl_->hd;
+-    // IQ4_NL, Q5_0, Q5_1, Q8_0, BF16 or EXL3 rows
++    // IQ4_NL, Q5_0, Q5_1, Q8_0, BF16, F8_E4M3 or EXL3 rows
+     if (std::strcmp(t->type_name(), "IQ4_NL") == 0) impl_->fmt = PleFormat::IQ4_NL;
+     else if (std::strcmp(t->type_name(), "Q5_0") == 0) impl_->fmt = PleFormat::Q5_0;
+     else if (std::strcmp(t->type_name(), "Q5_1") == 0) impl_->fmt = PleFormat::Q5_1;
+@@ -296,12 +296,13 @@ bool PleTable::open(const std::string& gguf_path, std::string& err, const PleIoO
+         impl_->fmt = PleFormat::F8_E4M3;
+         const MetaValue* sc = impl_->file->get("basalt.ple.scale");
+         if (sc == nullptr) sc = impl_->file->get("strata.ple.scale");
+-        if (sc == nullptr || !sc->is_num() || !(sc->num() > 0) || !std::isfinite(sc->num())) {
++        const double scale = sc && sc->is_num() && sc->type != MetaType::BOOL ? sc->num() : 0.;
++        impl_->f8_scale = scale > 0 && scale <= std::numeric_limits<float>::max() ? (float) scale : 0.f;
++        if (!(impl_->f8_scale > 0) || !std::isfinite(impl_->f8_scale)) {
+             err = "F8_E4M3 per-layer token embeddings need basalt.ple.scale (a positive finite number)";
+             close();
+             return false;
+         }
+-        impl_->f8_scale = (float) sc->num();
+     }
+     else if (t->type > (uint32_t) PLE_EXL3_TYPE_BASE && t->type <= (uint32_t) PLE_EXL3_TYPE_BASE + 8) {
+         // each head's bias is its own small tensor beside the table
+@@ -329,7 +330,7 @@ bool PleTable::open(const std::string& gguf_path, std::string& err, const PleIoO
+             impl_->head_bias[i] = f32_from_f16(v);
+         }
+     } else {
+-        err = std::string("per_layer_token_embd.weight is ") + t->type_name() + ", not IQ4_NL, Q5_0, Q5_1, Q8_0, BF16 or EXL3R_<K>";
++        err = std::string("per_layer_token_embd.weight is ") + t->type_name() + ", not IQ4_NL, Q5_0, Q5_1, Q8_0, BF16, F8_E4M3 or EXL3R_<K>";
+         close();
+         return false;
+     }
+
+From db3838358d14de5243de78ae33fff7907afa8d33 Mon Sep 17 00:00:00 2001
+From: Codex <codex@local>
+Date: Sun, 13 Dec 2026 00:00:27 -0800
+Subject: [PATCH 5/8] serve: include external table versions and exact control
+ scales in KV identity
+
+
+diff --git a/include/basalt/core/conversation_store.hpp b/include/basalt/core/conversation_store.hpp
+index de54eabcdb5d8c774b332462ff0ef440d3acf96b..48934901d7c036c38d1f6dedf093f3dc2a2650bc 100644
+--- a/include/basalt/core/conversation_store.hpp
++++ b/include/basalt/core/conversation_store.hpp
+@@ -244,5 +244,8 @@ ConversationSource conversation_image_source(const SavedConversation& image);
+ uint64_t conversation_store_hash(const void* data, size_t n, uint64_t seed);
+ /// `seed` hashed on with a file's size and samples of its bytes: what names the model file in a store's identity.
+ uint64_t conversation_store_hash_file(const std::string& path, uint64_t seed);
++/// Cache identity for an external input, including the exact bits of a control vector's scale.
++/// Empty means the file could not be identified, so its conversations must stay off disk.
++std::string conversation_store_input(const std::string& path, float scale = 1.f);
+ 
+ }  // namespace basalt::core
+diff --git a/include/basalt/platform/file.hpp b/include/basalt/platform/file.hpp
+index 0d48c2620afe5083e8a858723861ef67090094ee..74e16108949b7e6dae52a0d0d359e71cf8fa54f9 100644
+--- a/include/basalt/platform/file.hpp
++++ b/include/basalt/platform/file.hpp
+@@ -92,6 +92,8 @@ bool pread_all(int fd, void* dst, uint64_t n, uint64_t off);
+ 
+ /// The size of the regular file at `path`, in bytes. False for anything else - a missing file, a directory.
+ bool file_size(const std::string& path, uint64_t& out);
++/// Stable file ID and high-resolution update times, or empty if unavailable.
++std::string file_version(const std::string& path);
+ 
+ /// The 64-bit seek for a stream: an expert file is larger than 4 GiB, so a 32-bit seek would wrap. Returns what the
+ /// platform's seek returns: 0 on success, nonzero on failure.
+diff --git a/src/core/conversation_store.cpp b/src/core/conversation_store.cpp
+index 35f6662ae995fd38946d51b6f240bf87c5dd0d7f..c865d3e86db2025e5b0c1d094ea158c274088b81 100644
+--- a/src/core/conversation_store.cpp
++++ b/src/core/conversation_store.cpp
+@@ -27,6 +27,7 @@
+ #include <array>
+ #include <atomic>
+ #include <chrono>
++#include <bit>
+ #include <cstdio>
+ #include <cstring>
+ #include <functional>
+@@ -475,6 +476,14 @@ ConversationsToStore conversation_cache_to_store(ConversationCache& cache, Conve
+     return r;
+ }
+ 
++std::string conversation_store_input(const std::string& path, float scale) {
++    const auto version = platform::file_version(path);
++    if (version.empty()) return {};
++    // Reuse the model's sampling scheme, plus file identity and change time for writes between samples.
++    return std::to_string(path.size()) + ":" + path + " " + std::to_string(std::bit_cast<uint32_t>(scale)) +
++           " " + version + " " + std::to_string(conversation_store_hash_file(path, 1));
++}
++
+ uint64_t conversation_store_hash_file(const std::string& path, uint64_t seed) {
+     uint64_t h = seed, size = 0;
+     basalt::platform::file_size(path, size);
+diff --git a/src/platform/file.cpp b/src/platform/file.cpp
+index 83329403490ea4bffaf2d18b647b82d8f6deee1d..2b1b81c94c009b712bd7cdfd6a27c269dc319420 100644
+--- a/src/platform/file.cpp
++++ b/src/platform/file.cpp
+@@ -219,6 +219,22 @@ int64_t pread(int fd, void* dst, size_t n, uint64_t off) {
+     return (int64_t) got;
+ }
+ 
++std::string file_version(const std::string& path) {
++    HANDLE h = CreateFileW(to_wide_path(path).c_str(), FILE_READ_ATTRIBUTES,
++                           FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
++                           OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
++    if (h == INVALID_HANDLE_VALUE) return {};
++    BY_HANDLE_FILE_INFORMATION f{};
++    FILE_BASIC_INFO basic{};
++    const bool ok = GetFileInformationByHandle(h, &f) &&
++                    GetFileInformationByHandleEx(h, FileBasicInfo, &basic, sizeof(basic));
++    CloseHandle(h);
++    if (!ok) return {};
++    return std::to_string(f.dwVolumeSerialNumber) + "/" + std::to_string(f.nFileIndexHigh) + "/" +
++           std::to_string(f.nFileIndexLow) + "/" + std::to_string(basic.LastWriteTime.QuadPart) + "/" +
++           std::to_string(basic.ChangeTime.QuadPart);
++}
++
+ bool file_size(const std::string& path, uint64_t& out) {
+     WIN32_FILE_ATTRIBUTE_DATA d{};
+     if (!GetFileAttributesExW(to_wide_path(path).c_str(), GetFileExInfoStandard, &d)) return false;
+@@ -360,6 +376,19 @@ int64_t pread(int fd, void* dst, size_t n, uint64_t off) {
+     return (int64_t) ::pread(fd, dst, n, (off_t) off);
+ }
+ 
++std::string file_version(const std::string& path) {
++    struct stat st{};
++    if (::stat(path.c_str(), &st) != 0 || !S_ISREG(st.st_mode)) return {};
++#ifdef __APPLE__
++    const auto m = st.st_mtimespec, c = st.st_ctimespec;
++#else
++    const auto m = st.st_mtim, c = st.st_ctim;
++#endif
++    return std::to_string(st.st_dev) + "/" + std::to_string(st.st_ino) + "/" +
++           std::to_string(m.tv_sec) + "/" + std::to_string(m.tv_nsec) + "/" +
++           std::to_string(c.tv_sec) + "/" + std::to_string(c.tv_nsec);
++}
++
+ bool file_size(const std::string& path, uint64_t& out) {
+     struct stat st{};
+     if (::stat(path.c_str(), &st) != 0 || !S_ISREG(st.st_mode) || st.st_size < 0) return false;
+diff --git a/src/program/serve/session_engine.cpp b/src/program/serve/session_engine.cpp
+index 059d92c583bc591071324005e2b409e9d09bc794..6004c78157b390e23ca97b20109243b1b5c8f806 100644
+--- a/src/program/serve/session_engine.cpp
++++ b/src/program/serve/session_engine.cpp
+@@ -30,19 +30,29 @@ int SessionRuntime::init_before_input() {
+         const auto t0 = Clock::now();
+         std::string text = "basalt conversation state " + model_.desc().arch + " vision_in_engine " + (o.vision_in_engine ? "1" : "0");
+         if (const std::string rope = basalt::model::rope_flag_words(o.rope); !rope.empty()) text += " " + rope;
++        bool inputs_identified = true;
++        if (!o.external_engram_gguf.empty()) {
++            const auto table = core::conversation_store_input(o.external_engram_gguf);
++            inputs_identified = !table.empty();
++            text += " external-engram " + table;
++        }
+         const auto& cv = o.control_vector;
+         if (!cv.files.empty()) {
+             text += " cvec " + std::to_string(cv.first) + " " + std::to_string(cv.last) + " " +
+                     std::to_string(cv.mode) + " " + std::to_string(cv.single);
+-            for (const auto& [path, scale] : cv.files)
+-                text += " " + path + " " + std::to_string(scale) + " " +
+-                        std::to_string(basalt::core::conversation_store_hash_file(path, 1));
++            for (const auto& [path, scale] : cv.files) {
++                const auto input = core::conversation_store_input(path, scale);
++                inputs_identified &= !input.empty();
++                text += " " + input;
++            }
+         }
+         const uint64_t identity = basalt::core::conversation_store_hash_file(
+             o.model, basalt::core::conversation_store_hash(text.data(), text.size(), 1));
+         std::string de;
+         disk.set_row_cells(session().disk_row_cells());
+-        if (o.prompt_cache <= 0) {
++        if (!inputs_identified) {
++            basalt::log::warn("basalt serve", "conversation cache on disk off: could not identify an external input");
++        } else if (o.prompt_cache <= 0) {
+             basalt::log::warn("basalt serve", "conversation cache on disk off: --prompt-cache 0");
+         } else if (!disk.open(o.conversation_cache_dir, identity, (uint64_t) o.conversation_cache_disk_mib << 20, de)) {
+             basalt::log::warn("basalt serve", "conversation cache on disk off: %s", de.c_str());
+diff --git a/tests/core/conversation_store_test.cpp b/tests/core/conversation_store_test.cpp
+index 12b8788346a26e7c87af51560f4639be2b3f7044..4ee8182669e99d0b59ae0b2edc1fc53bf9cec4a1 100644
+--- a/tests/core/conversation_store_test.cpp
++++ b/tests/core/conversation_store_test.cpp
+@@ -13,6 +13,7 @@
+ // that could not be allocated is allocated again by the next read, and the conversation stays. A write asked from
+ // within a write on the same thread is refused instead of waiting for itself.
+ #include "conversation_store_fixture.hpp"
++#include <fstream>
+ 
+ using namespace conversation_store_test;
+ 
+@@ -39,6 +40,21 @@ void operator delete(void* p, std::size_t) noexcept { release(p); }
+ int main() {
+     const std::string dir = basalt::platform::temp_dir() + "/basalt-store-test-" +
+                             std::to_string((long long) basalt::platform::process_id());
++    {
++        const auto a = dir + "-table-a", b = dir + "-table-b";
++        std::ofstream(a, std::ios::binary) << "first";
++        std::ofstream(b, std::ios::binary) << "first";
++        const auto initial = basalt::core::conversation_store_input(a);
++        CHECK(!initial.empty());
++        CHECK(initial == basalt::core::conversation_store_input(a));
++        CHECK(initial != basalt::core::conversation_store_input(b));
++        CHECK(basalt::core::conversation_store_input(a, 1e-7f) != basalt::core::conversation_store_input(a, 2e-7f));
++        std::ofstream(a, std::ios::binary) << "other";
++        CHECK(initial != basalt::core::conversation_store_input(a));
++        CHECK(basalt::platform::remove_file(a));
++        CHECK(basalt::platform::remove_file(b));
++        CHECK(basalt::core::conversation_store_input(a).empty());
++    }
+     std::vector<int32_t> ids(10000);
+     for (size_t i = 0; i < ids.size(); ++i) ids[i] = (int32_t) (i * 7 + 3);
+     const SavedConversation src = [&] {   // its live end far past the last checkpoint
+
+From ac116f1d1af6c7d77405d19188d6bd6c952c69ba Mon Sep 17 00:00:00 2001
+From: Codex <codex@local>
+Date: Sun, 13 Dec 2026 00:00:56 -0800
+Subject: [PATCH 6/8] docs: distinguish per-session DeepSeek projection from
+ Flash-Next shared state
+
+
+diff --git a/docs/configuration/index.md b/docs/configuration/index.md
+index b8cdb58398f670f9fb4a9d379625a53504c1e4e4..a1b87b7a3e32c8e274c29a89d6b2c34378fd1fd3 100644
+--- a/docs/configuration/index.md
++++ b/docs/configuration/index.md
+@@ -257,7 +257,8 @@ Diagnostic flags: [diagnostics](diagnostics.md).
+ ## Control vectors
+ 
+ A GGUF control vector added to the residual stream. The server's `sampling.experimental_speed_projection` switches it for
+-its requests: `false` runs them as the stock model, bit for bit. One engine has one switch, which every running slot shares.
++its requests: `false` runs them as the stock model, bit for bit. DeepSeek keeps this setting per session.
++Flash-Next shares one setting across the running slots of an engine.
+ A split or a peer's prompt stage keeps it on every card: each stage applies the vector to the steered layers it reads.
+ 
+ <!-- flag rows: server engine -->
+
+From bbbae46d591a0abce56180fef1663c64cb242d80 Mon Sep 17 00:00:00 2001
+From: Codex <codex@local>
+Date: Sun, 13 Dec 2026 00:12:49 -0800
+Subject: [PATCH 7/8] kernels: restore mixed NVFP4 and Q8_0 expert tails for
+ Flash Next Hybrid
+
+
+diff --git a/src/kernels/cpu/native_expert.cpp b/src/kernels/cpu/native_expert.cpp
+index 61c5ab34b477486e769ef47d7b6713d3f93c2f8f..4cb324db4cbfed6b305ef2a4a9e6bd477ef1c3c0 100644
+--- a/src/kernels/cpu/native_expert.cpp
++++ b/src/kernels/cpu/native_expert.cpp
+@@ -304,12 +304,13 @@ bool native_fmt(int gu_type, int d_type, int64_t n_embd, int64_t n_ff, NativeFmt
+     f.down_off = f.up_off + f.up_row * (size_t) n_ff;
+     f.bytes = f.down_off + f.d_row * (size_t) n_embd;
+     // NVFP4 keeps its per-expert FP32 scales in a tail after down, so they move with the blob through every tier.
+-    // The scales cover all three projections: the two kinds cannot mix in one expert.
+-    if ((gu_type == GGML_TYPE_NVFP4) != (d_type == GGML_TYPE_NVFP4)) {
+-        err = "native experts: NVFP4 gate/up and down come together (the scale tail covers all three)";
++    const bool scaled = gu_type == GGML_TYPE_NVFP4 || d_type == GGML_TYPE_NVFP4;
++    if (scaled && (up_type != gu_type || (gu_type != GGML_TYPE_NVFP4 && gu_type != GGML_TYPE_Q8_0) ||
++                   (d_type != GGML_TYPE_NVFP4 && d_type != GGML_TYPE_Q8_0))) {
++        err = "native experts: NVFP4 projections can share an expert with Q8_0 only";
+         return false;
+     }
+-    f.tail = gu_type == GGML_TYPE_NVFP4 ? kNvfp4Tail : 0;
++    f.tail = scaled ? kNvfp4Tail : 0;
+     f.bytes += f.tail;
+     f.act_bytes = ggml_row_size(tg->vec_dot_type, n_embd);
+     f.h_bytes = ggml_row_size(td->vec_dot_type, n_ffk);
+@@ -441,7 +442,7 @@ void native_gu_rows(const NativeFmt& f, const uint8_t* blob, const void* const*
+     }
+     const int n = (int) f.n_embd;
+     float sg = 1.f, su = 1.f;
+-    if (f.tail) {
++    if (f.gu_type == GGML_TYPE_NVFP4) {
+         std::memcpy(&sg, blob + f.bytes - f.tail, 4);
+         std::memcpy(&su, blob + f.bytes - f.tail + 4, 4);
+     }
+@@ -507,7 +508,7 @@ void native_down_rows(const NativeFmt& f, const uint8_t* blob, const void* const
+     }
+     const ggml_vec_dot_t dot = traits(f.d_type)->vec_dot;
+     float sd = 1.f;
+-    if (f.tail) std::memcpy(&sd, blob + f.bytes - f.tail + 8, 4);
++    if (f.d_type == GGML_TYPE_NVFP4) std::memcpy(&sd, blob + f.bytes - f.tail + 8, 4);
+     if (!avx512 && avx2 && !f.tail && (nt >= 2 || avxvnni) && iq1_256_supported(f.d_type) && iq1_256_fits(n)) {
+         iq1_256_rows(f.d_type, blob + f.down_off, f.d_row, n, hq, nt, out, r0, r1);
+         return;
+diff --git a/src/kernels/cuda/iq_kernels.cu b/src/kernels/cuda/iq_kernels.cu
+index 4397793863f6ae087fdcecb57bb1009dbcfcdffa..1b641f9dcd6c207fa94f14bea317128ce03e0b77 100644
+--- a/src/kernels/cuda/iq_kernels.cu
++++ b/src/kernels/cuda/iq_kernels.cu
+@@ -270,6 +270,8 @@ void native_expert_act_rows(const cpu::NativeFmt& f, const float* x, int64_t row
+ }
+ 
+ bool native_expert_supported(int gu_type, int d_type, int64_t n_embd, int64_t n_ff, int up_type) noexcept {
++    if ((gu_type == 40 || d_type == 40 || up_type == 40) &&
++        ((up_type >= 0 && up_type != gu_type) || (gu_type != 40 && gu_type != 8) || (d_type != 40 && d_type != 8))) return false;
+     const int qg = gu_qk(gu_type), qd = d_qk(d_type);
+     bool mix = up_type < 0 || up_type == gu_type;
+     switch (gu_type * 100 + up_type) {
+@@ -304,7 +306,8 @@ NativeExpertLayout native_expert_layout(int gu_type, int d_type, int64_t n_embd,
+     L.d_row = iq_row_bytes(d_type, down_k(d_type, n_ff));
+     L.up_off = (size_t) n_ff * L.gu_row;
+     L.down_off = L.up_off + (size_t) n_ff * L.up_row;
+-    L.bytes = L.down_off + (size_t) n_embd * L.d_row + (gu_type == 40 ? kNvfp4Tail : 0);   // NVFP4's scale tail
++    L.bytes = L.down_off + (size_t) n_embd * L.d_row +
++              ((gu_type == 40 || d_type == 40) ? kNvfp4Tail : 0);
+     return L;
+ }
+ 
+
+From 75cb2f54570fc74aadb62da6a4156a87423fbe64 Mon Sep 17 00:00:00 2001
+From: Codex <codex@local>
+Date: Sun, 13 Dec 2026 00:14:48 -0800
+Subject: [PATCH 8/8] tests: compare both mixed NVFP4 and Q8_0 expert
+ projection orders on CPU and CUDA
+
+
+diff --git a/cmake/tests_prefill_cpu.cmake b/cmake/tests_prefill_cpu.cmake
+index 53762ca240bb7bc06946c4335db38185621d5f53..26c61a0ed9d5e41da22d0dbc48a0f0729be3a9b3 100644
+--- a/cmake/tests_prefill_cpu.cmake
++++ b/cmake/tests_prefill_cpu.cmake
+@@ -191,7 +191,7 @@ if(BUILD_TESTING)
+   endif()
+   # native expert pairs on synthetic ggml-quantized weights at 2560/640: GPU and CPU experts against the float
+   # reference, GPU dequantizers against to_float.
+-  foreach(_pair q4_K/q5_1 q4_K/q8_0 q5_K/q8_0 q6_K/q8_0 q8_0/q8_0 q4_K/q5_0 q5_0/q8_0 q2_K/q8_0 q3_K/q8_0)
++  foreach(_pair nvfp4/q8_0 q8_0/nvfp4 q4_K/q5_1 q4_K/q8_0 q5_K/q8_0 q6_K/q8_0 q8_0/q8_0 q4_K/q5_0 q5_0/q8_0 q2_K/q8_0 q3_K/q8_0)
+     string(REPLACE "/" "_" _name "${_pair}")
+     basalt_gpu_test(NAME native_expert_parity_${_name} COMMAND native_expert_parity --synthetic ${_pair})
+     set_tests_properties(native_expert_parity_${_name} PROPERTIES TIMEOUT 120)
+diff --git a/tests/kernels/native_expert_parity_gpu_pair.cpp b/tests/kernels/native_expert_parity_gpu_pair.cpp
+index 37f06b86a4582ef3f0382f6f8c88ef3a1a079f2e..f7bd878c248d33b2b7587b96c7021226d94f09aa 100644
+--- a/tests/kernels/native_expert_parity_gpu_pair.cpp
++++ b/tests/kernels/native_expert_parity_gpu_pair.cpp
+@@ -449,7 +449,13 @@ std::vector<uint8_t> synthetic_blob(const cpu::NativeFmt& f, int seed) {
+     };
+     fill(blob.data(), f.up_off, f.gu_type, FF, H, f.gu_row, (uint16_t) 0x2C00);
+     fill(blob.data() + f.up_off, f.down_off - f.up_off, f.gu_type, FF, H, f.gu_row, (uint16_t) 0x2A00);
+-    fill(blob.data() + f.down_off, f.bytes - f.down_off, f.d_type, H, f.n_ffk, f.d_row, (uint16_t) 0x2800);
++    fill(blob.data() + f.down_off, f.bytes - f.tail - f.down_off, f.d_type, H, f.n_ffk, f.d_row, (uint16_t) 0x2800);
++    if (f.gu_type == GGML_TYPE_NVFP4 || f.d_type == GGML_TYPE_NVFP4) {
++        // The NVFP4 scale is 1 for this reference. Q8_0 must ignore the corresponding tail entries.
++        const float gu = f.gu_type == GGML_TYPE_NVFP4 ? 1.f : 2.f;
++        const float scales[4] = {gu, gu, f.d_type == GGML_TYPE_NVFP4 ? 1.f : 3.f, 0.f};
++        std::memcpy(blob.data() + f.bytes - f.tail, scales, sizeof(scales));
++    }
+     return blob;
+ }
+ 

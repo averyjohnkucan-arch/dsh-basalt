@@ -69,8 +69,10 @@
   "basaltQ8": {
     "engine": "basalt",
     "context": 1048576,
+    "unavailableOnBlackwellLaptop24": [100],
     "options": {
-      "kv": "int8",
+      "kv": "fp16",
+      "qwen-kv-gpu-percent": 50,
       "prefill": 1024,
       "spec": 0,
       "vram-reserve-mib": 1000,
