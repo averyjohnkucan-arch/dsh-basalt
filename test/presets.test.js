@@ -3,6 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { mkdir, writeFile, readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { serverConfig, validateProfile } from "../lib/models.js";
 import { BasaltService } from "../lib/service.js";
 import {
   defaultProfiles,
@@ -11,7 +12,7 @@ import {
   presetRoot,
 } from "../lib/presets.js";
 import { thinkingInfo } from "../lib/thinking.js";
-import { memoryOptions } from "../lib/runtime.js";
+import { engineVersion, memoryOptions } from "../lib/runtime.js";
 import { temporary } from "./helpers.js";
 
 test("offline composer profiles retain portable IDs, settings and checkpoint controls", async (t) => {
@@ -23,6 +24,9 @@ test("offline composer profiles retain portable IDs, settings and checkpoint con
     svc.profiles.map((p) => [p.id, p.kv]),
     [
       ["2533a9dc-b99e-4e74-8dac-8601b3d642fc", "fp8"],
+      ["29bb043a-6fc0-4804-9cbb-cc12ad662dea", "fp8"],
+      ["deepseek-v41-flash-1017-iq2-xxs-48g", "fp8"],
+      ["deepseek-v41-flash-1017-iq2-xxs-32g", "fp8"],
       ["e0fe13e1-e446-4e80-9406-c28be4beebdf", "int8"],
       ["67a78e05-eb06-49a6-bb3a-204a4fec0f6d", "fp16"],
       ["qwen4-35b-a3b-nvfp4-" + defaultNvfp4Kv + "-kv", defaultNvfp4Kv],
@@ -45,12 +49,54 @@ test("offline composer profiles retain portable IDs, settings and checkpoint con
     );
   }
   const ds = svc.profiles[0];
-  assert.equal(presetOptions(svc.profiles[1], models)["kv-resident"], 20480);
-  assert.equal(presetOptions(svc.profiles[2], models)["kv-resident"], 65536);
+  assert.equal(presetOptions(svc.profiles[4], models)["kv-resident"], 20480);
+  assert.equal(presetOptions(svc.profiles[5], models)["kv-resident"], 65536);
   assert.ok(
     presetOptions(ds, models)["deepseek-engram-gguf"].startsWith(models + "/"),
   );
   assert.equal(presetId(ds.model), "deepseek-gsq-rco-iq2xxs");
+  const measured = presetOptions(ds, models, 22);
+  const tiers = svc.profiles.filter(
+    (p) => p.model.architecture === "deepseek41",
+  );
+  assert.deepEqual(
+    tiers.map((p) => p.residentBudgetGiB),
+    [96, 64, 48, 32],
+  );
+  for (const invalid of [-1, 1025, NaN, Infinity, "96", 96.3])
+    assert.throws(() => validateProfile({ ...ds, residentBudgetGiB: invalid }));
+  for (const p of tiers) {
+    assert.ok(p.name.includes(p.residentBudgetGiB + " GiB · p"));
+    const opts = presetOptions(p, models, 22);
+    assert.equal(opts["resident-budget-gib"], p.residentBudgetGiB);
+    const config = serverConfig(p, 12345, models, opts).models[0];
+    assert.equal(config["resident-budget-gib"], p.residentBudgetGiB);
+    assert.equal(config["vram-reserve-mib"], undefined);
+    assert.equal(config.spec, 0);
+    assert.equal(config["pool-workers"], 21);
+    assert.equal(config["max-context"], 1048576);
+    assert.equal(config.kv, "fp8");
+  }
+  const configFor = (p, cap) =>
+    serverConfig(
+      p,
+      12345,
+      models,
+      presetOptions(p, models, 22),
+      cap ? { "resident-budget-gib": cap } : {},
+    ).models[0]["resident-budget-gib"];
+  assert.equal(configFor({ ...ds, residentBudgetGiB: 0 }), undefined);
+  assert.equal(configFor({ ...ds, residentBudgetGiB: 0 }, 22), 22);
+  assert.equal(configFor(ds, 80), 80);
+  assert.equal(configFor(ds, 110), 96);
+  assert.equal(configFor(svc.profiles[5], 110), 92);
+  assert.equal(configFor(svc.profiles[5], 42), 42);
+  assert.equal(measured.spec, 0);
+  assert.equal(measured["resident-budget-gib"], 96);
+  assert.equal(measured["pool-workers"], 21);
+  assert.equal(presetOptions(ds, models, 8)["pool-workers"], 7);
+  assert.equal(presetOptions(svc.profiles[4], models, 22)["pool-workers"], 14);
+  assert.equal(presetOptions(svc.profiles[5], models, 22)["adapt-swaps"], 96);
   await svc.store.write("profiles", []);
   const reload = new BasaltService({ dataDir: root });
   await reload.init();
@@ -76,7 +122,10 @@ test("managed historical engines upgrade side by side", async (t) => {
   );
   const svc = new BasaltService({ dataDir: root });
   await svc.init();
-  assert.equal(svc.settings.runtimeDir, join(root, "runtime/v0.7.2"));
+  assert.equal(
+    svc.settings.runtimeDir,
+    join(root, "runtime/v" + engineVersion),
+  );
   assert.equal(await readFile(join(old, "dsh-engine.json"), "utf8"), receipt);
   await svc.dispose();
 });
@@ -103,7 +152,7 @@ test("first request prepares the selected model before claiming the GPU", async 
       return { state: { active: 0 }, release() {} };
     },
   };
-  const lease = await svc.acquire(svc.profiles[2].id);
+  const lease = await svc.acquire(svc.profiles[5].id);
   assert.deepEqual(calls, ["engine", "qwen-nvfp4-q8-hybrid", "gpu"]);
   lease.release();
   await svc.dispose();
@@ -120,8 +169,8 @@ test("choosing the model drive after enabling the plugin rebinds only managed pa
   await next.init();
   assert.equal(next.profiles[0].model.path, first.profiles[0].model.path);
   assert.equal(
-    next.profiles[2].model.path,
-    defaultProfiles(drive)[2].model.path,
+    next.profiles[5].model.path,
+    defaultProfiles(drive)[5].model.path,
   );
   const reboot = new BasaltService({ dataDir: root });
   await reboot.init();
@@ -144,4 +193,185 @@ test("the expert memory budget respects service limits and supports disk-backed 
     () => memoryOptions("qwen4exp", "-5", 0, 120 * gib),
     /positive/,
   );
+});
+
+test("unprepared managed runtime migrates, external paths without receipts stay intact", async (t) => {
+  for (const managed of [true, false]) {
+    const root = await temporary(t);
+    const runtimeDir = join(
+      root,
+      managed ? "runtime/v0.7.2" : "external/v0.7.2",
+    );
+    await writeFile(
+      join(root, "settings.json"),
+      JSON.stringify({ runtimeDir, coresKeptFree: 0 }),
+    );
+    const svc = new BasaltService({ dataDir: root });
+    await svc.init();
+    assert.equal(
+      svc.settings.runtimeDir,
+      managed ? join(root, "runtime/v" + engineVersion) : runtimeDir,
+    );
+    await svc.dispose();
+  }
+});
+
+test("incompatible Flash-Next KV choices are excluded and stale registrations can still load", async (t) => {
+  const root = await temporary(t);
+  const profiles = defaultProfiles(root);
+  for (const [index, kv] of [
+    [4, "q4_0"],
+    [5, "k8v4"],
+  ]) {
+    profiles[index].kv = kv;
+    assert.throws(() => validateProfile(profiles[index]), /Unsupported KV/);
+  }
+  await writeFile(join(root, "profiles.json"), JSON.stringify(profiles));
+  const svc = new BasaltService({ dataDir: root });
+  await svc.init();
+  assert.deepEqual(
+    svc.profiles.slice(4, 6).map((p) => p.kv),
+    ["int8", "int8"],
+  );
+  await svc.dispose();
+});
+
+test("malformed receipts only redirect the managed historical path", async (t) => {
+  for (const [receipt, managed] of [
+    ["{", true],
+    ["null", true],
+    ["[]", true],
+    ["bad", false],
+  ]) {
+    const root = await temporary(t);
+    const runtimeDir = join(
+      root,
+      managed ? "runtime/v0.7.2" : "external/v0.7.2",
+    );
+    await mkdir(runtimeDir, { recursive: true });
+    await writeFile(join(runtimeDir, "dsh-engine.json"), receipt);
+    await writeFile(
+      join(root, "settings.json"),
+      JSON.stringify({ runtimeDir, coresKeptFree: 0 }),
+    );
+    const svc = new BasaltService({ dataDir: root });
+    await svc.init();
+    assert.equal(
+      svc.settings.runtimeDir,
+      managed ? join(root, "runtime/v" + engineVersion) : runtimeDir,
+    );
+    assert.equal(
+      await readFile(join(runtimeDir, "dsh-engine.json"), "utf8"),
+      receipt,
+    );
+    await svc.dispose();
+  }
+});
+
+test("hybrid presets retain 92 GiB on import, save and reload, including legacy generated zeros", async (t) => {
+  const { newProfile } = await import("../lib/models.js");
+  for (const original of [undefined, 0, 92]) {
+    const root = await temporary(t);
+    const profiles = defaultProfiles(root);
+    const hybrid = profiles[5];
+    assert.equal(newProfile(hybrid.model).residentBudgetGiB, 92);
+    hybrid.residentBudgetGiB = original;
+    profiles[0].residentBudgetGiB = 0;
+    await writeFile(join(root, "profiles.json"), JSON.stringify(profiles));
+    const svc = new BasaltService({ dataDir: root });
+    await svc.init();
+    const budget = (p) =>
+      serverConfig(p, 12345, root, presetOptions(p, root, 22)).models[0][
+        "resident-budget-gib"
+      ];
+    assert.equal(budget(svc.profile(hybrid.id)), 92);
+    assert.equal(budget(svc.profiles[0]), undefined);
+    await svc.action("save", { profile: { id: hybrid.id, name: "Renamed" } });
+    await svc.dispose();
+    const next = new BasaltService({ dataDir: root });
+    await next.init();
+    assert.equal(next.profile(hybrid.id).name, "Renamed");
+    assert.equal(budget(next.profile(hybrid.id)), 92);
+    await next.action("save", {
+      profile: { id: hybrid.id, residentBudgetGiB: 0 },
+    });
+    await next.dispose();
+    const explicit = new BasaltService({ dataDir: root });
+    await explicit.init();
+    assert.equal(budget(explicit.profile(hybrid.id)), undefined);
+    await explicit.dispose();
+  }
+});
+
+test("k8v4 remains selectable only when Flash-Next KV is not streamed", async (t) => {
+  const root = await temporary(t);
+  const profiles = defaultProfiles(root);
+  const custom = structuredClone(profiles[4]);
+  custom.id = "custom-nonstreamed";
+  custom.model.size++;
+  custom.kvResident = 0;
+  custom.kv = "k8v4";
+  assert.equal(validateProfile(custom).kv, "k8v4");
+  assert.throws(
+    () => validateProfile({ ...custom, kvResident: 20480 }),
+    /Unsupported KV/,
+  );
+  profiles.push(custom);
+  await writeFile(join(root, "profiles.json"), JSON.stringify(profiles));
+  const svc = new BasaltService({ dataDir: root });
+  await svc.init();
+  await svc.action("save", { profile: { id: custom.id, name: "Renamed" } });
+  assert.equal(svc.profile(custom.id).kv, "k8v4");
+  const state = await svc.state();
+  assert.ok(
+    state.profiles.find((p) => p.id === custom.id).kvChoices.includes("k8v4"),
+  );
+  for (const p of state.profiles.slice(4, 6))
+    assert.deepEqual(p.kvChoices, ["fp16", "int8"]);
+  await svc.dispose();
+});
+
+test("legacy Hybrid settings are migrated when metadata becomes available before preset verification", async (t) => {
+  for (const offline of [false, true]) {
+    const root = await temporary(t);
+    const profile = defaultProfiles(root)[5];
+    const checkpoint = structuredClone(profile.model);
+    delete profile.model.checkpointName;
+    delete profile.model.layerCount;
+    profile.residentBudgetGiB = 0;
+    profile.kv = "k8v4";
+    await writeFile(join(root, "profiles.json"), JSON.stringify([profile]));
+    let mounted = !offline;
+    let verified = false;
+    const deps = {
+      inspectModel: async () => {
+        if (!mounted) throw Error("not mounted");
+        return checkpoint;
+      },
+      runtimeStatus: async () => ({ ready: true }),
+      ensurePreset: async (p) => {
+        assert.equal(presetId(p.model), "qwen-nvfp4-q8-hybrid");
+        assert.equal(p.kv, "int8");
+        assert.equal(presetOptions(p, root)["resident-budget-gib"], 92);
+        verified = true;
+      },
+    };
+    let svc = new BasaltService({ dataDir: root }, () => {}, deps);
+    await svc.init();
+    if (offline) {
+      await svc.dispose();
+      svc = new BasaltService({ dataDir: root }, () => {}, deps);
+      await svc.init();
+      mounted = true;
+    }
+    await svc.ensureReady(svc.profile(profile.id));
+    assert.equal(verified, true);
+    const saved = JSON.parse(
+      await readFile(join(root, "profiles.json"), "utf8"),
+    ).find((p) => p.id === profile.id);
+    assert.equal(saved.kv, "int8");
+    assert.equal(saved.model.checkpointName, checkpoint.checkpointName);
+    assert.equal(presetOptions(saved, root)["resident-budget-gib"], 92);
+    await svc.dispose();
+  }
 });
