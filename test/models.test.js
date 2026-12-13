@@ -150,3 +150,9 @@ test("matched checkpoints have persistent defaults, and a different DeepSeek rev
     {},
   );
 });
+
+test("a Basalt pack renamed to .gguf gives a remedy before the server starts", async (t) => {
+  const root = await temporary(t);
+  const path = await modelFile(join(root, "renamed.gguf"), "qwen4exp");
+  await assert.rejects(inspectModel(path), /Rename.*\.basalt/);
+});

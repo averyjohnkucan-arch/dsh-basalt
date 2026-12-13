@@ -46,4 +46,4 @@ Open the profile in Basalt settings, make the changes, select **Save**, then loa
 
 ## Move a profile
 
-Save your changes, select **Export config**, then **Download config JSON**. Copy the weight files separately. On the destination, select **Import config**, choose the JSON and the folder containing the weights, then select **Find files and import profile**. The plugin checks file identities and creates a separate profile. Use the [upgrade procedure](OPERATIONS.md) when replacing an installed provider to avoid adding copies of your profiles.
+Save your changes, select **Export config**, then **Download config JSON**. Copy the weight files separately. Keep the `.basalt` extension on model packs. The server reserves `.gguf` for raw checkpoints. On the destination, select **Import config**, choose the JSON and the folder containing the weights, then select **Find files and import profile**. The plugin checks file identities and creates a separate profile. Use the [upgrade procedure](OPERATIONS.md) when replacing an installed provider to avoid adding copies of your profiles.
