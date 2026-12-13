@@ -38,7 +38,7 @@ Open the profile in Basalt settings, make the changes, select **Save**, then loa
 | --- | --- |
 | Context tokens | Maximum space shared by input, chat history and generated tokens. Long inputs can consume more memory. |
 | KV cache | Format used to remember prior tokens. Available formats depend on the model. |
-| GPUs | Device numbers. Qwen4 uses one GPU. |
+| GPU device number | Choose one device, for example `0`. If a saved profile lists several, select one and save before loading. The provider does not configure multi-GPU modes. |
 | Disk and RAM conversation caches | Space for parked conversations. These settings are separate from the expert budget. |
 | VRAM kept free | GPU headroom for other allocations. Too little headroom can cause a load failure. |
 | Answer token reserve | Room for an answer at the end of the context. Zero disables this reserve. |

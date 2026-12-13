@@ -78,6 +78,18 @@ test("model-specific KV, context, GPU and image validation", async (t) => {
     { id: "../escape" },
   ])
     assert.throws(() => validateProfile({ ...p, ...patch }));
+  for (const architecture of ["deepseek41", "qwen4exp"]) {
+    const legacy = {
+      ...p,
+      model: { ...p.model, architecture },
+      gpu: "0,1",
+      kv: "fp16",
+    };
+    assert.equal(validateProfile(legacy, { allowOffline: true }), legacy);
+    assert.throws(() => validateProfile(legacy), /one GPU/);
+    assert.throws(() => serverConfig(legacy, 18081, root), /one GPU/);
+    assert.equal(validateProfile({ ...legacy, gpu: "1" }).gpu, "1");
+  }
   const dense = {
     ...p,
     model: { ...p.model, architecture: "qwen35" },

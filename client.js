@@ -299,12 +299,15 @@ function Profile({ profile, architectures, busy, act }) {
       /* @__PURE__ */ import_react3.default.createElement("option", { value: "mtp3" }, "MTP \xB7 3-token window"),
       /* @__PURE__ */ import_react3.default.createElement("option", { value: "mtp8" }, "MTP \xB7 8-token window"),
       /* @__PURE__ */ import_react3.default.createElement("option", { value: "dflash2" }, "DFlash2 \xB7 K7 (experimental)")
-    ))), /* @__PURE__ */ import_react3.default.createElement("label", null, "GPUs", /* @__PURE__ */ import_react3.default.createElement(
+    ))), /* @__PURE__ */ import_react3.default.createElement("label", null, "GPU device number", /* @__PURE__ */ import_react3.default.createElement(
       "input",
       {
         value: p.gpu,
         onChange: (e) => edit("gpu", e.target.value),
-        placeholder: "0 or 0,1",
+        placeholder: "0",
+        inputMode: "numeric",
+        pattern: "[0-9]+",
+        title: "Choose one GPU by device number, for example 0",
         required: true
       }
     )), /* @__PURE__ */ import_react3.default.createElement("label", null, "Disk conversation cache (MiB)", /* @__PURE__ */ import_react3.default.createElement(

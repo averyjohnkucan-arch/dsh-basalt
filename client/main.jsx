@@ -131,11 +131,14 @@ function Profile({ profile, architectures, busy, act }) {
             </>
           )}
           <label>
-            GPUs
+            GPU device number
             <input
               value={p.gpu}
               onChange={(e) => edit("gpu", e.target.value)}
-              placeholder="0 or 0,1"
+              placeholder="0"
+              inputMode="numeric"
+              pattern="[0-9]+"
+              title="Choose one GPU by device number, for example 0"
               required
             />
           </label>
