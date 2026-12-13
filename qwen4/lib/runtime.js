@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
-import { delimiter, join } from 'node:path';
+import { delimiter, join, relative } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import {
@@ -135,10 +135,11 @@ export class LocalGpuScheduler {
 }
 
 export class Runtime {
-  constructor(config = {}, { benchmarkGpuKvFraction, alias, wrapLaunch } = {}) {
+  constructor(config = {}, { benchmarkGpuKvFraction, alias, wrapLaunch, prepareEngine } = {}) {
     this.config = settings(config);
     this.python = config.python || 'python3';
     this.alias = alias;
+    this.prepareEngine = prepareEngine;
     this.wrapLaunch = wrapLaunch;
     this.benchmarkGpuKvFraction = benchmarkGpuKvFraction ?? requestedKvFraction(this.config.profile);
     if (!['auto', 0.5, 0.8, 1].includes(this.benchmarkGpuKvFraction))
@@ -163,7 +164,7 @@ export class Runtime {
     const { models, profile, preset, context, vision } = this.config;
     return {
       phase: this.phase,
-      engine: engineRelease(profile).tag,
+      engine: this.managed?.version ?? engineRelease(profile).tag,
       preset,
       context,
       targetKv: checkpointKv(this.config.weights, this.config.targetKv),
@@ -196,7 +197,8 @@ export class Runtime {
       '--engine',
       profile.engine,
     ];
-    if (profile.runtimeVariant && engineRelease(profile) !== manifest.engines[profile.engine])
+    if (this.prepareEngine) args.push('--only', 'model');
+    else if (profile.runtimeVariant && engineRelease(profile) !== manifest.engines[profile.engine])
       args.push('--basalt-runtime', profile.runtimeVariant);
     if (profile.engine === 'basalt')
       args.push('--weights', this.config.weights, '--nvfp4-dir', this.config.nvModels);
@@ -208,7 +210,11 @@ export class Runtime {
     if (vision) args.push('--vision');
     this.phase = 'Preparing files';
     this.preparing = (async () => {
-      const result = await this.job(this.python, args, process.env).exit;
+      if (this.prepareEngine) {
+        this.managed = await this.prepareEngine({ signal: this.shutdown.signal, onData: this.append });
+        args.push('--managed-root', this.managed.root);
+      }
+      const result = await this.job(this.managed ? join(this.managed.root, '.venv/bin/python') : this.python, args, process.env).exit;
       if (result.code !== 0)
         throw Error('Qwen4 setup failed. ' + this.log.slice(-1400));
       this.ready = true;
@@ -273,12 +279,16 @@ export class Runtime {
   async launch(signal) {
     await this.prepare();
     const c = this.config;
-    const root = join(
+    const root = this.managed?.root ?? join(
       c.state,
       'engines',
       engineRelease(c.profile).tag,
     );
-    const runtime = JSON.parse(
+    const runtime = this.managed ? {
+      binary: 'bin/basalt',
+      python: '.venv/bin/python',
+      libraries: this.managed.libraryDirs.map((path) => relative(root, path)),
+    } : JSON.parse(
       await readFile(join(root, 'runtime.json'), 'utf8'),
     );
     const env = {

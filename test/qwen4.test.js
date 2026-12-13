@@ -352,3 +352,59 @@ test("Q8 Auto has no draft file and explicit MTP uses the NVFP4 companion", () =
   );
   assert.equal(model.sourceFiles.draft, undefined);
 });
+
+test("registered Qwen profiles use the shared engine installer and preserve the original model settings", async (t) => {
+  const root = await temporary(t);
+  const { basaltCommand, basaltLoadLog } =
+    await import("../qwen4/lib/basalt.js");
+  const engine = join(root, "engine"),
+    svc = {
+      root,
+      qwenModelRoot: root,
+      settings: { coresKeptFree: 0, python: "python3.12" },
+      ensureEngine: async () => ({
+        ready: true,
+        root: engine,
+        libraryDirs: [],
+        version: "0.7.3",
+      }),
+    };
+  for (const p of qwenProfiles(root)) {
+    const r = await qwenRuntime(p, svc);
+    const session = join(root, p.id);
+    let setup;
+    r.job = (bin, args) => {
+      setup = { bin, args };
+      return { exit: Promise.resolve({ code: 0 }) };
+    };
+    await r.prepare();
+    assert.equal(setup.bin, join(engine, ".venv/bin/python"));
+    assert.equal(setup.args[setup.args.indexOf("--only") + 1], "model");
+    assert.equal(setup.args[setup.args.indexOf("--managed-root") + 1], engine);
+    assert.equal(setup.args.includes("--basalt-runtime"), false);
+    const launch = await basaltCommand(
+      r.config,
+      engine,
+      { binary: "bin/basalt", python: ".venv/bin/python" },
+      session,
+      3193,
+      p.id,
+    );
+    const {
+      models: [model],
+    } = JSON.parse(await readFile(join(session, "config.json"), "utf8"));
+    assert.equal(model.kv, p.kv);
+    assert.equal(model["max-context"], p.context);
+    assert.equal(model["qwen-kv-gpu-percent"], p.gpuKvPercent);
+    assert.equal(model["preallocate-kv"], true);
+    assert.equal(model.drafter, "dflash2");
+    assert.equal(model.spec, 8);
+    assert.equal(launch.env.HOME, session);
+    assert.ok(launch.args.includes(join(engine, "bin/basalt")));
+    const folder = join(session, ".cache", "basalt", "model123");
+    await mkdir(folder, { recursive: true });
+    await writeFile(join(folder, "engine.log"), "model ready");
+    assert.equal(await basaltLoadLog(session), "model ready");
+    await r.dispose();
+  }
+});

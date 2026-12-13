@@ -196,6 +196,7 @@ def main():
     parser.add_argument('--basalt-runtime', choices=MANIFEST['engines']['basalt'].get('variants', {}))
     parser.add_argument('--weights', choices=['q8', 'nvfp4'])
     parser.add_argument('--nvfp4-dir', type=Path)
+    parser.add_argument('--managed-root', type=Path, help='Use the verified shared Basalt runtime for model preparation')
     parser.add_argument('--only', choices=['engine', 'model'])
     parser.add_argument('--vision', action='store_true')
     parser.add_argument('--draft', action='store_true')
@@ -208,6 +209,15 @@ def main():
         args.weights = 'nvfp4' if args.engine == 'basalt' else 'q8'
     if args.weights == 'nvfp4' and args.engine != 'basalt':
         parser.error('The published NVFP4 pack requires Basalt.')
+    if args.managed_root:
+        if args.engine != 'basalt' or args.only != 'model':
+            parser.error('--managed-root requires --engine basalt --only model')
+        engine = MANIFEST['engines']['basalt']
+        expert = engine['expertProfile']
+        if digest(args.managed_root / expert['path']) != expert['sha256']:
+            raise ValueError('The merged Qwen4 expert ranking does not match the tuned profile')
+        if digest(ROOT / 'assets/qwen4-mtp.txt') != engine['mtpTextVocabulary']['sha256']:
+            raise ValueError('The Qwen4 MTP vocabulary does not match the tuned profile')
     if args.archive_dir:
         args.archive_dir.mkdir(parents=True, exist_ok=True)
     if args.only != 'model':

@@ -23,16 +23,18 @@ export async function basaltCommand(c, root, runtime, session, port, alias) {
   if (!nvfp4 && engine.drafter === 'mtp')
     engine['qwen-mtp-pack'] = join(c.nvModels, manifest.basaltNvfp4.path);
   if (engine.spec > 0 && engine.drafter !== 'dflash2' && manifest.engines.basalt.mtpTextVocabulary)
-    engine['qwen-mtp-vocab'] = join(root, manifest.engines.basalt.mtpTextVocabulary.path);
+    engine['qwen-mtp-vocab'] = fileURLToPath(new URL('../assets/qwen4-mtp.txt', import.meta.url));
   if (engine.drafter === 'dflash2' && !nvfp4) {
     engine['draft-safetensors'] = join(c.nvModels, manifest.dflash2.basalt.files[0].path);
     engine['draft-tensor-index'] = fileURLToPath(new URL('../assets/dflash2-tensor-index.json', import.meta.url));
   }
   if (c.vision && !nvfp4) engine.mmproj = assetPath(c, 'vision');
-  const cache = join(session, 'engine-logs');
+  const cache = join(session, '.cache', 'basalt');
   const config = {
-    version: 2, engine,
+    version: 2,
     models: [{
+      // Per-model options are mandatory. The server may skip unsupported shared defaults.
+      ...engine,
       alias: alias ?? (nvfp4 ? nvfp4Id : modelId),
       model, gpu: '0', 'max-running': 1, vision: c.vision ? 'dynamic' : 'off',
       ...Object.fromEntries(Object.entries(manifest.modelCard.sampling.thinking).map(
@@ -41,19 +43,19 @@ export async function basaltCommand(c, root, runtime, session, port, alias) {
     }],
     server: { host: '127.0.0.1', port },
   };
-  await mkdir(cache, { mode: 0o700 });
+  await mkdir(cache, { mode: 0o700, recursive: true });
   const path = join(session, 'config.json');
   await writeFile(path, JSON.stringify(config), { mode: 0o600 });
   return {
     binary: join(root, runtime.python),
     args: ['-m', 'serve.server', '--config', path, '--engine-bin', join(root, runtime.binary),
       '--api-key-file', join(session, 'api-key')],
-    env: { PYTHONPATH: root, PYTHONUNBUFFERED: '1', BASALT_MODEL_CACHE_DIR: cache },
+    env: { HOME: session, PYTHONPATH: root, PYTHONUNBUFFERED: '1', BASALT_MODEL_CACHE_DIR: cache },
   };
 }
 
 export async function basaltLoadLog(session) {
-  const cache = join(session, 'engine-logs');
+  const cache = join(session, '.cache', 'basalt');
   try {
     const folders = await readdir(cache, { withFileTypes: true });
     for (const entry of folders) {
