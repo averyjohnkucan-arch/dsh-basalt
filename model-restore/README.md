@@ -1,6 +1,6 @@
 # Restore the active Basalt packs
 
-Python 3.10+ on Linux. Exact backup, restore, and verification only need the standard library. Source conversion needs the included frozen CPU converter and NumPy 2.5.3 (the version used for the audit). No CUDA, DSH credentials, or GPU load is needed for acquisition.
+Use Python 3.12 on Linux, including for source conversion. Run the commands from the `model-restore` directory with `python3` pointing to that interpreter. Exact backup, restore, and verification only need the standard library. Source conversion needs the included frozen CPU converter and NumPy 2.5.3 (the version used for the audit). No CUDA, DSH credentials, or GPU load is needed for acquisition.
 
 The manifest links three default packs and an optional DeepSeek vision pack to their artifact sizes and full-file hashes, and records the CPU, sampler, and engine settings the portable schema cannot carry. Resolve the two DeepSeek engine option paths relative to your restored Models root. DSH runtime installation and registration are separate.
 
