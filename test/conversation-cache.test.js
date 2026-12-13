@@ -106,3 +106,21 @@ test("benchmark queue inheritance respects Basalt's native key spellings", () =>
   const disabled = { ...enabled, "conversation-cache-disk-mib": 0 };
   assert.deepEqual(withWriteQueue(disabled, saved), disabled);
 });
+
+test("custom cache keys use the native parser's whitespace rules", () => {
+  const saved = { diskCacheQueueMiB: 8192 };
+  const queue = "conversation-cache-disk-queue-mib";
+  for (const space of [
+    "\u0085",
+    "\u001c",
+    "\u001d",
+    "\u001e",
+    "\u001f",
+    "\u2003",
+  ]) {
+    const enabled = { [space + "conversation-cache-disk-mib"]: 32768 };
+    assert.equal(withWriteQueue(enabled, saved)[queue], 8192);
+    const own = { "conversation-cache-disk-mib": 32768, [queue + space]: 0 };
+    assert.deepEqual(withWriteQueue(own, saved), own);
+  }
+});
