@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import {
+  tunedCpuSet,
   cpuQuota,
   workerCapacity,
   cpuLaunch,
@@ -99,4 +100,11 @@ test("quota reads stop at the mounted controller when the current group is root"
     });
     assert.equal(limit, 4);
   }
+});
+
+test("Qwen tuning uses the available CPU numbers and still leaves the reserved CPUs free", () => {
+  const shifted = Array.from({ length: 24 }, (_, i) => i + 24);
+  assert.equal(tunedCpuSet("0-21", 2, shifted), "24-45");
+  assert.equal(tunedCpuSet("0-21", 0, shifted), "24-45");
+  assert.equal(tunedCpuSet("0-21", 2, [1, 4, 5, 10]), "1,4");
 });
