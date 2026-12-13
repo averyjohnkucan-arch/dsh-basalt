@@ -8,6 +8,7 @@
     "kv": "fp16",
     "vision": false,
     "diskCacheMiB": 0,
+    "diskCacheQueueMiB": 16384,
     "ramCacheMiB": 0,
     "vramReserveMiB": 700,
     "answerRoom": 0,

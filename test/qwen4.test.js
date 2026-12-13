@@ -404,6 +404,7 @@ test("registered Qwen profiles use the shared engine installer and preserve the 
     assert.equal(model["max-context"], p.context);
     assert.equal(model["qwen-kv-gpu-percent"], p.gpuKvPercent);
     assert.equal(model["preallocate-kv"], true);
+    assert.equal(model["conversation-cache-disk-queue-mib"], 16384);
     assert.equal(model.drafter, "dflash2");
     assert.equal(model.spec, 8);
     assert.equal(launch.env.HOME, session);

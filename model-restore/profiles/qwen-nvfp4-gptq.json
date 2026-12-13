@@ -8,6 +8,7 @@
     "kv": "int8",
     "vision": false,
     "diskCacheMiB": 0,
+    "diskCacheQueueMiB": 16384,
     "ramCacheMiB": 0,
     "vramReserveMiB": 256,
     "answerRoom": 0

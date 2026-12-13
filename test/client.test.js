@@ -19,6 +19,8 @@ test("the shipped browser bundle activates through the DSH module and slot contr
     },
   });
   assert.equal(definition.id, "dsh-basalt");
+  assert.match(source, /Disk write queue \(MiB\)/);
+  assert.match(source, /diskCacheQueueMiB/);
   const plugin = definition.factory((name) => {
     assert.equal(name, "react");
     return {};

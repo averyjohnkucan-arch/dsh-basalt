@@ -2,6 +2,7 @@ import { ImportConfig, DownloadConfig } from "./ProfileTransfer.jsx";
 import { EngineHeader } from "./EngineHeader.jsx";
 import React, { useEffect, useState } from "react";
 import css from "./styles.css";
+import { defaultDiskCacheQueueMiB } from "../lib/conversation-cache.js";
 
 async function request(action, payload = {}) {
   const legacy = window.__DSH_BASALT__;
@@ -150,6 +151,27 @@ function Profile({ profile, architectures, busy, act }) {
               value={p.diskCacheMiB}
               onChange={(e) => edit("diskCacheMiB", Number(e.target.value))}
             />
+          </label>
+          <label>
+            Disk write queue (MiB)
+            <input
+              type="number"
+              min="0"
+              max="1048576"
+              step="1"
+              required
+              value={p.diskCacheQueueMiB ?? defaultDiskCacheQueueMiB}
+              onChange={(e) =>
+                edit(
+                  "diskCacheQueueMiB",
+                  e.target.value === "" ? "" : Number(e.target.value),
+                )
+              }
+            />
+            <small>
+              Limits RAM for disk cache writes. The default is 16 GiB. Set to 0
+              to stop new writes.
+            </small>
           </label>
           <label>
             RAM conversation cache (MiB)

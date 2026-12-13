@@ -10,6 +10,7 @@
     "kv": "nvfp4",
     "vision": true,
     "diskCacheMiB": 0,
+    "diskCacheQueueMiB": 16384,
     "ramCacheMiB": 0,
     "vramReserveMiB": 700,
     "answerRoom": 0,

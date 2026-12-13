@@ -488,7 +488,10 @@ test("portable model cards identify the merged runtime and preserve expert setti
     "qwen4-int8-kv",
     "qwen4-nvfp4-kv",
   ]) {
-    const { picker } = await read(`../model-restore/profiles/${key}.json`);
+    const { picker, settings } = await read(
+      `../model-restore/profiles/${key}.json`,
+    );
+    assert.equal(settings.diskCacheQueueMiB, 16384);
     for (const field of [
       "sourceRevision",
       "nativeRevision",

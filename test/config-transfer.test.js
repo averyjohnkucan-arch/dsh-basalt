@@ -51,6 +51,7 @@ test("portable Basalt config verifies the entire pack and creates an independent
     profile: {
       ...p,
       name: "My model",
+      diskCacheQueueMiB: 6144,
       vision: true,
       kv: "int8",
       context: 32768,
@@ -65,6 +66,7 @@ test("portable Basalt config verifies the entire pack and creates an independent
   assert.equal(exported.status, "complete", exported.error);
   const config = exported.result;
   assert.equal(config.settings.profileBudgetsVersion, 1);
+  assert.equal(config.settings.diskCacheQueueMiB, 6144);
   assert.ok(!JSON.stringify(config).includes(root));
   assert.equal(config.files.length, 1);
   config.settings.gpu = "7";
@@ -83,6 +85,7 @@ test("portable Basalt config verifies the entire pack and creates an independent
   assert.equal(q.vision, true);
   assert.equal(q.kv, "int8");
   assert.equal(q.context, 32768);
+  assert.equal(q.diskCacheQueueMiB, 6144);
   const restarted = new BasaltService({ dataDir: root });
   await restarted.init();
   assert.deepEqual(
@@ -113,6 +116,7 @@ test("portable import applies the saved-profile migration without overriding mod
       name: "Old preset",
       settings,
     });
+    assert.equal(legacy.diskCacheQueueMiB, 16384);
     assert.equal(legacy.kv, kv === "fp16" ? "fp16" : "int8");
     assert.equal(presetOptions(legacy, "/models")["resident-budget-gib"], 92);
   }

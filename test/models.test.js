@@ -26,6 +26,8 @@ test("native v2 header + metadata inspection handles every supported architectur
     assert.equal(validateProfile(p), p);
     const cfg = serverConfig(p, 18081, join(root, "cache"));
     assert.equal(cfg.version, 2);
+    assert.equal(p.diskCacheQueueMiB, 16384);
+    assert.equal(cfg.models[0]["conversation-cache-disk-queue-mib"], 16384);
     assert.equal(cfg.models[0].alias, p.id);
     assert.equal(cfg.models[0]["answer-room"], 0);
     assert.equal(cfg.models[0]["fit-max-tokens"], true);
@@ -74,6 +76,11 @@ test("model-specific KV, context, GPU and image validation", async (t) => {
     { gpu: "0,0" },
     { vision: true },
     { diskCacheMiB: -1 },
+    { diskCacheQueueMiB: -1 },
+    { diskCacheQueueMiB: 1048577 },
+    { diskCacheQueueMiB: 1024.5 },
+    { diskCacheQueueMiB: "1024" },
+    { diskCacheQueueMiB: null },
     { answerRoom: NaN },
     { id: "../escape" },
   ])

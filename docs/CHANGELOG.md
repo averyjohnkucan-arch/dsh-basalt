@@ -6,6 +6,7 @@
 - Rebase the merged engine features onto Basalt 0.7.3. Restore GPU transfers from completed RAM hits for compact single-card DeepSeek IQ tiers with SSD spill.
 - Add 96, 64, 48 and 32 GiB DeepSeek profiles with measured short-count prompt and generation rates. Default new installations to 96 GiB. Respect CPU reservations, service quotas and existing profile choices.
 - Restore mixed NVFP4/Q8 support for Flash Next. Preserve the hybrid memory budget when editing or reconnecting a drive.
+- Set a disk write queue limit per model profile. New and existing profiles default to 16 GiB unless a limit is already saved. RAM and disk cache sizes stay unchanged.
 - Verify server files, runtime revisions and bundled archives. Support Harness 0.3.0-rc.1 alongside 0.2.2-rc.4 and 0.2.2-rc.5.
 
 ## 0.5.11

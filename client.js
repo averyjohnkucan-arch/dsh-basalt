@@ -227,6 +227,9 @@ var import_react3 = __toESM(require("react"), 1);
 // client/styles.css
 var styles_default = '.basalt-card {\n  border: 1px solid var(--border-color, #5555);\n  border-radius: 12px;\n  padding: 18px;\n  margin-block: 16px;\n  color: inherit;\n}\n.basalt-card h3 {\n  margin: 0 0 8px;\n}\n.basalt-card small {\n  font-size: 12px;\n  opacity: 0.7;\n  font-weight: normal;\n}\n.basalt-card details {\n  border-top: 1px solid #8884;\n  margin-top: 14px;\n  padding-top: 12px;\n}\n.basalt-card summary {\n  cursor: pointer;\n  padding: 4px 0;\n}\n.basalt-card fieldset {\n  border: 0;\n  padding: 12px 0;\n  display: flex;\n  gap: 12px;\n  flex-wrap: wrap;\n  align-items: end;\n}\n.basalt-card .basalt-grid {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));\n}\n.basalt-card label {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  flex: 1;\n  min-width: 160px;\n  font-size: 13px;\n}\n.basalt-card input,\n.basalt-card select {\n  box-sizing: border-box;\n  color: inherit;\n  background: transparent;\n  border: 1px solid #8886;\n  border-radius: 6px;\n  padding: 8px;\n  width: 100%;\n}\n.basalt-card select option {\n  color: #ddd;\n  background: #262626;\n}\n.basalt-card button {\n  border: 1px solid #8886;\n  border-radius: 6px;\n  padding: 8px 12px;\n  background: transparent;\n  color: inherit;\n  cursor: pointer;\n}\n.basalt-card button:disabled {\n  opacity: 0.45;\n  cursor: default;\n}\n.basalt-card [role="alert"] {\n  color: #ed8e85;\n}\n.basalt-card .basalt-actions {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 8px;\n  grid-column: 1 / -1;\n}\n.basalt-card .basalt-checkbox {\n  flex-direction: row;\n  align-items: center;\n}\n.basalt-card .basalt-checkbox input {\n  width: auto;\n}\n.basalt-card pre,\n.basalt-card .basalt-path {\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n  font-size: 12px;\n  max-height: 240px;\n  overflow: auto;\n}\n';
 
+// lib/conversation-cache.js
+var defaultDiskCacheQueueMiB = 16384;
+
 // client/main.jsx
 async function request(action, payload = {}) {
   const legacy = window.__DSH_BASALT__;
@@ -318,7 +321,21 @@ function Profile({ profile, architectures, busy, act }) {
         value: p.diskCacheMiB,
         onChange: (e) => edit("diskCacheMiB", Number(e.target.value))
       }
-    )), /* @__PURE__ */ import_react3.default.createElement("label", null, "RAM conversation cache (MiB)", /* @__PURE__ */ import_react3.default.createElement(
+    )), /* @__PURE__ */ import_react3.default.createElement("label", null, "Disk write queue (MiB)", /* @__PURE__ */ import_react3.default.createElement(
+      "input",
+      {
+        type: "number",
+        min: "0",
+        max: "1048576",
+        step: "1",
+        required: true,
+        value: p.diskCacheQueueMiB ?? defaultDiskCacheQueueMiB,
+        onChange: (e) => edit(
+          "diskCacheQueueMiB",
+          e.target.value === "" ? "" : Number(e.target.value)
+        )
+      }
+    ), /* @__PURE__ */ import_react3.default.createElement("small", null, "Limits RAM for disk cache writes. The default is 16 GiB. Set to 0 to stop new writes.")), /* @__PURE__ */ import_react3.default.createElement("label", null, "RAM conversation cache (MiB)", /* @__PURE__ */ import_react3.default.createElement(
       "input",
       {
         type: "number",
