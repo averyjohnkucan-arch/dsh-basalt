@@ -31,7 +31,8 @@ jobs:
           patch=$(node -p 'require("./engine.json").patch')
           checksum=$(node -p 'require("./engine.json").patchSha256')
           echo "$checksum  $patch" | sha256sum --check
-          git -C upstream apply "../$patch"
+          git -C upstream -c user.name=Codex -c user.email=codex@local am --committer-date-is-author-date "../$patch"
+          test "$(git -C upstream rev-parse HEAD)" = "$(node -p 'require("./engine.json").nativeRevision')"
       - name: Install server dependencies from the patched source
         run: |
           python - <<'PY'
