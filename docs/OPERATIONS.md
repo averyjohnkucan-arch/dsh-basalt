@@ -55,6 +55,8 @@ node scripts/restore-instance.mjs --data-dir "$data" \
   --source /path/to/backup/Models --verify
 ```
 
+A fresh registry already contains all four tiers. On an upgrade, existing profile IDs keep their saved settings and names. The restore command adds missing preset IDs across the catalog. The model filter limits file preparation to DeepSeek. It does not reset an existing tier to the new defaults. To replace an old preset manually, back up the registry first, remove that saved preset in the settings UI, stop Harness and restore the missing preset. Only use this procedure for a shipped preset with its original ID.
+
 Start the intended Harness profile when ready. In **Settings → Models → Basalt**, verify the four [DeepSeek tiers](PLUGIN.md), load one and send a short message. Confirm each existing chat still selects the intended model. A load check is separate from runtime verification.
 
 ## Upgrade and roll back
