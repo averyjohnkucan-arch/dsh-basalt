@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** Stream every selected profile. Probe projection metrics only on the merged engine. */
+/** Stream every selected profile. Probe projection metrics for DeepSeek and Flash Next. */
 import assert from "node:assert/strict";
 import { parseArgs } from "node:util";
 import { execFileSync } from "node:child_process";

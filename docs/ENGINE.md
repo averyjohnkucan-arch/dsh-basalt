@@ -1,6 +1,6 @@
 # Engine
 
-The merged runtime in dsh-basalt 0.5.12-rc.1 serves DeepSeek V4.1 Flash and Qwen 3.8 Flash Next. Qwen4-35B-A3B uses the dedicated DFlash2 runtime selected by its profile.
+The merged Basalt 0.7.3 runtime in dsh-basalt 0.5.12-rc.1 serves DeepSeek V4.1 Flash, Qwen 3.8 Flash Next and Qwen4-35B-A3B.
 
 ## Source and verification
 
@@ -8,7 +8,7 @@ The merged runtime in dsh-basalt 0.5.12-rc.1 serves DeepSeek V4.1 Flash and Qwen
 | --- | --- |
 | [Upstream](https://github.com/jesdga95/basalt/commit/e26fa1a5c0d0be8f45979a79dd5426b8b32ccedc) | `e26fa1a5c0d0be8f45979a79dd5426b8b32ccedc` (0.7.3) |
 | [Merged features](https://github.com/averyjohnkucan-arch/basalt/commit/27fab8d14f0c8385fac9de6776d10aca430fbd84) | `27fab8d14f0c8385fac9de6776d10aca430fbd84` |
-| Local source after [applying the patch](../patches/basalt-0.7.3-dsh.patch) | `75cb2f54570fc74aadb62da6a4156a87423fbe64` |
+| Local source after [applying the patch](../patches/basalt-0.7.3-dsh.patch) | [`nativeRevision`](../engine.json) |
 | Package checksums | [engine.json](../engine.json) |
 
 ## DeepSeek tiers
@@ -41,13 +41,13 @@ Qwen3.8 Flash Next packs store the PLE table as one E4M3 byte per value plus a s
 
 ### Qwen4
 
-The dedicated Qwen4 implementation handles drafting, writer edits and KV residency. Its runtime and model files are acquired separately from the merged engine.
+Qwen4 model preparation verifies its original files, including the expert ranking, and uses the same managed Python and native executable as the other models. The Qwen4 adapter keeps the saved cache format, placement, vision and draft settings. At launch it checks the physical allocation reported by the engine. The original MTP text vocabulary is bundled with the adapter. The DFlash2 draft is embedded in the NVFP4 pack and separate for Q8.
 
 ## Build and install
 
 Run `bash scripts/build-native.sh /new/build/directory`. The candidate uses CUDA 13.1, GCC 14.4, CMake 4.5 and Ninja on Linux x86-64, with all models and sm_120a enabled. The script checks the revision and patch digest, builds the executable, removes its development library search path and prepares the local archives. A different native build requires updated fingerprints.
 
-The package contains `native/basalt.gz` and `native/runtime.tar.gz`. The installer verifies both and the uncompressed binary. It provisions a Python 3.12 environment under `runtime/v0.7.3` with the pinned CUDA 13 runtime and cuBLAS. Old managed versions stay available for rollback. At launch the provider checks the runtime receipt, native hash, required server files and CUDA libraries. Qwen4 profiles use the separate runtime under `$DSH_HOME/dsh-qwen4/engines`.
+The package contains `native/basalt.gz` and `native/runtime.tar.gz`. The installer verifies both and the uncompressed binary. It provisions a Python 3.12 environment under `runtime/v0.7.3` with the pinned CUDA 13 runtime and cuBLAS. Old managed versions stay available for rollback. At launch the provider checks the runtime receipt, native hash, required server files and CUDA libraries. Qwen4 keeps its own setup state. The provider starts its server from the shared runtime.
 
 ## Limits
 

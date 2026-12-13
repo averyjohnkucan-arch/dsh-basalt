@@ -22,7 +22,7 @@ The [benchmark record](deepseek-counts.json) includes one measurement per tier. 
 ## Other choices
 
 - **Qwen 3.8 Flash Next** has NVFP4 GPTQ and NVFP4/Q8 hybrid profiles. These use the merged Basalt runtime, as does DeepSeek.
-- **Qwen4 35B A3B** has two NVFP4 profiles with different conversation cache formats and one Q8 profile. These use a dedicated Qwen4 runtime. The Q8 preset requests 100% GPU residency with an FP16 cache. That combination failed to allocate session memory on the tested 24 GiB laptop GPU at 1M context. The two NVFP4-weight profiles loaded at that context. Use **KV cache on GPU** to adjust how much conversation data stays on the card.
+- **Qwen4 35B A3B** has two NVFP4 profiles with different conversation cache formats and one Q8 profile. These use the shared Basalt engine with their original Qwen4-specific model loader. The Q8 preset requests 100% GPU residency with an FP16 cache. That combination failed to allocate session memory on the tested 24 GiB laptop GPU at 1M context. The two NVFP4-weight profiles loaded at that context. Use **KV cache on GPU** to adjust how much conversation data stays on the card.
 
 ## Loading and switching
 

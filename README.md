@@ -1,6 +1,6 @@
 # Basalt for DeepSeek Harness
 
-Basalt adds Qwen4-35B-A3B, Qwen 3.8 Flash Next, and DeepSeek V4.1 Flash to the Harness model picker. The merged Basalt 0.7.3 engine serves DeepSeek V4.1 Flash and Qwen 3.8 Flash Next. Qwen4-35B-A3B runs on the Qwen4 engine that the plugin manages. Profiles carry their own KV type, memory budgets, draft window, and reasoning controls.
+Basalt adds Qwen4-35B-A3B, Qwen 3.8 Flash Next, and DeepSeek V4.1 Flash to the Harness model picker. All nine profiles use the same verified Basalt 0.7.3 engine. Qwen4 retains its separate model files and tuning. Profiles carry their own KV type, memory budgets, draft window, and reasoning controls.
 
 ## Choose a model
 
@@ -28,7 +28,7 @@ Each historical timing used 943,718 uncached input tokens and 1,024 generated to
 
 Use DeepSeek Harness **0.3.0-rc.1, 0.2.2-rc.5 or 0.2.2-rc.4**, Node **24.9+**, Linux x86-64 with AVX2, curl, taskset, a Blackwell sm_120 GPU, an NVIDIA driver compatible with CUDA 13, and Python **3.12** with `venv` and `pip`. The plugin installs its own CUDA runtime. [Harness release](https://www.npmjs.com/package/@deepseek-ai/dsh/v/0.2.2-rc.5) · [Basalt 0.7.3 build details](docs/ENGINE.md)
 
-1. Point `DSH_BASALT_MODEL_DIR` at the model drive **before starting Harness**. This is the parent of the manifest's relative paths. The three merged-engine packs also need temporary disk space if you restore them from source. Keep the model drive mounted whenever you run the provider.
+1. Point `DSH_BASALT_MODEL_DIR` at the model drive **before starting Harness**. This is the parent of the manifest's relative paths. The three DeepSeek and Flash Next packs also need temporary disk space if you restore them from source. Keep the model drive mounted whenever you run the provider.
 2. Install the local package with `dsh plugin --profile web add /path/to/dsh-basalt-0.5.12-rc.1.tgz`. Enable the plugin in the profile. The archive contains the merged native engine and the matching server and data files.
 3. Open the composer and select a Basalt model. A fresh registry shows all nine profiles. The first chat prepares the pinned engine, acquires that model's files, verifies their hashes and loads the model. Opening the picker is offline. On a fresh empty drive this can take hours.
 
@@ -41,7 +41,7 @@ node "$DSH_HOME/profiles/web/node_modules/dsh-basalt/scripts/restore-instance.mj
   --all --model-dir "$DSH_BASALT_MODEL_DIR"
 ```
 
-The three Qwen4 preset IDs are `qwen4-35b-a3b-nvfp4-int8-kv`, `qwen4-35b-a3b-nvfp4` and `qwen4-35b-a3b-q8-k-xl`. For the three merged-engine packs, replace `--all` with `--model qwen-nvfp4-gptq`, `--model qwen-nvfp4-q8-hybrid` or `--model deepseek-gsq-rco-iq2xxs`. The DeepSeek selection prepares the shared pack once per distinct path. For merged-engine packs, the same command accepts `--source /path/to/backup/Models` for a verified offline copy, `--mirror https://...` for an exact-byte HTTPS mirror, and `--input-dir /path/to/staging` to move the source download cache. Use `--data-dir` if your DSH configuration overrides the Basalt data folder. [Restore manifest and converter](model-restore/README.md)
+The three Qwen4 preset IDs are `qwen4-35b-a3b-nvfp4-int8-kv`, `qwen4-35b-a3b-nvfp4` and `qwen4-35b-a3b-q8-k-xl`. For the three DeepSeek and Flash Next packs, replace `--all` with `--model qwen-nvfp4-gptq`, `--model qwen-nvfp4-q8-hybrid` or `--model deepseek-gsq-rco-iq2xxs`. The DeepSeek selection prepares the shared pack once per distinct path. For the DeepSeek and Flash Next packs, the same command accepts `--source /path/to/backup/Models` for a verified offline copy, `--mirror https://...` for an exact-byte HTTPS mirror, and `--input-dir /path/to/staging` to move the source download cache. Use `--data-dir` if your DSH configuration overrides the Basalt data folder. [Restore manifest and converter](model-restore/README.md)
 
 | Preset | Context | KV | Pack bytes |
 | --- | ---: | --- | ---: |
@@ -49,7 +49,7 @@ The three Qwen4 preset IDs are `qwen4-35b-a3b-nvfp4-int8-kv`, `qwen4-35b-a3b-nvf
 | Qwen Flash Next NVFP4/Q8 hybrid | 262,144 | FP16 | 173,811,662,611 |
 | DeepSeek Flash 1017 GSQ-RCO IQ2_XXS | 1,048,576 | FP8 | 257,274,786,862 |
 
-DeepSeek also needs its separate **110,595,290,816-byte Engram** and small expert ranking file. The pack contains a sparse placeholder for the external table. The loader validates the table layout before inference. The three merged-engine packs and their side files together use about **524 GiB** on a sparse-capable filesystem, plus staging when rebuilding from public inputs. The selectors retain the original UUIDs, including the hybrid `67a78e05-eb06-49a6-bb3a-204a4fec0f6d`. The supplied default patch selects DeepSeek 96 GiB for new sessions. Explicit Harness settings and existing sessions may select another profile.
+DeepSeek also needs its separate **110,595,290,816-byte Engram** and small expert ranking file. The pack contains a sparse placeholder for the external table. The loader validates the table layout before inference. The three DeepSeek and Flash Next packs and their side files together use about **524 GiB** on a sparse-capable filesystem, plus staging when rebuilding from public inputs. The selectors retain the original UUIDs, including the hybrid `67a78e05-eb06-49a6-bb3a-204a4fec0f6d`. The supplied default patch selects DeepSeek 96 GiB for new sessions. Explicit Harness settings and existing sessions may select another profile.
 
 The provider preserves saved settings where compatible. The restore command adds missing preset IDs. Follow the [upgrade procedure](docs/OPERATIONS.md) to replace a previously edited preset.
 

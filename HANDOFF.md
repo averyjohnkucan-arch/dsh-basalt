@@ -1,6 +1,6 @@
 # Releasing and restoring this Basalt provider
 
-Version 0.5.12-rc.1 supports DSH 0.3.0-rc.1, 0.2.2-rc.5 and 0.2.2-rc.4. The four DeepSeek profiles and both Flash Next profiles use the merged Basalt 0.7.3 engine. See [engine.json](engine.json) for the exact revision and [engine notes](docs/ENGINE.md) for the changes. The three Qwen4-35B-A3B profiles use a dedicated runtime with its own download and setup. Two profiles share the NVFP4 pack and one uses Q8. [Installation](README.md#install-and-restore)
+Version 0.5.12-rc.1 supports DSH 0.3.0-rc.1, 0.2.2-rc.5 and 0.2.2-rc.4. All nine profiles use the merged Basalt 0.7.3 engine. See [engine.json](engine.json) for the exact revision and [engine notes](docs/ENGINE.md) for the changes. The three Qwen4-35B-A3B profiles acquire model files through their own setup script. Two profiles share the NVFP4 pack and one uses Q8. [Installation](README.md#install-and-restore)
 
 ## What needs to survive a wipe
 
@@ -8,7 +8,7 @@ The release contains the provider, web client, the patched engine, checkpoint di
 
 All three whole-file model hashes were computed from the registered instance. The frozen CPU converter reproduced all 44 original payload sections from the pinned inputs. The DeepSeek layout additionally recreates a deliberately sparse Engram extent. The conversion audit streamed the sections through a verifier. A complete rebuild into a second empty model drive was not performed. The acquisition code validates the finished file against the whole-file hash before publishing it. [Input and conversion receipts](model-restore/INTEGRATION.md)
 
-For an independently restorable copy that also works when a model publisher is offline, run the copy command on a separate sparse-capable drive and keep that drive through the wipe. Recovery of the three merged-engine packs uses about 524 GiB including the external Engram. Allow additional space for Qwen4. Source reconstruction uses about 462 GiB of distinct input weights and also needs temporary room for the current conversion and its finished pack. [Backup and restore commands](model-restore/README.md)
+For an independently restorable copy that also works when a model publisher is offline, run the copy command on a separate sparse-capable drive and keep that drive through the wipe. Recovery of the three DeepSeek and Flash Next packs uses about 524 GiB including the external Engram. Allow additional space for Qwen4. Source reconstruction uses about 462 GiB of distinct input weights and also needs temporary room for the current conversion and its finished pack. [Backup and restore commands](model-restore/README.md)
 
 | Pack | SHA-256 |
 | --- | --- |
@@ -48,7 +48,7 @@ For a new native build use `bash scripts/build-native.sh /new/build/directory` o
 
 Use a separate Harness home and registry with a prepared runtime. Test installation in each supported Harness release. Check all nine picker IDs, the default model, real chat, tool use and switching models. Test upgrade and rollback on a copy of a saved registry.
 
-Run `node scripts/smoke-gpu.mjs --data-dir /path/to/test-data --model 2533a9dc-b99e-4e74-8dac-8601b3d642fc` for the 96 GiB tier. Select by profile ID for one tier or use `--model deepseek-gsq-rco-iq2xxs` for all tiers of that pack. The script streams an adapter response. On the merged engine it also compares first-token probabilities as the projection switches on and off. For DeepSeek it checks that the worker opened the external Engram. Dedicated Qwen4 profiles receive the adapter stream check.
+Run `node scripts/smoke-gpu.mjs --data-dir /path/to/test-data --model 2533a9dc-b99e-4e74-8dac-8601b3d642fc` for the 96 GiB tier. Select by profile ID for one tier or use `--model deepseek-gsq-rco-iq2xxs` for all tiers of that pack. The script streams an adapter response. For DeepSeek and Flash Next it also compares first-token probabilities as the projection switches on and off. For DeepSeek it checks that the worker opened the external Engram. Qwen4 profiles receive the adapter stream check.
 
 Publish the complete verified plugin archive and checksum together after approval. Re-download the published archive and verify the checksum against the original.
 

@@ -2,6 +2,7 @@
 
 ## 0.5.12-rc.1
 
+- Use the same native runtime for all three model families. Preserve the original Qwen4 model files, cache formats, draft modes and placement settings.
 - Rebase the merged engine features onto Basalt 0.7.3. Restore GPU transfers from completed RAM hits for compact single-card DeepSeek IQ tiers with SSD spill.
 - Add 96, 64, 48 and 32 GiB DeepSeek profiles with measured short-count prompt and generation rates. Default new installations to 96 GiB. Respect CPU reservations, service quotas and existing profile choices.
 - Restore mixed NVFP4/Q8 support for Flash Next. Preserve the hybrid memory budget when editing or reconnecting a drive.

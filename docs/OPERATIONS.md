@@ -2,7 +2,7 @@
 
 ## Before you begin
 
-Use Linux x86-64, a Blackwell GPU with compute capability 12.0, a CUDA 13 compatible driver, Node.js 24.9 or later and Python 3.12 with pip and venv. Check the supported Harness versions in [package.json](../package.json). Run the commands below as the account that owns the target Harness profile.
+Use Linux x86-64, a Blackwell GPU with compute capability 12.0, a CUDA 13 compatible driver, Node.js 24.9 or later, curl, taskset and Python 3.12 with pip and venv. Check the supported Harness versions in [package.json](../package.json). Run the commands below as the account that owns the target Harness profile.
 
 Use the complete release `.tgz`. It bundles the merged engine and server. A source checkout lacks both native archives. Model weights, the Python packages and CUDA wheels are separate. Keep enough space for the runtime, the weights and any temporary conversion files. See [model storage and acquisition](../README.md) before starting a large download.
 
@@ -45,7 +45,7 @@ JS
 
 The installer checks the server archive, compressed executable and extracted executable against `sha256`, `nativeArchiveSha256` and `nativeSha256` in [engine.json](../engine.json). It creates a private Python environment, installs the pinned dependencies and writes `dsh-engine.json`. Verification checks the receipt, revisions, executable hash and CUDA libraries. This step does not start inference.
 
-For offline setup, pre-stage compatible wheels for every requirement, including the pinned CUDA runtime and cuBLAS versions from `scripts/prepare-engine.py`. Set `PIP_NO_INDEX=1` and `PIP_FIND_LINKS` to the wheel directory before preparation. A local copy of the weights is also required. The dedicated Qwen4 runtime has separate assets.
+For offline setup, pre-stage compatible wheels for every requirement, including the pinned CUDA runtime and cuBLAS versions from `scripts/prepare-engine.py`. Set `PIP_NO_INDEX=1` and `PIP_FIND_LINKS` to the wheel directory before preparation. A local copy of the weights is also required. For Qwen4, pre-stage the weights, projector and drafter files required by the chosen profile. The provider uses the shared engine and verifies the Qwen4 files separately.
 
 To restore and verify DeepSeek from an existing model backup, run this in the installed plugin directory. The four tiers share one pack. Use a separate source folder with the layout specified in the [restore manifest](../model-restore/manifest.json).
 

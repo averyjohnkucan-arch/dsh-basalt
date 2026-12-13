@@ -1,4 +1,8 @@
-# Basalt for Qwen4
+# Historical Qwen4 builds
+
+The files here describe the earlier standalone engine releases. The current plugin loads Qwen4 through the [shared engine](../../docs/ENGINE.md) and uses the [provider build procedure](../../HANDOFF.md). These standalone instructions describe the implementation used as the comparison baseline.
+
+## Previous standalone archives
 
 The release archive contains the patched Linux x86-64 SM120 binary, its Python server, tokenizer readers and license notices. The setup script downloads this archive from its release. Its SHA-256, source revision and CUDA dependencies are listed in `assets.json`. The Q8 loader reads Unsloth’s original split GGUF files. The NVFP4 loader reads the published Basalt pack. The two checkpoint filesets stay in their original formats.
 
