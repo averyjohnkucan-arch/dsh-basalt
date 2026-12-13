@@ -49,6 +49,8 @@ For offline setup, pre-stage compatible wheels for every requirement, including 
 
 To restore and verify DeepSeek from an existing model backup, run this in the installed plugin directory. The four tiers share one pack. Use a separate source folder with the layout specified in the [restore manifest](../model-restore/manifest.json).
 
+This example selects the original text pack. For tiers registered with image input, replace the model selector with `--model deepseek-gsq-rco-iq2xxs-vision`. A fully migrated registry has no text selector. On a fresh machine, [prepare the vision pack with ensure.py](../model-restore/README.md#deepseek-1017-with-image-input) before importing it.
+
 ```sh
 node scripts/restore-instance.mjs --data-dir "$data" \
   --model-dir "$DSH_BASALT_MODEL_DIR" --model deepseek-gsq-rco-iq2xxs \

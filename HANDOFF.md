@@ -48,7 +48,7 @@ For a new native build use `bash scripts/build-native.sh /new/build/directory` o
 
 Use a separate Harness home and registry with a prepared runtime. Test installation in each supported Harness release. Check all nine picker IDs, the default model, real chat, tool use and switching models. Test upgrade and rollback on a copy of a saved registry.
 
-Run `node scripts/smoke-gpu.mjs --data-dir /path/to/test-data --model 2533a9dc-b99e-4e74-8dac-8601b3d642fc` for the 96 GiB tier. Select by profile ID for one tier or use `--model deepseek-gsq-rco-iq2xxs` for all tiers of that pack. The script streams an adapter response. For DeepSeek and Flash Next it also compares first-token probabilities as the projection switches on and off. For DeepSeek it checks that the worker opened the external Engram. Qwen4 profiles receive the adapter stream check.
+Run `node scripts/smoke-gpu.mjs --data-dir /path/to/test-data --model 2533a9dc-b99e-4e74-8dac-8601b3d642fc` for the 96 GiB tier. Select by profile ID for one tier or use `--model deepseek-gsq-rco-iq2xxs` for the text pack. Use `--model deepseek-gsq-rco-iq2xxs-vision` for the registered vision tiers. Each selector matches its own pack only. The script streams an adapter response. For DeepSeek and Flash Next it also compares first-token probabilities as the projection switches on and off. For DeepSeek it checks that the worker opened the external Engram. Qwen4 profiles receive the adapter stream check.
 
 Publish the complete verified plugin archive and checksum together after approval. Re-download the published archive and verify the checksum against the original.
 

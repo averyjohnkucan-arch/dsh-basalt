@@ -41,13 +41,14 @@ node "$DSH_HOME/profiles/web/node_modules/dsh-basalt/scripts/restore-instance.mj
   --all --model-dir "$DSH_BASALT_MODEL_DIR"
 ```
 
-The three Qwen4 preset IDs are `qwen4-35b-a3b-nvfp4-int8-kv`, `qwen4-35b-a3b-nvfp4` and `qwen4-35b-a3b-q8-k-xl`. For the three DeepSeek and Flash Next packs, replace `--all` with `--model qwen-nvfp4-gptq`, `--model qwen-nvfp4-q8-hybrid` or `--model deepseek-gsq-rco-iq2xxs`. The DeepSeek selection prepares the shared pack once per distinct path. For the DeepSeek and Flash Next packs, the same command accepts `--source /path/to/backup/Models` for a verified offline copy, `--mirror https://...` for an exact-byte HTTPS mirror, and `--input-dir /path/to/staging` to move the source download cache. Use `--data-dir` if your DSH configuration overrides the Basalt data folder. [Restore manifest and converter](model-restore/README.md)
+The three Qwen4 preset IDs are `qwen4-35b-a3b-nvfp4-int8-kv`, `qwen4-35b-a3b-nvfp4` and `qwen4-35b-a3b-q8-k-xl`. For the three DeepSeek and Flash Next packs, replace `--all` with `--model qwen-nvfp4-gptq`, `--model qwen-nvfp4-q8-hybrid` or `--model deepseek-gsq-rco-iq2xxs`. Use `--model deepseek-gsq-rco-iq2xxs-vision` for registered image-capable tiers. Each selector prepares its own shared pack once per distinct path. If all four tiers use vision, only the vision selector matches them. For a fresh vision installation, [prepare the vision pack first](model-restore/README.md#deepseek-1017-with-image-input). For the DeepSeek and Flash Next packs, the same command accepts `--source /path/to/backup/Models` for a verified offline copy, `--mirror https://...` for an exact-byte HTTPS mirror, and `--input-dir /path/to/staging` to move the source download cache. Use `--data-dir` if your DSH configuration overrides the Basalt data folder. [Restore manifest and converter](model-restore/README.md)
 
 | Preset | Context | KV | Pack bytes |
 | --- | ---: | --- | ---: |
 | Qwen Flash Next NVFP4 GPTQ | 262,144 | INT8 | 131,040,247,545 |
 | Qwen Flash Next NVFP4/Q8 hybrid | 262,144 | FP16 | 173,811,662,611 |
 | DeepSeek Flash 1017 GSQ-RCO IQ2_XXS | 1,048,576 | FP8 | 257,274,786,862 |
+| DeepSeek Flash 1017 with vision (optional) | 1,048,576 | FP8 | 258,254,157,063 |
 
 DeepSeek also needs its separate **110,595,290,816-byte Engram** and small expert ranking file. The pack contains a sparse placeholder for the external table. The loader validates the table layout before inference. The three DeepSeek and Flash Next packs and their side files together use about **524 GiB** on a sparse-capable filesystem, plus staging when rebuilding from public inputs. The selectors retain the original UUIDs, including the hybrid `67a78e05-eb06-49a6-bb3a-204a4fec0f6d`. The supplied default patch selects DeepSeek 96 GiB for new sessions. Explicit Harness settings and existing sessions may select another profile.
 
