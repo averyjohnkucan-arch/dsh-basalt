@@ -72,7 +72,7 @@
     "unavailableOnBlackwellLaptop24": [100],
     "options": {
       "kv": "fp16",
-      "qwen-kv-gpu-percent": 50,
+      "qwen-kv-gpu-percent": 100,
       "prefill": 1024,
       "spec": 0,
       "vram-reserve-mib": 1000,

@@ -137,6 +137,7 @@ export class LocalGpuScheduler {
 export class Runtime {
   constructor(config = {}, { benchmarkGpuKvFraction, alias, wrapLaunch } = {}) {
     this.config = settings(config);
+    this.python = config.python || 'python3';
     this.alias = alias;
     this.wrapLaunch = wrapLaunch;
     this.benchmarkGpuKvFraction = benchmarkGpuKvFraction ?? requestedKvFraction(this.config.profile);
@@ -207,7 +208,7 @@ export class Runtime {
     if (vision) args.push('--vision');
     this.phase = 'Preparing files';
     this.preparing = (async () => {
-      const result = await this.job('python3', args, process.env).exit;
+      const result = await this.job(this.python, args, process.env).exit;
       if (result.code !== 0)
         throw Error('Qwen4 setup failed. ' + this.log.slice(-1400));
       this.ready = true;
