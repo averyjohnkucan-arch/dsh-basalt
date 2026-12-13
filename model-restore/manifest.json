@@ -268,7 +268,8 @@
         "engineOptions": {
           "spec": 8,
           "pool-workers": 14,
-          "kv-resident": 20480
+          "kv-resident": 20480,
+          "adapt-swaps": 96
         },
         "samplingPresets": {
           "instruct": {

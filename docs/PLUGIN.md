@@ -15,7 +15,7 @@ All four profiles use the same DeepSeek V4.1 Flash 1017 IQ2_XXS weights, externa
 
 The number is the budget for expert weights. The process also needs memory for context, the runtime and file buffers. For example, the 32 GiB trial peaked above 48 GiB including cache. Check available system memory before selecting a tier. These values do not describe GPU memory or the minimum total RAM for a machine.
 
-Each DeepSeek name includes two approximate speeds in tokens per second. For example, `p39.4/d41.8` means 39.4 input tokens processed per second and 41.8 output tokens generated per second. The test used a fresh 26-token counting prompt and all 1,000 generated tokens on AC power in Performance mode. The input rate includes first-request overhead on a very short prompt. It cannot predict sustained speed on a long document. Model loading is timed separately.
+Each DeepSeek name includes two approximate speeds in tokens per second. For example, `p32.3/d41.2` means 32.3 input tokens processed per second and 41.2 output tokens generated per second. The test used a fresh 26-token counting prompt and all 1,000 generated tokens on AC power in Performance mode. The input rate includes first-request overhead on a very short prompt. It cannot predict sustained speed on a long document. Model loading is timed separately.
 
 The [benchmark record](deepseek-counts.json) includes one measurement per tier. They stay fixed if you edit the settings. Model switching, the power mode, long conversations and other GPU users can all affect speed.
 

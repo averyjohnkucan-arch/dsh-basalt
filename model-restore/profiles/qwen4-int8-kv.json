@@ -232,11 +232,16 @@
     "pluginRelease": "v0.5.12-rc.1",
     "gpu": "0",
     "nativeRuntime": {
-      "tag": "basalt-qwen4-sm120-v4",
-      "executableSha256": "34ea12e63fbf02792f0c89500d2fd0de8e7efed5859b1a9c9dcf62d07abe8a00",
-      "archiveSha256": "6b603292f4dfbf417de4277e22e20505a625558ac0d92ca6e3f2cf37171cb231",
-      "archiveUrl": "https://github.com/averyjohnkucan-arch/dsh-basalt/releases/download/v0.4.0/basalt-linux-sm120.tar.gz",
-      "sourceRevision": "0a603b553c8f9531212be52755cb6df5def20c33"
+      "version": "0.7.3",
+      "source": "https://github.com/jesdga95/basalt",
+      "sourceRevision": "e26fa1a5c0d0be8f45979a79dd5426b8b32ccedc",
+      "nativeRevision": "e35a95bba2a4ba38ad70f1eb5e4f801d9a2cf857",
+      "patchSha256": "5de364b7737e67c4b6c884118f24f15c42dfc882f6285be384f28788ebe1516f",
+      "nativeSha256": "0de499b92e79c1b51c38e82ef73e45496249484dc91f7793a46e7e853d10ede4",
+      "nativeArchiveSha256": "5aacdf742ac165def9ae336db4635fe7e54bdc18bcf9eba9b3278e07d44981e1",
+      "nativeAsset": "native/basalt.gz",
+      "runtimeAsset": "native/runtime.tar.gz",
+      "sha256": "f5daf95f8f18f6695d534ed6e10f8d3cc344eddd392468438b272d7f4ef7b534"
     },
     "reasoning": {
       "default": "medium",
@@ -287,7 +292,9 @@
       "decodeTokensPerSecond": 77.3,
       "peakHostPssGiB": 21.24276351928711,
       "peakWholeGpuGiB": 23.00341796875,
-      "gpu": "NVIDIA RTX PRO 5000 Blackwell Generation Laptop GPU"
+      "gpu": "NVIDIA RTX PRO 5000 Blackwell Generation Laptop GPU",
+      "executableSha256": "34ea12e63fbf02792f0c89500d2fd0de8e7efed5859b1a9c9dcf62d07abe8a00",
+      "scope": "Historical 90% context benchmark on dedicated Qwen4 engine"
     }
   },
   "components": [

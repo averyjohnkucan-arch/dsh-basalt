@@ -96,7 +96,11 @@ test("offline composer profiles retain portable IDs, settings and checkpoint con
   assert.equal(measured["pool-workers"], 21);
   assert.equal(presetOptions(ds, models, 8)["pool-workers"], 7);
   assert.equal(presetOptions(svc.profiles[4], models, 22)["pool-workers"], 14);
-  assert.equal(presetOptions(svc.profiles[5], models, 22)["adapt-swaps"], 96);
+  // The original Flash Next runtime used 96. Its successor scales this down
+  // on slower links unless the provider passes the original value explicitly.
+  for (const profile of svc.profiles.slice(4, 6)) {
+    assert.equal(presetOptions(profile, models, 22)["adapt-swaps"], 96);
+  }
   await svc.store.write("profiles", []);
   const reload = new BasaltService({ dataDir: root });
   await reload.init();
@@ -470,4 +474,47 @@ test("legacy NVFP4 root relocation resolves former layout before rebinding", asy
     /Cores kept free/,
   );
   await svc.dispose();
+});
+
+test("portable model cards identify the merged runtime and preserve expert settings", async () => {
+  const read = async (name) =>
+    JSON.parse(await readFile(new URL(name, import.meta.url), "utf8"));
+  const [engine, manifest] = await Promise.all([
+    read("../engine.json"),
+    read("../model-restore/manifest.json"),
+  ]);
+  for (const key of [
+    ...Object.keys(manifest.models),
+    "qwen4-int8-kv",
+    "qwen4-nvfp4-kv",
+  ]) {
+    const { picker } = await read(`../model-restore/profiles/${key}.json`);
+    for (const field of [
+      "sourceRevision",
+      "nativeRevision",
+      "patchSha256",
+      "nativeSha256",
+      "nativeArchiveSha256",
+      "sha256",
+    ]) {
+      assert.equal(
+        picker.nativeRuntime[field],
+        engine[field],
+        `${key} ${field}`,
+      );
+    }
+    if (key.startsWith("qwen-nvfp4-")) {
+      assert.deepEqual(
+        picker.deployment.nativeOptions,
+        manifest.models[key].runtime.engineOptions,
+      );
+    }
+    if (key.startsWith("qwen4-")) {
+      assert.equal(picker.deployment.hostKvBytes, 0);
+      assert.equal(picker.deployment.nativeOptions["qwen-kv-gpu-percent"], 100);
+      assert.equal(picker.deployment.nativeOptions.drafter, "dflash2");
+      assert.match(picker.measured.executableSha256, /^[0-9a-f]{64}$/);
+      assert.notEqual(picker.measured.executableSha256, engine.nativeSha256);
+    }
+  }
 });

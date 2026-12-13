@@ -1,7 +1,7 @@
 [
   {
     "id": "2533a9dc-b99e-4e74-8dac-8601b3d642fc",
-    "name": "DeepSeek V4.1 Flash 1017 · IQ2_XXS · FP8 · Plain decode · 96 GiB · p39.4/d41.8",
+    "name": "DeepSeek V4.1 Flash 1017 · IQ2_XXS · FP8 · Plain decode · 96 GiB · p32.3/d41.2",
     "residentBudgetGiB": 96,
     "specWindow": 0,
     "model": {

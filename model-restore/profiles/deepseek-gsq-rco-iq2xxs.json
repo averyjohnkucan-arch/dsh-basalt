@@ -2,7 +2,7 @@
   "format": "dsh-local-model",
   "version": 1,
   "engine": "basalt",
-  "name": "DeepSeek V4.1 Flash 1017 · IQ2_XXS · FP8 · Plain decode · 96 GiB · p39.4/d41.8",
+  "name": "DeepSeek V4.1 Flash 1017 · IQ2_XXS · FP8 · Plain decode · 96 GiB · p32.3/d41.2",
   "settings": {
     "context": 1048576,
     "kv": "fp8",
@@ -130,13 +130,13 @@
       "version": "0.7.3",
       "source": "https://github.com/jesdga95/basalt",
       "sourceRevision": "e26fa1a5c0d0be8f45979a79dd5426b8b32ccedc",
-      "nativeRevision": "75cb2f54570fc74aadb62da6a4156a87423fbe64",
-      "patchSha256": "2585d6f03f7494351477e038765c272377b9443cdc0a75492cc5c24b12353ad1",
-      "nativeSha256": "09ab2948f87a04b30eb55086961ddde77c6c52b4e44368dae0506bbf5616f4db",
-      "nativeArchiveSha256": "1d2ffb3d61b8f90c520b6f97086c57f445a58856bb6e758f4efcbdc461412908",
+      "nativeRevision": "e35a95bba2a4ba38ad70f1eb5e4f801d9a2cf857",
+      "patchSha256": "5de364b7737e67c4b6c884118f24f15c42dfc882f6285be384f28788ebe1516f",
+      "nativeSha256": "0de499b92e79c1b51c38e82ef73e45496249484dc91f7793a46e7e853d10ede4",
+      "nativeArchiveSha256": "5aacdf742ac165def9ae336db4635fe7e54bdc18bcf9eba9b3278e07d44981e1",
       "nativeAsset": "native/basalt.gz",
       "runtimeAsset": "native/runtime.tar.gz",
-      "sha256": "6e6039d704168260d1ce7025720f4038b2b3a8701d77a32483dc775f111c0656"
+      "sha256": "f5daf95f8f18f6695d534ed6e10f8d3cc344eddd392468438b272d7f4ef7b534"
     },
     "deployment": {
       "nativeOptions": {
