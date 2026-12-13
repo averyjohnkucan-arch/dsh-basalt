@@ -23,6 +23,25 @@ from rebuild import conversion_args, materialize
 from model_file import ENTRY, HEADER, ModelFile, ModelWriter
 
 
+class DeepSeekVision(unittest.TestCase):
+    def test_vision_uses_dedicated_pack_and_shared_engram(self):
+        m = json.loads((acquire.BASE / "manifest.json").read_text())
+        key = "deepseek-gsq-rco-iq2xxs-vision"
+        self.assertNotIn(key, dict(acquire.assets(m, None)))
+        self.assertEqual(set(dict(acquire.assets(m, [key]))), {key, "engram", "deepseek-ranking"})
+        recipe = m["models"][key]["conversion"]
+        self.assertNotIn("--no-vision", recipe["flags"])
+        name = recipe["flags"][recipe["flags"].index("--mmproj") + 1]
+        self.assertIn(name, recipe["inputs"])
+        layout = (acquire.BASE / recipe["layout"]).read_bytes()
+        self.assertEqual(hashlib.sha256(layout).hexdigest(), recipe["layoutSha256"])
+        model = json.loads(gzip.decompress(layout))
+        self.assertEqual(model["size"], m["artifacts"][key]["size"])
+        sections = {s["name"]: s for s in model["sections"]}
+        self.assertTrue(sections["engram"]["zero"])
+        self.assertEqual(sections["vision/mmproj"]["sha256"], m["inputs"][name]["sha256"])
+
+
 class Recovery(unittest.TestCase):
     def setUp(self):
         temp=tempfile.TemporaryDirectory()

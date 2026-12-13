@@ -129,6 +129,64 @@ test("real DSH adapter preserves messages, streams tools + reasoning, honors out
   }
   assert.deepEqual(messages, original);
   assert.equal(releases, 7);
+
+  // Exercise the real DSH image conversion into OpenAI content blocks.
+  const png = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
+    "base64",
+  );
+  const attachment = {
+    attachmentId: "picture",
+    mediaType: "image/png",
+    width: 1,
+    height: 1,
+    bytes: png.length,
+  };
+  const store = {
+    imageHostPath: () => undefined,
+    readImageRequest: async (ref) => ({ ...ref, data: png }),
+  };
+  const vision = {
+    ...profile,
+    id: "ds",
+    name: "DeepSeek",
+    vision: true,
+    model: {
+      architecture: "deepseek41",
+      checkpointName: "DeepSeek-V4.1-Flash-1017",
+      layerCount: 40,
+      embeddingLength: 5120,
+      vision: true,
+    },
+  };
+  const imageAdapter = new BasaltAdapter(
+    { get: (key) => (key === "attachments" ? store : undefined) },
+    { ...service, profile: () => vision },
+  );
+  await Array.fromAsync(
+    imageAdapter.stream({
+      provider: "basalt",
+      model: vision.id,
+      system: "Read the picture.",
+      messages: [
+        {
+          role: "user",
+          content: [
+            { type: "image", attachment },
+            { type: "text", text: "What is visible?" },
+          ],
+        },
+      ],
+      reasoningEffort: "off",
+      maxTokens: 16,
+    }),
+  );
+  const user = captured.at(-1).body.messages.find((m) => m.role === "user");
+  assert.equal(
+    user.content.find((c) => c.type === "image_url").image_url.url,
+    "data:image/png;base64," + png.toString("base64"),
+  );
+  assert.equal(releases, 8);
 });
 
 test("failed/aborted streams always release GPU admission", async () => {

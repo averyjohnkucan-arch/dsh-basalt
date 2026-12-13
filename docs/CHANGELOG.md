@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Set a disk write queue limit per model profile. New and existing profiles default to 16 GiB unless a limit is already saved. RAM and disk cache sizes stay unchanged.
+- Recognize the optional DeepSeek 1017 vision pack. Import with image input and K5 drafting enabled, retain the external Engram and expert rankings, and keep text-only installations working.
 
 ## 0.5.12-rc.1
 

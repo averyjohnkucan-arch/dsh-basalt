@@ -261,7 +261,7 @@ def main():
             raise ValueError(f'Layout SHA-256 mismatch: {layout_path}')
     with gzip.open(layout_path,'rt') as f: layout=json.load(f)
     materialize(candidate, layout, output, artifact, prepare_candidate=prepare_candidate)
-    if args.model=='deepseek-gsq-rco-iq2xxs' and args.inputs is not None:
+    if 'engram' in model['artifacts'] and args.inputs is not None:
         engram=manifest['artifacts']['engram']
         pin = manifest['inputs']['deepseek/' + Path(engram['path']).name]
         if (pin['sha256'], pin['size']) != (engram['sha256'], engram['size']):

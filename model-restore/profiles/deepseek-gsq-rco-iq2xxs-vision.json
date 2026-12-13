@@ -1,0 +1,241 @@
+{
+  "format": "dsh-local-model",
+  "version": 1,
+  "engine": "basalt",
+  "name": "DeepSeek V4.1 Flash 1017 · Vision · 96 GiB · K5",
+  "settings": {
+    "context": 1048576,
+    "kv": "fp8",
+    "vision": true,
+    "diskCacheMiB": 13312,
+    "diskCacheQueueMiB": 16384,
+    "ramCacheMiB": 0,
+    "vramReserveMiB": 0,
+    "answerRoom": 0,
+    "residentBudgetGiB": 96,
+    "ramReserveMiB": 2048,
+    "specWindow": 6,
+    "draftExperts": 32
+  },
+  "files": [
+    {
+      "id": "0",
+      "role": "model",
+      "name": "deepseek-gsq-rco-iq2xxs-vision.basalt",
+      "size": 258254157063,
+      "md5": "bd1eb86c230fd63330af52a744edb2d6",
+      "sha256": "7f60351ca4039d1a649560bad4d894698b13950baad07e982430743ef2aeb8ca",
+      "description": "DeepSeek 1017 with the BF16 image projector",
+      "source": "model-restore/manifest.json",
+      "sections": [
+        {
+          "section": "tokenizer/chat_template.jinja",
+          "role": "tokenizer and prompt formatting",
+          "offsetBytes": 2097152,
+          "bytes": 18509,
+          "headerSha256": "4d61d22c90ea0cdf15c7e298f7215f23eeffd20f8eed8fb517fda5fb64693d99"
+        },
+        {
+          "section": "tokenizer/merges.txt",
+          "role": "tokenizer and prompt formatting",
+          "offsetBytes": 4194304,
+          "bytes": 1504833,
+          "headerSha256": "547bace837acea98652eef5669c9b01cee1c73ad1d2a44d6fdce9e6a81c22147"
+        },
+        {
+          "section": "tokenizer/token_type.json",
+          "role": "tokenizer and prompt formatting",
+          "offsetBytes": 6291456,
+          "bytes": 387840,
+          "headerSha256": "0a61021438e5ce6041133495f18fc360a6587aea748b17d953f552d2119ba51e"
+        },
+        {
+          "section": "tokenizer/tokenizer.json",
+          "role": "tokenizer and prompt formatting",
+          "offsetBytes": 8388608,
+          "bytes": 582,
+          "headerSha256": "f2dd2564efc932af1c394e9d5cc3fc384e4fe7432baedc478db1baa0e4b72990"
+        },
+        {
+          "section": "tokenizer/vocab.json",
+          "role": "tokenizer and prompt formatting",
+          "offsetBytes": 10485760,
+          "bytes": 2730577,
+          "headerSha256": "2f0bf5b31f4aa191d5d0d78291927a4f28c9ceb498a5e345b97e926c4cb99c1a"
+        },
+        {
+          "section": "dense",
+          "role": "dense weights",
+          "offsetBytes": 14680064,
+          "bytes": 440511488,
+          "headerSha256": "98cbfa732cfeb5840138032f2dd2b591069a46f96468a032f0e923183e26aa7b"
+        },
+        {
+          "section": "dense.index",
+          "role": "dense weight index",
+          "offsetBytes": 457179136,
+          "bytes": 73079,
+          "headerSha256": "554e237e91d8b7eaca5eeeb47c416f6ceeced0993a360ebf26a7adaf3856a7db"
+        },
+        {
+          "section": "experts",
+          "role": "expert weights",
+          "offsetBytes": 459276288,
+          "bytes": 132073390080,
+          "headerSha256": "815583ffaeceeb65e801a1b3663179784dc98355d94b794cc3b3c2e1fad0d9b1"
+        },
+        {
+          "section": "experts.layout",
+          "role": "expert layout",
+          "offsetBytes": 132533714944,
+          "bytes": 1235,
+          "headerSha256": "1a322e9fc395704b0556523736698f0efa07e18dcbac444d5391f9e89fcc2cd6"
+        },
+        {
+          "section": "gguf",
+          "role": "base checkpoint and metadata",
+          "offsetBytes": 132535812096,
+          "bytes": 6160797696,
+          "headerSha256": "76c041f80f499a3e9f775e66c67ce7c9ac9a0d738becc553ad13f6c4ac4ff9f7"
+        },
+        {
+          "section": "engram",
+          "role": "engram",
+          "offsetBytes": 138697244672,
+          "bytes": 110595290400,
+          "headerSha256": "36ee7d378c25f61acf794b78a404eb4946b5233531f37f1024033bbd5f6b41a5"
+        },
+        {
+          "section": "dspark/gguf",
+          "role": "dspark",
+          "offsetBytes": 249292652544,
+          "bytes": 7976914240,
+          "headerSha256": "6ba6ac1b331c540691a209e7fc97dec2a24e295acb1e755c84c7d24a4373927a"
+        },
+        {
+          "section": "vision/mmproj",
+          "role": "Vision projector",
+          "offsetBytes": 257276510208,
+          "bytes": 972208288,
+          "headerSha256": "9a1ef7c40d0d702c7ed8c5f863f60abae64091387ba3fce0ad19ce9beeda3bf9"
+        },
+        {
+          "section": "meta",
+          "role": "Basalt checkpoint metadata",
+          "offsetBytes": 258249588736,
+          "bytes": 4568327,
+          "headerSha256": "6a04a3a99b547afdc4b2bef11e2ff05b652d8bc22c8847b5f5f389f64b305860"
+        }
+      ]
+    }
+  ],
+  "picker": {
+    "provider": "basalt",
+    "stableId": "2533a9dc-b99e-4e74-8dac-8601b3d642fc",
+    "pluginRelease": "v0.5.12-rc.1",
+    "gpu": "0",
+    "nativeRuntime": {
+      "version": "0.7.3",
+      "source": "https://github.com/jesdga95/basalt",
+      "sourceRevision": "e26fa1a5c0d0be8f45979a79dd5426b8b32ccedc",
+      "nativeRevision": "e35a95bba2a4ba38ad70f1eb5e4f801d9a2cf857",
+      "patchSha256": "5de364b7737e67c4b6c884118f24f15c42dfc882f6285be384f28788ebe1516f",
+      "nativeSha256": "0de499b92e79c1b51c38e82ef73e45496249484dc91f7793a46e7e853d10ede4",
+      "nativeArchiveSha256": "5aacdf742ac165def9ae336db4635fe7e54bdc18bcf9eba9b3278e07d44981e1",
+      "nativeAsset": "native/basalt.gz",
+      "runtimeAsset": "native/runtime.tar.gz",
+      "sha256": "f5daf95f8f18f6695d534ed6e10f8d3cc344eddd392468438b272d7f4ef7b534"
+    },
+    "deployment": {
+      "nativeOptions": {
+        "spec": 6,
+        "pool-workers": 21,
+        "resident-budget-gib": 96,
+        "expert-profile": "DSH runtime assets/Basalt rankings/scratch-deepseek-iq2-xxs.bin",
+        "deepseek-engram-gguf": "DeepSeek-V4.1-Flash-1017-GSQ-RCO-GGUF/DeepSeek-V4.1-Flash-Engram-IQ4_NL.gguf",
+        "draft-experts": 32,
+        "vision": "dynamic"
+      },
+      "cpuAffinity": "0-21",
+      "sampling": {
+        "instruct": {
+          "temperature": 0.6,
+          "top_p": 0.95,
+          "top_k": 0
+        }
+      }
+    }
+  },
+  "components": [
+    {
+      "role": "Source checkpoint weights",
+      "path": "deepseek/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XXS-00001-of-00004.gguf",
+      "bytes": 39075725728,
+      "sha256": "2dfe9711eac1f7814aa59154d11e8f27739f8b96875dc1e667eac9f8c756e1fe",
+      "source": "https://huggingface.co/ISTA-DASLab/DeepSeek-V4.1-Flash-1017-GSQ-RCO-GGUF/resolve/653a9874aa38c356233c5f3cc8c96b19a43b57eb/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XXS-00001-of-00004.gguf"
+    },
+    {
+      "role": "Source checkpoint weights",
+      "path": "deepseek/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XXS-00002-of-00004.gguf",
+      "bytes": 39388449504,
+      "sha256": "cec1b2c3da429dc768b8bb9bc4dc4403d81f74d34db660a6a34ee3e555bf2c70",
+      "source": "https://huggingface.co/ISTA-DASLab/DeepSeek-V4.1-Flash-1017-GSQ-RCO-GGUF/resolve/653a9874aa38c356233c5f3cc8c96b19a43b57eb/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XXS-00002-of-00004.gguf"
+    },
+    {
+      "role": "Source checkpoint weights",
+      "path": "deepseek/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XXS-00003-of-00004.gguf",
+      "bytes": 39246891616,
+      "sha256": "9d9c2140fcb134a0b9a74dedd0e5167e68077af6d08ce7f856bce112f0a35dd3",
+      "source": "https://huggingface.co/ISTA-DASLab/DeepSeek-V4.1-Flash-1017-GSQ-RCO-GGUF/resolve/653a9874aa38c356233c5f3cc8c96b19a43b57eb/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XXS-00003-of-00004.gguf"
+    },
+    {
+      "role": "Source checkpoint weights",
+      "path": "deepseek/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XXS-00004-of-00004.gguf",
+      "bytes": 20527837312,
+      "sha256": "9b790a2297ed3cdede379fc984f4a52bb95f3b23724c797af11d1fa6a69db059",
+      "source": "https://huggingface.co/ISTA-DASLab/DeepSeek-V4.1-Flash-1017-GSQ-RCO-GGUF/resolve/653a9874aa38c356233c5f3cc8c96b19a43b57eb/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XXS-00004-of-00004.gguf"
+    },
+    {
+      "role": "External Engram embeddings",
+      "path": "deepseek/DeepSeek-V4.1-Flash-Engram-IQ4_NL.gguf",
+      "bytes": 110595290816,
+      "sha256": "eb19f30d368d393784e1fc54fdfaffc427ebb2110bf3762fdf5a8fbb9a2d740a",
+      "source": "https://huggingface.co/ISTA-DASLab/DeepSeek-V4.1-Flash-1017-GSQ-RCO-GGUF/resolve/653a9874aa38c356233c5f3cc8c96b19a43b57eb/DeepSeek-V4.1-Flash-Engram-IQ4_NL.gguf"
+    },
+    {
+      "role": "Source checkpoint weights",
+      "path": "deepseek/dspark-DeepSeek-V4.1-Flash-1017-Q8_0.gguf",
+      "bytes": 7976914240,
+      "sha256": "6ba6ac1b331c540691a209e7fc97dec2a24e295acb1e755c84c7d24a4373927a",
+      "source": "https://huggingface.co/unsloth/DeepSeek-V4.1-Flash-1017-GGUF/resolve/f2e5a380fc945842d9783292315307eeab418684/dspark-DeepSeek-V4.1-Flash-1017-Q8_0.gguf"
+    },
+    {
+      "role": "External Engram embeddings",
+      "path": "DeepSeek-V4.1-Flash-1017-GSQ-RCO-GGUF/DeepSeek-V4.1-Flash-Engram-IQ4_NL.gguf",
+      "bytes": 110595290816,
+      "sha256": "eb19f30d368d393784e1fc54fdfaffc427ebb2110bf3762fdf5a8fbb9a2d740a",
+      "source": "https://huggingface.co/ISTA-DASLab/DeepSeek-V4.1-Flash-1017-GSQ-RCO-GGUF/resolve/653a9874aa38c356233c5f3cc8c96b19a43b57eb/DeepSeek-V4.1-Flash-Engram-IQ4_NL.gguf"
+    },
+    {
+      "role": "Expert routing profile",
+      "path": "DSH runtime assets/Basalt rankings/scratch-deepseek-iq2-xxs.bin",
+      "bytes": 122900,
+      "sha256": "f61f7e2544c1d39b631bff365c9209b2f7cf4fa3788a5c30d78d3114bb35ed1f",
+      "source": "https://github.com/averyjohnkucan-arch/dsh-basalt/blob/v0.4.1/model-restore/manifest.json"
+    },
+    {
+      "role": "Optional per-turn refusal-direction vector",
+      "path": "assets/deepseek-1017-direction.gguf",
+      "bytes": 656928,
+      "sha256": "8a57fb31fb0af2c29fe8fbdb75de61df581aaaa6ea25715c075035f8f1819a39",
+      "source": "https://github.com/averyjohnkucan-arch/dsh-basalt/blob/v0.4.1/assets/deepseek-1017-direction.gguf"
+    },
+    {
+      "role": "Vision projector",
+      "path": "deepseek/mmproj-BF16.gguf",
+      "bytes": 972208288,
+      "sha256": "9a1ef7c40d0d702c7ed8c5f863f60abae64091387ba3fce0ad19ce9beeda3bf9",
+      "source": "https://huggingface.co/unsloth/DeepSeek-V4.1-Flash-1017-GGUF/resolve/f2e5a380fc945842d9783292315307eeab418684/mmproj-BF16.gguf"
+    }
+  ]
+}

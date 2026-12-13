@@ -6,7 +6,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-from acquire import BASE, assets, copy_exact, location
+from acquire import BASE, assets, copy_exact, location, selected_models
 from rebuild import clean_published_stage
 
 
@@ -27,7 +27,7 @@ def main():
     if args.fetch and not args.inputs:
         parser.error('--fetch requires --inputs')
     manifest=json.loads((BASE/'manifest.json').read_text())
-    selected=args.model or list(manifest['models'])
+    selected=selected_models(manifest, args.model)
     assets(manifest,selected)
     for model in selected:
         entry=manifest['models'][model]

@@ -34,6 +34,13 @@
       "allocated": 173811724288,
       "sha256": "d26d53ae1c12b8267289ab775918b49b6a7a8342e8a496a9b502312ec4a7c36a",
       "md5": "c471bd6857de998c3ea84a2ccc685a4d"
+    },
+    "deepseek-gsq-rco-iq2xxs-vision": {
+      "path": "DSH runtime assets/portable Basalt model packs/deepseek-gsq-rco-iq2xxs-vision.basalt",
+      "size": 258254157063,
+      "allocated": 147640369152,
+      "sha256": "7f60351ca4039d1a649560bad4d894698b13950baad07e982430743ef2aeb8ca",
+      "md5": "bd1eb86c230fd63330af52a744edb2d6"
     }
   },
   "inputs": {
@@ -198,6 +205,15 @@
       "revision": "a416f1b62c94773dced85c99a371a0949c240e87",
       "sourceFile": "pack/native_experts.txt",
       "url": "https://huggingface.co/Maximilian228/Qwen3.8-Flash-Next-NVFP4-Q8-Mix-Strata/resolve/a416f1b62c94773dced85c99a371a0949c240e87/pack/native_experts.txt"
+    },
+    "deepseek/mmproj-BF16.gguf": {
+      "path": "deepseek/mmproj-BF16.gguf",
+      "size": 972208288,
+      "sha256": "9a1ef7c40d0d702c7ed8c5f863f60abae64091387ba3fce0ad19ce9beeda3bf9",
+      "repo": "unsloth/DeepSeek-V4.1-Flash-1017-GGUF",
+      "revision": "f2e5a380fc945842d9783292315307eeab418684",
+      "sourceFile": "mmproj-BF16.gguf",
+      "url": "https://huggingface.co/unsloth/DeepSeek-V4.1-Flash-1017-GGUF/resolve/f2e5a380fc945842d9783292315307eeab418684/mmproj-BF16.gguf"
     }
   },
   "models": {
@@ -385,6 +401,66 @@
         "layout": "layouts/qwen-nvfp4-q8-hybrid.json.gz",
         "layoutSha256": "7761889b1f6e6f5ca3c0e1c14f09e9a615e3997f5f269f5c27176c4de992bccd"
       }
+    },
+    "deepseek-gsq-rco-iq2xxs-vision": {
+      "profile": "profiles/deepseek-gsq-rco-iq2xxs-vision.json",
+      "artifacts": [
+        "deepseek-gsq-rco-iq2xxs-vision",
+        "engram",
+        "deepseek-ranking"
+      ],
+      "runtime": {
+        "cpuSet": "0-21",
+        "engineOptions": {
+          "spec": 0,
+          "pool-workers": 21,
+          "resident-budget-gib": 96,
+          "expert-profile": "DSH runtime assets/Basalt rankings/scratch-deepseek-iq2-xxs.bin",
+          "deepseek-engram-gguf": "DeepSeek-V4.1-Flash-1017-GSQ-RCO-GGUF/DeepSeek-V4.1-Flash-Engram-IQ4_NL.gguf"
+        },
+        "samplingPresets": {
+          "instruct": {
+            "temperature": 0.6,
+            "top_p": 0.95,
+            "top_k": 0
+          }
+        },
+        "requiredEngineFeatures": [
+          "deepseek-external-engram"
+        ]
+      },
+      "conversion": {
+        "inputs": [
+          "deepseek/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XXS-00001-of-00004.gguf",
+          "deepseek/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XXS-00002-of-00004.gguf",
+          "deepseek/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XXS-00003-of-00004.gguf",
+          "deepseek/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XXS-00004-of-00004.gguf",
+          "deepseek/DeepSeek-V4.1-Flash-Engram-IQ4_NL.gguf",
+          "deepseek/dspark-DeepSeek-V4.1-Flash-1017-Q8_0.gguf",
+          "deepseek/mmproj-BF16.gguf"
+        ],
+        "flags": [
+          "--gguf",
+          "deepseek/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XXS-00001-of-00004.gguf",
+          "--gguf",
+          "deepseek/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XXS-00002-of-00004.gguf",
+          "--gguf",
+          "deepseek/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XXS-00003-of-00004.gguf",
+          "--gguf",
+          "deepseek/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XXS-00004-of-00004.gguf",
+          "--engram-gguf",
+          "deepseek/DeepSeek-V4.1-Flash-Engram-IQ4_NL.gguf",
+          "--dspark",
+          "deepseek/dspark-DeepSeek-V4.1-Flash-1017-Q8_0.gguf",
+          "--mmproj",
+          "deepseek/mmproj-BF16.gguf",
+          "--name",
+          "DeepSeek IQ2_XXS"
+        ],
+        "layout": "layouts/deepseek-gsq-rco-iq2xxs-vision.json.gz",
+        "layoutSha256": "acb25d64d7da30ad62b1420c20d9da8c39f3f66549e67e1aec43d7ca895eced0"
+      },
+      "optional": true
     }
   }
 }

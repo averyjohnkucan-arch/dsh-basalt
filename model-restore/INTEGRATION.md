@@ -6,10 +6,10 @@ Started and staged in this folder. Integrate the contents of `bundle/`. No engin
 - Verify any selected pack: `python3 bundle/acquire.py verify --root "<Models>" --model qwen-nvfp4-gptq`.
 - Public inputs: `python3 bundle/acquire.py fetch-inputs --root "<input staging>" --model qwen-nvfp4-gptq`.
 - Conversion: `python3 bundle/rebuild.py qwen-nvfp4-gptq --root "<Models>" --inputs "<input staging>"`.
-- Omit `--model` for all assets with acquire.py. Model IDs are mapped from the three Basalt presets, and portable profile exports and engine options are listed in the manifest.
-- Exact-file remote mirrors can be used by passing `--mirror https://...` instead of `--source`. None of the three exact Basalt packs is assumed to be hosted publicly.
+- Omit `--model` for the default assets with acquire.py. Pass `--model deepseek-gsq-rco-iq2xxs-vision` separately for image input. Model IDs are mapped from the three Basalt presets, and portable profile exports and engine options are listed in the manifest.
+- Exact-file remote mirrors can be used by passing `--mirror https://...` instead of `--source`. None of the exact Basalt packs is assumed to be hosted publicly.
 
-The three physical packs use basenames `qwen-nvfp4-gptq.basalt`, `qwen-nvfp4-q8-hybrid.basalt` and `deepseek-gsq-rco-iq2xxs.basalt` under `DSH runtime assets/portable Basalt model packs/`. DeepSeek needs the separate Engram and a small expert-ranking sidecar. The Qwen GPTQ pack has an orphaned old metadata segment in its byte layout. The captured layouts preserve headers, metadata, and nonzero padding. They contain no weight sections.
+The three default packs use basenames `qwen-nvfp4-gptq.basalt`, `qwen-nvfp4-q8-hybrid.basalt` and `deepseek-gsq-rco-iq2xxs.basalt` under `DSH runtime assets/portable Basalt model packs/`. DeepSeek needs the separate Engram and a small expert-ranking sidecar. The Qwen GPTQ pack has an orphaned old metadata segment in its byte layout. The captured layouts preserve headers, metadata, and nonzero padding. They contain no weight sections.
 
 ## Verified status
 

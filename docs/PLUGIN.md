@@ -2,6 +2,12 @@
 
 In the Harness chat composer, open the model picker and choose a Basalt profile. To change settings, open **Settings → Models → Basalt**. If the provider is missing, follow the [installation guide](OPERATIONS.md).
 
+## How do I use images with DeepSeek?
+
+[Restore the vision pack](../model-restore/README.md#deepseek-1017-with-image-input) into your model directory. Import `deepseek-gsq-rco-iq2xxs-vision.basalt` in Basalt settings, then check **Image input** and save. Choose the imported model in chat and attach a PNG or JPEG. The original text pack has no image projector and its checkbox remains disabled.
+
+Both packs use the same language weights and external Engram. Images consume context tokens. The vision encoder also needs temporary GPU memory, so earlier text-only speed estimates may change. Turn off **Image input** and save to return to text-only operation for that profile.
+
 ## Which DeepSeek tier should I use?
 
 All four profiles use the same DeepSeek V4.1 Flash 1017 IQ2_XXS weights, external Engram table and expert ranking file. You store the model once. Each tier changes how much of the model the engine tries to keep in system memory for fast access. The context capacity stays at 1,048,576 tokens with the FP8 cache setting.

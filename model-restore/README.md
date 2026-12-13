@@ -2,7 +2,18 @@
 
 Python 3.10+ on Linux. Exact backup, restore, and verification only need the standard library. Source conversion needs the included frozen CPU converter and NumPy 2.5.3 (the version used for the audit). No CUDA, DSH credentials, or GPU load is needed for acquisition.
 
-The manifest links **three exact local portable profiles** to their artifact sizes and full-file hashes, and records the CPU, sampler, and engine settings the portable schema cannot carry. Resolve the two DeepSeek engine option paths relative to your restored Models root. DSH runtime installation and registration are separate.
+The manifest links three default packs and an optional DeepSeek vision pack to their artifact sizes and full-file hashes, and records the CPU, sampler, and engine settings the portable schema cannot carry. Resolve the two DeepSeek engine option paths relative to your restored Models root. DSH runtime installation and registration are separate.
+
+## DeepSeek 1017 with image input
+
+Select `deepseek-gsq-rco-iq2xxs-vision` explicitly for **every** backup, verification or restore of the image-capable pack. Commands without a model ID continue to process the three default packs, so restoring the text models does not create a second large DeepSeek copy.
+
+```sh
+python3 ensure.py --model deepseek-gsq-rco-iq2xxs-vision --root "/new/Models" --inputs "/staging" --fetch
+python3 acquire.py verify --model deepseek-gsq-rco-iq2xxs-vision --root "/new/Models"
+```
+
+The recipe uses the original four ISTA shards, external Engram, DSpark and the pinned [BF16 image projector](https://huggingface.co/unsloth/DeepSeek-V4.1-Flash-1017-GGUF/blob/f2e5a380fc945842d9783292315307eeab418684/mmproj-BF16.gguf). Use a sparse-capable filesystem. The finished pack occupies about 138 GiB on ext4 plus the shared 103 GiB external Engram. Allow extra room for inputs and the conversion output. Keep the original pack until you have tested the new one.
 
 ## Exact offline recovery
 

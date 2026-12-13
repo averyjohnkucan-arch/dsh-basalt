@@ -128,11 +128,16 @@ def copy_exact(destination, artifact, *, source=None, url=None):
         partial.unlink()
 
 
+def selected_models(manifest, selected):
+    # Avoid a second multi-hundred-GB conversion when both variants exist.
+    return selected or [k for k, m in manifest['models'].items() if not m.get('optional')]
+
+
 def assets(manifest, selected):
     models = manifest['models']
     if selected and set(selected) - models.keys():
         raise ValueError(f'Unknown model: {set(selected) - models.keys()}')
-    ids = {key for name in (selected or models) for key in models[name]['artifacts']}
+    ids = {key for name in selected_models(manifest, selected) for key in models[name]['artifacts']}
     return [(key, entry) for key, entry in manifest['artifacts'].items() if key in ids]
 
 
@@ -152,7 +157,7 @@ def main():
     if args.action == 'copy' and (args.source is None) == (args.mirror is None):
         parser.error('copy requires exactly one of --source or --mirror')
     if args.action == 'fetch-inputs':
-        keys = {key for model in (args.model or manifest['models']) for key in manifest['models'][model]['conversion']['inputs']}
+        keys = {key for model in selected_models(manifest, args.model) for key in manifest['models'][model]['conversion']['inputs']}
         for key, item in manifest['inputs'].items():
             if key not in keys:
                 continue
@@ -160,7 +165,7 @@ def main():
             copy_exact(destination, item, url=item['url'])
             print('Verified input', key, flush=True)
     elif args.action == 'export-profiles':
-        for model in (args.model or manifest['models']):
+        for model in selected_models(manifest, args.model):
             profile = manifest['models'][model]['profile']
             source = location(BASE, profile)
             destination = location(args.root, source.name)
