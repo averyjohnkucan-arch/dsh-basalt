@@ -1,7 +1,13 @@
 import { defaultNvfp4Kv, manifest } from "../qwen4/lib/config.js";
 import test from "node:test";
 import { join, dirname } from "node:path";
-import { mkdir, writeFile, readFile, realpath } from "node:fs/promises";
+import {
+  mkdir,
+  symlink,
+  writeFile,
+  readFile,
+  realpath,
+} from "node:fs/promises";
 import assert from "node:assert/strict";
 import { BasaltService } from "../lib/service.js";
 import { temporary } from "./helpers.js";
@@ -15,6 +21,7 @@ import {
 import {
   migrateNvfp4Pack,
   qwenFileEntries,
+  qwenExportEntries,
   qwenPresetId,
   qwenProfiles,
   qwenRuntime,
@@ -288,7 +295,7 @@ test("Q8 first preparation and reopening keep the canonical assets and imported 
     const first = await qwenRuntime(profile, service);
     assert.equal(first.python, "python3.12");
     const home = imported
-      ? join(root, "qwen4-links", profile.id)
+      ? join(root, "qwen4-links", profile.id, "current")
       : join(root, "Qwen4-35B-A3B");
     assert.equal(first.config.models, join(home, "unsloth"));
     assert.equal(first.config.nvModels, join(home, "basalt"));
@@ -495,4 +502,98 @@ test("legacy Qwen4 FP8 stays editable and never silently loads another precision
   );
   await next.action("save", { profile: { id: p.id, kv: "int8" } });
   assert.equal(next.profile(p.id).kv, "int8");
+});
+
+test("0.5.11 Q8 downloads survive offline upgrade, export and a later explicit import", async (t) => {
+  for (const mode of ["dflash2", "mtp3"]) {
+    const root = await temporary(t);
+    const profile = qwenProfiles(root).find((p) => p.model.weights === "q8");
+    profile.draftMode = mode;
+    profile.vision = true;
+    const service = {
+      root,
+      qwenModelRoot: root,
+      settings: { coresKeptFree: 0 },
+    };
+    const prev = join(root, "qwen4-links", profile.id, "unsloth");
+    const files = qwenFileEntries(profile.model, true, mode);
+    const saved = files.map(({ role, relative }) =>
+      join(
+        prev,
+        ["dflash2", "mtp-pack"].includes(role) ? "basalt" : "",
+        relative,
+      ),
+    );
+    for (const path of saved) {
+      await mkdir(dirname(path), { recursive: true });
+      await writeFile(path, "original");
+    }
+    assert.deepEqual(
+      qwenExportEntries(profile, service).map((p) => p.path),
+      saved,
+    );
+    const runtime = await qwenRuntime(profile, service);
+    const links = files.map(({ relative }, i) =>
+      join(
+        i === files.length - 1
+          ? runtime.config.nvModels
+          : runtime.config.models,
+        relative,
+      ),
+    );
+    assert.deepEqual(
+      await Promise.all(links.map((path) => realpath(path))),
+      saved,
+    );
+    await runtime.dispose();
+    await mkdir(dirname(profile.model.path), { recursive: true });
+    await writeFile(profile.model.path, "new");
+    const next = await qwenRuntime(profile, service);
+    assert.equal(await realpath(links[0]), profile.model.path);
+    assert.equal(await readFile(saved[0], "utf8"), "original");
+    assert.equal(
+      qwenExportEntries(profile, service)[0].path,
+      profile.model.path,
+    );
+    await next.dispose();
+  }
+});
+
+test("Q8 upgrade ignores links to unrelated previous imports", async (t) => {
+  const root = await temporary(t);
+  const profile = qwenProfiles(root).find((p) => p.model.weights === "q8");
+  const file = qwenFileEntries(profile.model, true)[0];
+  const prior = join(root, "qwen4-links", profile.id, "unsloth", file.relative);
+  await mkdir(dirname(prior), { recursive: true });
+  await writeFile(join(root, "old"), "old weights");
+  await symlink(join(root, "old"), prior);
+  assert.equal(
+    qwenExportEntries(profile, { root, qwenModelRoot: root })[0].path,
+    file.path,
+  );
+});
+
+test("renamed Q8 imports find installed companions after switching draft mode", async (t) => {
+  const root = await temporary(t);
+  const service = { root, qwenModelRoot: root, settings: { coresKeptFree: 0 } };
+  const profile = qwenProfiles(root).find((p) => p.model.weights === "q8");
+  const model = { ...profile.model };
+  profile.model.path = join(root, "renamed.gguf");
+  await writeFile(profile.model.path, "weights");
+  for (const mode of ["mtp8", "dflash2"]) {
+    profile.draftMode = mode;
+    const companion = qwenFileEntries(model, true, mode).at(-1);
+    await mkdir(dirname(companion.path), { recursive: true });
+    await writeFile(companion.path, "installed");
+    const runtime = await qwenRuntime(profile, service);
+    assert.equal(
+      await realpath(join(runtime.config.nvModels, companion.relative)),
+      companion.path,
+    );
+    assert.equal(
+      qwenExportEntries(profile, service).at(-1).path,
+      companion.path,
+    );
+    await runtime.dispose();
+  }
 });
