@@ -10,6 +10,7 @@ import {
   presetId,
   presetOptions,
   presetRoot,
+  restoreTargets,
 } from "../lib/presets.js";
 
 test("DeepSeek vision uses its own verified pack and preserves the four text tiers' runtime options", async () => {
@@ -47,7 +48,27 @@ test("DeepSeek vision uses its own verified pack and preserves the four text tie
     });
     assert.equal(presetRoot(p, "/other"), root);
     const opts = presetOptions(p, "/other", 22);
-    assert.deepEqual(opts, original);
+    assert.deepEqual(opts, {
+      ...original,
+      spec: 6,
+      vision: "dynamic",
+      "draft-experts": 32,
+    });
+    const disabled = serverConfig(
+      { ...p, vision: false, specWindow: 0, draftExperts: 0 },
+      4010,
+      "cache",
+      opts,
+    ).models[0];
+    assert.equal(disabled.spec, 0);
+    assert.equal(disabled.vision, "off");
+    assert.equal(disabled["draft-experts"], undefined);
+    const targets = restoreTargets(root, [p, imported]);
+    for (const target of [p, imported])
+      assert.equal(
+        targets.find((t) => t.id === target.id).key,
+        deepseekVisionId,
+      );
     const config = serverConfig(p, 4010, "cache", opts).models[0];
     assert.equal(config.vision, "dynamic");
     assert.equal(config.spec, 6);

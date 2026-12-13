@@ -16,7 +16,7 @@ def run(tool, *arguments):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--model',action='append',help='Basalt preset ID, repeatable. Omit to restore all.')
+    parser.add_argument('--model',action='append',help='Basalt preset ID, repeatable. Omit to restore the default packs only.')
     parser.add_argument('--root',required=True,type=Path,help='Final model search root.')
     source=parser.add_mutually_exclusive_group()
     source.add_argument('--source',type=Path,help='Offline artifact backup with manifest-relative paths.')

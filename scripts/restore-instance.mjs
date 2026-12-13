@@ -2,7 +2,7 @@
 import { parseArgs } from "node:util";
 import { resolve } from "node:path";
 import { BasaltService } from "../lib/service.js";
-import { presetId } from "../lib/presets.js";
+import { restoreTargets } from "../lib/presets.js";
 
 const { values } = parseArgs({
   options: {
@@ -48,15 +48,14 @@ for (const event of ["SIGINT", "SIGTERM"])
   );
 try {
   await service.init();
-  const { defaultProfiles } = await import("../lib/presets.js");
-  const presets = defaultProfiles(service.modelRoot);
-  const names = presets.map((p) => presetId(p.model, p.kv));
+  const presets = restoreTargets(service.modelRoot, service.profiles);
+  const names = presets.map((p) => p.key);
   for (const key of values.model || [])
     if (!names.includes(key)) throw new Error("Unknown preset: " + key);
   await service.restorePresets();
   const prepared = new Set();
   for (const item of presets) {
-    const key = presetId(item.model, item.kv);
+    const { key } = item;
     if (values.model && !values.model.includes(key)) continue;
     const profile = service.profile(item.id);
     const source = JSON.stringify([key, profile.model.path]);
