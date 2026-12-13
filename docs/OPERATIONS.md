@@ -1,93 +1,72 @@
-# Operations
+# Installing and maintaining Basalt for Harness
 
-Procedures for install, verification, update, rollback, and diagnosis on this machine. Adjust paths for other hosts.
+## Before you begin
 
-## Verify an install
+Use Linux x86-64, a Blackwell GPU with compute capability 12.0, a CUDA 13 compatible driver, Node.js 24.9 or later and Python 3.12 with pip and venv. Check the supported Harness versions in [package.json](../package.json). Run the commands below as the account that owns the target Harness profile.
 
-```bash
-R=~/.dsh/dsh-basalt/merged-state/runtime/v0.7.2
-sha256sum "$R/bin/basalt"
-python3 -c "import json;d=json.load(open('$R/dsh-engine.json'));print(d['version'],d['nativeSha256'],d['nativeArchiveSha256'])"
+Use the complete release `.tgz`. It bundles the merged engine and server. A source checkout lacks both native archives. Model weights, the Python packages and CUDA wheels are separate. Keep enough space for the runtime, the weights and any temporary conversion files. See [model storage and acquisition](../README.md) before starting a large download.
+
+## Install on the web profile
+
+Start with the target Harness stopped. Replace the example paths with your own. Keep the package archive in a stable location for future reinstalls. Compare its SHA-256 with the release checksum before adding it.
+
+```sh
+export DSH_HOME="${DSH_HOME:-$HOME/.dsh}"
+export DSH_BASALT_MODEL_DIR=/path/to/Models
+archive=/path/to/dsh-basalt-0.5.12-rc.1.tgz
+sha256sum "$archive"
 ```
 
-The binary hash must equal `nativeSha256` in both the receipt and the plugin manifest. `runtimeStatus` performs the check and also hashes the binary.
+After the checksum matches, install the package. Use the same DSH home and model directory whenever you launch this profile.
 
-Load one model from each family through the plugin. The engine log reports `prompt N tokens = M reused` when the conversation cache restores a prefix. A value of `M` near zero on a warm chat points at cache eviction, not a slow model.
-
-## Fresh install
-
-The plugin prepares the runtime on first use.
-
-1. Download the base runtime archive from the release (`basalt-v0.7.2-merged-linux-x64.tar.gz`) and check the SHA-256 against `engine.json`.
-2. Extract it. The top directory is `basalt-v0.7.2-linux-x64`.
-3. Create the virtual environment and install `requirements.txt` plus the CUDA 13 wheels.
-4. Replace `bin/basalt` with the native binary from `native/basalt.gz` and verify `nativeSha256`.
-5. Write `dsh-engine.json` with the version, hashes, and library directories.
-
-`scripts/prepare-engine.py` performs these steps. Missing network access fails at the download step; the archive and native binary can be supplied with `--archive` and `--native` for offline installs.
-
-## Update
-
-Build the engine, publish the native archive, then update the manifest and the running runtime.
-
-1. Build `bin/basalt` from the fork revision.
-2. Create the native gz and the runtime tar. Record both hashes.
-3. Publish a release with both assets.
-4. Set `version`, `url`, `sha256`, `nativeUrl`, `nativeSha256`, and `nativeArchiveSha256` in `engine.json`.
-5. Install the binary into `runtime/<version>` and write the receipt.
-6. Restart DSH so the plugin loads the new manifest and profile fields. A running process keeps the manifest it loaded; a version change without a restart fails model start with `Expected Basalt <old version>`.
-
-The installer refuses a runtime whose receipt does not match the manifest. Version 0.5.7 moves such a directory aside instead of failing.
-
-## Rollback
-
-Keep the previous runtime directory. Point `settings.json` at it and restore the matching `engine.json`.
-
-```bash
-# stop DSH, then
-python3 - <<'PY'
-import json
-p = "settings.json"
-s = json.load(open(p))
-s["runtimeDir"] = "/path/to/previous/runtime"
-json.dump(s, open(p, "w"), indent=2)
-PY
+```sh
+dsh plugin --profile web add "$archive"
+plugin="$DSH_HOME/profiles/web/node_modules/dsh-basalt"
+data="${DSH_BASALT_HOME:-$DSH_HOME/dsh-basalt}"
 ```
 
-Restore the `engine.json` from the plugin release that matches that runtime. A mixed pair fails the hash check.
+If the plugin config supplies `dataDir`, set `data` to that exact directory instead. It holds `settings.json` and `profiles.json`. Check any configured `modelDir` too. An explicit plugin directory takes precedence over the corresponding environment variable.
 
-## Cache diagnosis
+## Prepare and verify
 
-Three checks separate engine behavior from DSH prompt construction.
+You can enable the plugin in Harness and let the first model load prepare the runtime. To prepare the merged runtime ahead of time with Harness stopped, use the following commands. For an existing custom runtime, set `runtime` to the configured `runtimeDir`. Only use a directory dedicated to this engine.
 
-1. Run a two-turn request against the engine with a system prompt above 2,048 tokens. The second request should report most tokens as cached.
-2. Inspect the DSH engine log for `0 reused` across turns. If the engine handles a direct two-turn request and DSH does not, the difference sits in the prompt DSH builds.
-3. Capture the request bodies. Create `/tmp/dsh-dump-on` before the model loads; the runtime writes each request to `/tmp/dsh-prompt-dump`. Compare two consecutive bodies and find the first differing token.
-
-Remove `/tmp/dsh-dump-on` after the test. The gate exists so a normal install writes nothing.
-
-## Benchmarks
-
-Record the workload with the number. A decode rate without context and output length tells little.
-
-- Counting prompts measure drafting acceptance. DSpark K6 reached 48 tok/s engine decode at short context on this card.
-- Long-context runs need the prompt size in the report. Qwen4 at 1M context with DFlash2 accepted 85 of 87 drafts on a 100-token count.
-- Compare builds with the same prompt, the same context, and the same draft setting.
-
-## GPU and kernel
-
-A kernel update can leave the NVIDIA modules behind. Check after each update.
-
-```bash
-uname -r
-nvidia-smi -L
-ls /lib/modules/$(uname -r)/nvidia-*
+```sh
+cd "$plugin"
+runtime="$data/runtime/v$(node -p 'require("./engine.json").version')"
+python3.12 scripts/prepare-engine.py "$runtime"
+node --input-type=module - "$runtime" <<'JS'
+import { runtimeStatus } from "./lib/runtime.js"
+const status = await runtimeStatus(process.argv[2])
+if (!status.ready) throw new Error(status.error)
+console.log("Verified Basalt", status.version, status.root)
+JS
 ```
 
-Install `linux-modules-nvidia-<series>-open-<kernel>` when the module directory is missing, then load `nvidia` and `nvidia_uvm`. Reboot once to confirm the modules load at boot.
+The installer checks the server archive, compressed executable and extracted executable against `sha256`, `nativeArchiveSha256` and `nativeSha256` in [engine.json](../engine.json). It creates a private Python environment, installs the pinned dependencies and writes `dsh-engine.json`. Verification checks the receipt, revisions, executable hash and CUDA libraries. This step does not start inference.
 
-## Logs
+For offline setup, pre-stage compatible wheels for every requirement, including the pinned CUDA runtime and cuBLAS versions from `scripts/prepare-engine.py`. Set `PIP_NO_INDEX=1` and `PIP_FIND_LINKS` to the wheel directory before preparation. A local copy of the weights is also required. The dedicated Qwen4 runtime has separate assets.
 
-- Engine: `~/.cache/basalt/<hash>/engine.log`, one directory per model pack hash.
-- Plugin: `~/.dsh/logs/startup-*.log`.
-- Scheduler: `~/.dsh/dsh-model-scheduler/settings.json`.
+To restore and verify DeepSeek from an existing model backup, run this in the installed plugin directory. The four tiers share one pack. Use a separate source folder with the layout specified in the [restore manifest](../model-restore/manifest.json).
+
+```sh
+node scripts/restore-instance.mjs --data-dir "$data" \
+  --model-dir "$DSH_BASALT_MODEL_DIR" --model deepseek-gsq-rco-iq2xxs \
+  --source /path/to/backup/Models --verify
+```
+
+Start the intended Harness profile when ready. In **Settings → Models → Basalt**, verify the four [DeepSeek tiers](PLUGIN.md), load one and send a short message. Confirm each existing chat still selects the intended model. A load check is separate from runtime verification.
+
+## Upgrade and roll back
+
+1. Stop the target Harness and any model process it owns. Record the provider version, model root and runtime path. Back up the profile configuration, its package manifest and lockfile, and the provider's settings and profiles. Retain the previous package and runtime.
+2. Install the new release package on the same profile. Reuse the data directory so saved profile IDs remain available. Check the runtime and the model picker as above. The supplied default patch for new chats selects the 96 GiB tier. Check any explicit Harness model override separately.
+3. If the update fails, stop the target Harness. Reinstall the previous complete package and restore the matching configuration, profile registry and runtime at their original locations. If setup moved a previous runtime aside, check its receipt before restoring it. A Python virtual environment can contain absolute paths.
+4. Verify with the previous package's runtime checker before starting the profile again. Keep the backup until a chat and a model switch both work.
+
+## Diagnose a slow or failed load
+
+- **Missing pack or side file** — Check the model drive and the configured model root. DeepSeek needs both the external Engram table and the expert ranking file. Run the verified restore against a known good copy.
+- **Runtime mismatch** — Confirm the installed package and selected runtime belong together. Use the package's preparation script on the managed path. Avoid hand-editing a receipt or swapping a single binary.
+- **Memory pressure** — Try a smaller [expert budget](PLUGIN.md). Leave space for the context, other applications and the operating system. Check service memory limits and `DSH_BASALT_RESIDENT_GIB` if the effective tier is lower than the selected one.
+- **Low throughput** — Compare identical prompts, output lengths, cache settings, context usage and power modes. Record prompt processing separately from decode. Compare GPU power and clocks during generation. For a repeated prompt, check the engine's reused-token count before attributing a slowdown to decoding.

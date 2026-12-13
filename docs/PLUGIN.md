@@ -1,91 +1,47 @@
-# Plugin
+# Choosing a local Basalt model
 
-`dsh-basalt` registers Basalt engines with DeepSeek Harness. It manages the runtime, stores profiles, and hands each model to the shared GPU scheduler.
+In the Harness chat composer, open the model picker and choose a Basalt profile. To change settings, open **Settings → Models → Basalt**. If the provider is missing, follow the [installation guide](OPERATIONS.md).
 
-## Install
+## Which DeepSeek tier should I use?
 
-1. Open **Plugins** in DSH and add `https://github.com/averyjohnkucan-arch/dsh-basalt#v0.5.11`.
-2. Enable the plugin. The first model load installs the runtime into the plugin data directory.
-3. Open **Settings, Models** and pick **Basalt**. The saved profiles appear in the model picker.
+All four profiles use the same DeepSeek V4.1 Flash 1017 IQ2_XXS weights, external Engram table and expert ranking file. You store the model once. Each tier changes how much of the model the engine tries to keep in system memory for fast access. The context capacity stays at 1,048,576 tokens with the FP8 cache setting.
 
-The plugin data directory defaults to `~/.dsh/dsh-basalt`. The profile file lives at `profiles.json` inside that directory; settings live beside it in `settings.json`.
-
-## Profiles
-
-A profile names a pack, a context size, a KV type, and a set of memory budgets. The plugin turns the profile into an engine config at each load.
-
-| Field | Meaning | Default |
-| --- | --- | --- |
-| `context` | Context window in tokens | pack value |
-| `kv` | KV type: `fp8`, `int8`, `nvfp4`, `fp16` | architecture default |
-| `gpu` | GPU index or list | `0` |
-| `vision` | Load the image projector | architecture default |
-| `diskCacheMiB` | Conversation cache on disk | 32768 |
-| `ramCacheMiB` | Parked conversations in RAM | 8192 |
-| `vramReserveMiB` | VRAM left free for workspaces | 700 |
-| `residentBudgetGiB` | Experts pinned in RAM | 0 (auto) |
-| `ramReserveMiB` | RAM left free for the system | 2048 |
-| `specWindow` | Draft window | 0 (off) |
-| `drafter` | `dflash2` or `mtp` | none |
-| `draftExperts` | DSpark experts per stage: 0, 32, 64, 96, 128 | 32 |
-| `maxRunning` | Execution slots | 0 (engine default) |
-| `kvResident` | KV cells kept in VRAM with the rest streamed | 0 |
-| `expertProfile` | Expert placement file | none |
-| `answerRoom` | Token reserve at the end of the context | 0 |
-
-Validation rejects a `draftExperts` value outside the allowed set, an unknown `drafter`, and an `expertProfile` path that does not exist.
-
-## Shipped profiles
-
-**DeepSeek V4.1 Flash, 96 GiB.** Pins 96 GiB of experts, leaves 12 GiB for the system, runs DSpark K6. Expect about 48 tok/s decode on a counting workload at short context. The 64 GiB variant trades a little speed for headroom.
-
-**Qwen4-35B-A3B, INT8 KV.** NVFP4 pack at 1M context, single slot, KV streamed from RAM, DFlash2 drafting. This profile runs on the Qwen4 runtime under `~/.dsh/dsh-qwen4/engines`. The merged 0.7.2 runtime serves DeepSeek and Flash Next.
-
-**Qwen4-35B-A3B, NVFP4 KV.** Same pack with NVFP4 KV. The smaller KV leaves more room for experts.
-
-**Qwen 3.8 Flash Next packs.** INT8 and hybrid pack entries from the upstream catalog. They use the FP8 PLE path described in [ENGINE.md](ENGINE.md).
-
-Profile names carry measured numbers where the team recorded them. A name with two `p/d` pairs reports prompt and decode tokens per second at near-empty and near-full context. A single `d` entry means only decode was measured.
-
-## Caches
-
-Two tiers park a conversation when another request takes the engine slot.
-
-- The RAM tier restores in about two milliseconds. It holds the last few parked conversations.
-- The disk tier survives restarts and holds up to 32 GiB per model. The engine writes conversations of at least 8,192 tokens.
-
-The per-turn title request counts as a separate conversation. Without parking, that request evicts the chat and every turn re-reads the full prompt. The plugin sets both tiers on every shipped profile.
-
-Cache keys include the model, the control vector mode, and the image set. Toggling the vector or swapping models starts a different key.
-
-## GPU scheduling
-
-The plugin registers every profile with DSH's model scheduler. One model runs on a GPU at a time. A request for a second model waits for the quiet period, then the scheduler unloads the first model and loads the second.
-
-The scheduler reads its timings from `~/.dsh/dsh-model-scheduler/settings.json`. Idle retention defaults to 60 seconds after the audit changes. Set `idleSeconds` higher to keep a model warm between chats.
-
-## Configuration
-
-`settings.json` holds paths and budgets the UI also edits.
-
-| Key | Meaning |
+| Profile | When to choose it |
 | --- | --- |
-| `runtimeDir` | Installed engine directory |
-| `python` | Interpreter used to prepare the runtime |
-| `modelDir` | Pack search root |
-| `coresKeptFree` | CPU cores left to the system |
-| `qwen4PresetsVersion` | Profile migration marker |
+| **96 GiB** | Default for the supplied DeepSeek setup. Use it when running inference on its own with enough free system memory. |
+| **64 GiB** | Leave more memory for other work, including indexing. |
+| **48 GiB** | A middle option when 64 GiB leaves too little room. |
+| **32 GiB** | Smallest expert budget. Expect more reads from the model drive. |
 
-Profiles move between machines through **Export config** and **Import config**. The portable file records file roles and checksums; import verifies each file before writing a profile. Qwen4 exports include the projector and the selected drafter.
+The number is the budget for expert weights. The process also needs memory for context, the runtime and file buffers. For example, the 32 GiB trial peaked above 48 GiB including cache. Check available system memory before selecting a tier. These values do not describe GPU memory or the minimum total RAM for a machine.
 
-## Troubleshooting
+The speed in each DeepSeek name is approximate. It is the rounded average decode rate from a local 1,000-token count on AC power in Performance mode. It excludes model loading and prompt processing. Long conversations, research tools, a different power mode or other GPU users can change the rate considerably. Changing the profile settings does not rerun the benchmark. In older names, `p` means prompt tokens per second and `d` means generated tokens per second.
 
-**`Prepare the DSH build with NVFP4 and DeepSeek control-vector support`.** The binary on disk does not match the manifest. Check `sha256sum runtime/<version>/bin/basalt` against `nativeSha256` in `engine.json`. Reinstall the runtime when they differ.
+## Other choices
 
-**`Existing runtime is incomplete or belongs to another build`.** Older installers refused a second runtime at the same version. Version 0.5.7 moves the stale directory aside and installs a fresh copy. The old directory stays beside the new one for rollback.
+- **Qwen 3.8 Flash Next** has NVFP4 GPTQ and NVFP4/Q8 hybrid profiles. These use the merged Basalt runtime, as does DeepSeek.
+- **Qwen4 35B A3B** has two NVFP4 profiles with different conversation cache formats and one Q8 profile. These use a dedicated Qwen4 runtime. The Q8 profile uses FP16 for the cache. Use **KV cache on GPU** to adjust how much conversation data stays on the card.
 
-**Model loads, then the chat stops.** Inspect the engine log. A conversation cache warning (`host free … < required …`) means the RAM reserve is too small for the parked conversation; raise `ramReserveMiB` or lower the pinned budget.
+## Loading and switching
 
-**Qwen4 refuses to start with a KV pool error.** Set `maxRunning` to 1. The pool sizes itself from the slot count, and multiple slots multiply the KV allocation.
+The picker can show a model before the files are ready. On first use the plugin prepares the runtime and checks the model files. Acquiring weights on a new drive can take hours. Keep the drive mounted. To prepare a model ahead of time, see [Operations](OPERATIONS.md).
 
-**GPU missing after a kernel update.** Install the NVIDIA module package that matches `uname -r`, then load `nvidia` and `nvidia_uvm`. A reboot confirms the fix survives.
+Select **Load on GPU** to try a profile without sending a message. Wait for **Loaded**, then use it in chat. Choose **Unload** to free its resources. When the shared model scheduler is available, it coordinates access with other participating providers. If the page says **Independent queue**, unload other GPU providers before starting Basalt.
+
+## Change a saved profile
+
+Open the profile in Basalt settings, make the changes, select **Save**, then load it again. Leave the tuned defaults in place unless a workload needs different settings.
+
+| Control | Effect |
+| --- | --- |
+| Context tokens | Maximum space shared by input, chat history and generated tokens. Long inputs can consume more memory. |
+| KV cache | Format used to remember prior tokens. Available formats depend on the model. |
+| GPUs | Device numbers. Qwen4 uses one GPU. |
+| Disk and RAM conversation caches | Space for parked conversations. These settings are separate from the expert budget. |
+| VRAM kept free | GPU headroom for other allocations. Too little headroom can cause a load failure. |
+| Answer token reserve | Room for an answer at the end of the context. Zero disables this reserve. |
+| Image input | Available when the model has an image projector. |
+
+## Move a profile
+
+Save your changes, select **Export config**, then **Download config JSON**. Copy the weight files separately. On the destination, select **Import config**, choose the JSON and the folder containing the weights, then select **Find files and import profile**. The plugin checks file identities and creates a separate profile. Use the [upgrade procedure](OPERATIONS.md) when replacing an installed provider to avoid adding copies of your profiles.
