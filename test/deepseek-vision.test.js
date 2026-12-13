@@ -86,3 +86,18 @@ test("DeepSeek vision uses its own verified pack and preserves the four text tie
     );
   }
 });
+
+test("restore keeps the Qwen picker keys and inherited Flash MTP after unrelated edits", () => {
+  const root = "/offline";
+  const profiles = defaultProfiles(root);
+  const expected = restoreTargets(root, profiles);
+  for (const p of profiles.filter((p) => p.model.architecture === "qwen4exp")) {
+    const saved = validateProfile({ ...p, diskCacheQueueMiB: 1024 });
+    const opts = presetOptions(saved, root);
+    assert.equal(serverConfig(saved, 4123, "cache", opts).models[0].spec, 8);
+    delete p.model.checkpointName;
+  }
+  const qwen = profiles.find((p) => p.id === "qwen4-35b-a3b-nvfp4-int8-kv");
+  qwen.kv = "nvfp4";
+  assert.deepEqual(restoreTargets(root, profiles), expected);
+});
