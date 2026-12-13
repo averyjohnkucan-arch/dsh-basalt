@@ -101,3 +101,44 @@ test("restore keeps the Qwen picker keys and inherited Flash MTP after unrelated
   qwen.kv = "nvfp4";
   assert.deepEqual(restoreTargets(root, profiles), expected);
 });
+
+test("moving a managed vision pack follows the new model root for all tiers and preserves imports", async (t) => {
+  const { temporary } = await import("./helpers.js");
+  const { writeFile } = await import("node:fs/promises");
+  const { BasaltService } = await import("../lib/service.js");
+  const dataDir = await temporary(t),
+    oldDir = join(dataDir, "old"),
+    modelDir = join(dataDir, "new");
+  const manifest = JSON.parse(
+    await readFile(new URL("../model-restore/manifest.json", import.meta.url)),
+  );
+  const pack = manifest.artifacts[deepseekVisionId];
+  const profiles = defaultProfiles(oldDir).slice(0, 4);
+  for (const p of profiles) {
+    Object.assign(p.model, {
+      size: pack.size,
+      vision: true,
+      path: join(oldDir, pack.path),
+    });
+    p.vision = true;
+  }
+  const imported = { ...structuredClone(profiles[0]), id: "outside" };
+  await writeFile(
+    join(dataDir, "profiles.json"),
+    JSON.stringify([...profiles, imported]),
+  );
+  await writeFile(
+    join(dataDir, "settings.json"),
+    JSON.stringify({
+      modelDir: oldDir,
+      qwen4PresetsVersion: 5,
+      coresKeptFree: 0,
+    }),
+  );
+  const service = new BasaltService({ dataDir, modelDir });
+  await service.init();
+  t.after(() => service.dispose());
+  for (const p of profiles)
+    assert.equal(service.profile(p.id).model.path, join(modelDir, pack.path));
+  assert.equal(service.profile(imported.id).model.path, imported.model.path);
+});
