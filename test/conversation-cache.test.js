@@ -93,3 +93,16 @@ test("custom benchmark settings inherit only the queue for enabled disk caches",
   assert.deepEqual(withWriteQueue({}, saved), {});
   assert.equal(queue in options, false);
 });
+
+test("benchmark queue inheritance respects Basalt's native key spellings", () => {
+  const disk = " --CONVERSATION_CACHE_DISK_MIB ";
+  const explicit = "conversation_cache_disk_queue_mib";
+  const queue = "conversation-cache-disk-queue-mib";
+  const saved = { diskCacheQueueMiB: 8192 };
+  const enabled = { [disk]: 32768 };
+  assert.equal(withWriteQueue(enabled, saved)[queue], 8192);
+  const own = { "conversation-cache-disk-mib": 32768, [explicit]: 0 };
+  assert.deepEqual(withWriteQueue(own, saved), own);
+  const disabled = { ...enabled, "conversation-cache-disk-mib": 0 };
+  assert.deepEqual(withWriteQueue(disabled, saved), disabled);
+});
