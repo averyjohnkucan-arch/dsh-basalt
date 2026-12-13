@@ -85,3 +85,18 @@ test("legacy controller names and container root limits apply to the pool", () =
     Infinity,
   );
 });
+
+test("quota reads stop at the mounted controller when the current group is root", () => {
+  for (const group of ["0::/", "2:cpu,cpuacct:/"]) {
+    let reads = 0;
+    const limit = cpuQuota((path) => {
+      assert.ok(++reads <= 5, "read beyond cgroup mount");
+      if (path === "/proc/self/cgroup") return group;
+      if (path === "/sys/fs/cgroup/cpu.max") return "400000 100000";
+      if (path === "/sys/fs/cgroup/cpu/cpu.cfs_quota_us") return "400000";
+      if (path === "/sys/fs/cgroup/cpu/cpu.cfs_period_us") return "100000";
+      return "";
+    });
+    assert.equal(limit, 4);
+  }
+});
