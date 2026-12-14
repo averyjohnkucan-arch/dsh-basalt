@@ -380,15 +380,17 @@ test("legacy Hybrid settings are migrated when metadata becomes available before
   }
 });
 
-test("picker rates match the shipped native revision and the complete quick count", async () => {
+test("legacy picker rates stay tied to their measured binary and complete quick count", async () => {
   const read = async (name) =>
     JSON.parse(await readFile(new URL(name, import.meta.url), "utf8"));
   const [engine, run] = await Promise.all([
     read("../engine.json"),
     read("../docs/deepseek-counts.json"),
   ]);
-  assert.equal(run.nativeRevision, engine.nativeRevision);
-  assert.equal(run.nativeSha256, engine.nativeSha256);
+  assert.equal(run.nativeRevision, engine.pickerBaseline.nativeRevision);
+  assert.notEqual(run.nativeRevision, engine.nativeRevision);
+  assert.equal(run.nativeSha256, engine.pickerBaseline.nativeSha256);
+  assert.notEqual(run.nativeSha256, engine.nativeSha256);
   assert.deepEqual(
     [run.promptTokens, run.reusedTokens, run.generatedTokens],
     [26, 0, 1000],
@@ -476,7 +478,7 @@ test("legacy NVFP4 root relocation resolves former layout before rebinding", asy
   await svc.dispose();
 });
 
-test("portable model cards identify the merged runtime and preserve expert settings", async () => {
+test("legacy portable model cards identify their measured runtime and preserve expert settings", async () => {
   const read = async (name) =>
     JSON.parse(await readFile(new URL(name, import.meta.url), "utf8"));
   const [engine, manifest] = await Promise.all([
@@ -502,7 +504,7 @@ test("portable model cards identify the merged runtime and preserve expert setti
     ]) {
       assert.equal(
         picker.nativeRuntime[field],
-        engine[field],
+        engine.pickerBaseline[field],
         `${key} ${field}`,
       );
     }

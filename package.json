@@ -58,7 +58,7 @@
     "scripts/bench-qwen4.mjs",
     "qwen4/engine/basalt-qwen4-nvfp4-kv.patch",
     "native/runtime.tar.gz",
-    "patches/basalt-0.7.3-dsh.patch",
+    "patches/basalt-1214-dsh.patch",
     "scripts/package-native.py",
     "scripts/release-assets.py"
   ],
