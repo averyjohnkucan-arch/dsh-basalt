@@ -1,0 +1,47 @@
+{
+  "id": "deepseek-v41-flash-1214-96g-18w",
+  "name": "DeepSeek V4.1 Flash 1214 \u00b7 96 GiB \u00b7 K5 \u00b7 Vision \u00b7 18w \u00b7 p990.9 / d38.2 (5%)",
+  "model": {
+    "path": "/mnt/media/AI/Models/DeepSeek-V4.1-Flash-1214/basalt/jesdga/DeepSeek-V4.1-Flash-1214-UD-IQ1_M.basalt",
+    "size": 259957052610,
+    "formatVersion": 3,
+    "architecture": "deepseek41",
+    "checkpointName": "DeepSeek-V4.1-Flash-1214",
+    "layerCount": 40,
+    "embeddingLength": 5120,
+    "name": "DeepSeek-V4.1-Flash-1214 UD-IQ1_M",
+    "vision": true,
+    "sections": [
+      "tokenizer/chat_template.jinja",
+      "tokenizer/merges.txt",
+      "tokenizer/token_type.json",
+      "tokenizer/tokenizer.json",
+      "tokenizer/vocab.json",
+      "dspark/gguf",
+      "dense",
+      "dense.index",
+      "experts",
+      "experts.layout",
+      "gguf",
+      "engram",
+      "vision/mmproj",
+      "meta"
+    ]
+  },
+  "context": 1048576,
+  "kv": "fp8",
+  "gpu": "0",
+  "vision": true,
+  "diskCacheMiB": 13312,
+  "ramCacheMiB": 0,
+  "vramReserveMiB": 0,
+  "answerRoom": 0,
+  "ramReserveMiB": 2048,
+  "specWindow": 6,
+  "draftExperts": 32,
+  "diskCacheQueueMiB": 16384,
+  "residentBudgetGiB": 96,
+  "engineOptions": {
+    "pool-workers": 18
+  }
+}
