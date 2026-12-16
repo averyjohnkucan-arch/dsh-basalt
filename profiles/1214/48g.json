@@ -1,6 +1,6 @@
 {
   "id": "deepseek-v41-flash-1214-48g-18w",
-  "name": "DeepSeek V4.1 Flash 1214 \u00b7 48 GiB \u00b7 K5 \u00b7 Vision \u00b7 18w",
+  "name": "DeepSeek V4.1 Flash 1214 - Quant - 48 GiB - p1597.1/d39.6 - p1619.1/d14.3",
   "model": {
     "path": "/mnt/media/AI/Models/DeepSeek-V4.1-Flash-1214/basalt/jesdga/DeepSeek-V4.1-Flash-1214-UD-IQ1_M.basalt",
     "size": 259957052610,

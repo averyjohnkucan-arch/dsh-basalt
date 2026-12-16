@@ -1,5 +1,15 @@
 # Basalt for DeepSeek Harness
 
+## DeepSeek V4.1 Flash 1214 — Full and Quant profiles
+
+Seven measured profiles for the 1214 checkpoint live in [profiles/1214/README.md](profiles/1214/README.md):
+
+- **Full**: 96 GiB and 80 GiB native full-precision packs
+- **Quant**: 96, 80, 64, 48 and 32 GiB UD-IQ1_M profiles
+
+Names and all p/d benchmark results are in that README; raw JSONs are in the same folder.
+
+
 Basalt adds Qwen4-35B-A3B, Qwen 3.8 Flash Next, and DeepSeek V4.1 Flash to the Harness model picker. All nine profiles use the same verified Basalt 0.7.3 engine. Qwen4 retains its separate model files and tuning. Profiles carry their own KV type, memory budgets, draft window, and reasoning controls.
 
 ## Choose a model

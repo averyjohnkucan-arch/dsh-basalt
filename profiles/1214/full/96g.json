@@ -1,0 +1,56 @@
+{
+  "id": "deepseek-v41-flash-1214-full-96g-18w",
+  "name": "DeepSeek V4.1 Flash 1214 - Full - 96 GiB - p398.9/d21.8 - p370.7/d8.5",
+  "model": {
+    "path": "/mnt/media/AI/Models/DeepSeek-V4.1-Flash-1214/basalt/jesdga/DeepSeek-V4.1-Flash-1214-01.basalt",
+    "size": 510747237457,
+    "formatVersion": 3,
+    "packId": "55421a919b0093208d370a3c87ed36bb8e544f8cdcc198feaff9d1dd8bf75b6b",
+    "parts": [
+      {
+        "path": "/mnt/media/AI/Models/DeepSeek-V4.1-Flash-1214/basalt/jesdga/DeepSeek-V4.1-Flash-1214-01.basalt",
+        "size": 288792511757
+      },
+      {
+        "path": "/mnt/media/AI/Models/DeepSeek-V4.1-Flash-1214/basalt/jesdga/DeepSeek-V4.1-Flash-1214-02.basalt",
+        "size": 221954725700
+      }
+    ],
+    "architecture": "deepseek41",
+    "checkpointName": "DeepSeek-V4.1-Flash-1214",
+    "layerCount": 40,
+    "embeddingLength": 5120,
+    "name": "DeepSeek-V4.1-Flash-1214",
+    "vision": true,
+    "sections": [
+      "tokenizer/chat_template.jinja",
+      "tokenizer/merges.txt",
+      "tokenizer/token_type.json",
+      "tokenizer/tokenizer.json",
+      "tokenizer/vocab.json",
+      "experts",
+      "experts.layout",
+      "engram",
+      "gguf",
+      "dspark/gguf",
+      "vision/mmproj",
+      "meta"
+    ]
+  },
+  "context": 1048576,
+  "kv": "fp8",
+  "gpu": "0",
+  "vision": true,
+  "diskCacheMiB": 16384,
+  "ramCacheMiB": 0,
+  "vramReserveMiB": 0,
+  "answerRoom": 0,
+  "ramReserveMiB": 2048,
+  "specWindow": 6,
+  "draftExperts": 64,
+  "diskCacheQueueMiB": 16384,
+  "residentBudgetGiB": 96,
+  "engineOptions": {
+    "pool-workers": 18
+  }
+}

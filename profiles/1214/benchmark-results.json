@@ -1,0 +1,163 @@
+{
+  "full96": {
+    "kind": "full",
+    "budget": 96,
+    "id": "deepseek-v41-flash-1214-full-96g-18w",
+    "run_dir": "/home/user/Documents/deepseek-harness/default-workspace/basalt-1214-tuning/results/protocol/full96/20261215T222506Z",
+    "pSHORT": 398.90825377348915,
+    "dSHORT": 21.767,
+    "pLONG": 370.7221118544447,
+    "dLONG": 8.538,
+    "count_exact": true,
+    "gpu": {
+      "after_load": "22439, 24463, 0, 24.16",
+      "after_initial500": "22507, 24463, 97, 66.23",
+      "after_short_prompt": "22531, 24463, 97, 70.00",
+      "after_prefill15": "22685, 24463, 65, 47.65",
+      "after_count": "22727, 24463, 99, 77.14",
+      "after_prefill85": "23377, 24463, 95, 37.63",
+      "after_prose": "23415, 24463, 97, 85.00"
+    },
+    "config": "/home/user/Documents/deepseek-harness/default-workspace/basalt-1214-tuning/configs/bench-full96.json",
+    "complete": true,
+    "name": "DeepSeek V4.1 Flash 1214 - Full - 96 GiB - p398.9/d21.8 - p370.7/d8.5"
+  },
+  "full80": {
+    "kind": "full",
+    "budget": 80,
+    "id": "deepseek-v41-flash-1214-full-80g-18w",
+    "run_dir": "/home/user/Documents/deepseek-harness/default-workspace/basalt-1214-tuning/results/protocol/full80/20261215T232536Z",
+    "pSHORT": 391.96374926021576,
+    "dSHORT": 21.908,
+    "pLONG": 314.01598297967706,
+    "dLONG": 6.043,
+    "count_exact": true,
+    "gpu": {
+      "after_load": "22407, 24463, 24, 20.84",
+      "after_initial500": "22475, 24463, 94, 64.79",
+      "after_short_prompt": "22499, 24463, 99, 68.80",
+      "after_prefill15": "22651, 24463, 97, 52.77",
+      "after_count": "22695, 24463, 100, 75.96",
+      "after_prefill85": "23345, 24463, 99, 58.22",
+      "after_prose": "23383, 24463, 93, 78.32"
+    },
+    "config": "/home/user/Documents/deepseek-harness/default-workspace/basalt-1214-tuning/configs/bench-full80.json",
+    "complete": true,
+    "name": "DeepSeek V4.1 Flash 1214 - Full - 80 GiB - p392.0/d21.9 - p314.0/d6.0"
+  },
+  "quant96": {
+    "kind": "quant",
+    "budget": 96,
+    "id": "deepseek-v41-flash-1214-96g-18w",
+    "run_dir": "/home/user/Documents/deepseek-harness/default-workspace/basalt-1214-tuning/results/protocol/quant96/20261215T221440Z",
+    "pSHORT": 1968.4080336009945,
+    "dSHORT": 58.732,
+    "pLONG": 1800.2385210220937,
+    "dLONG": 21.472,
+    "count_exact": true,
+    "gpu": {
+      "after_load": "21279, 24463, 72, 24.30",
+      "after_initial500": "23043, 24463, 85, 66.18",
+      "after_short_prompt": "23043, 24463, 61, 65.87",
+      "after_prefill15": "21505, 24463, 54, 72.78",
+      "after_count": "23219, 24463, 85, 88.84",
+      "after_prefill85": "22189, 24463, 70, 37.23",
+      "after_prose": "23713, 24463, 74, 87.01"
+    },
+    "config": "/home/user/Documents/deepseek-harness/default-workspace/basalt-1214-tuning/configs/bench-quant96.json",
+    "complete": true,
+    "name": "DeepSeek V4.1 Flash 1214 - Quant - 96 GiB - p1968.4/d58.7 - p1800.2/d21.5"
+  },
+  "quant80": {
+    "kind": "quant",
+    "budget": 80,
+    "id": "deepseek-v41-flash-1214-80g-18w",
+    "run_dir": "/home/user/Documents/deepseek-harness/default-workspace/basalt-1214-tuning/results/protocol/quant80/20261216T002223Z",
+    "pSHORT": 1660.7042407202796,
+    "dSHORT": 38.1,
+    "pLONG": 1563.7624197696819,
+    "dLONG": 13.551,
+    "count_exact": true,
+    "gpu": {
+      "after_load": "21245, 24463, 0, 30.62",
+      "after_initial500": "23009, 24463, 93, 60.28",
+      "after_short_prompt": "23009, 24463, 47, 56.06",
+      "after_prefill15": "21471, 24463, 96, 64.18",
+      "after_count": "23185, 24463, 83, 84.51",
+      "after_prefill85": "22155, 24463, 0, 47.28",
+      "after_prose": "23679, 24463, 99, 88.81"
+    },
+    "config": "/home/user/Documents/deepseek-harness/default-workspace/basalt-1214-tuning/configs/bench-quant80.json",
+    "complete": true,
+    "name": "DeepSeek V4.1 Flash 1214 - Quant - 80 GiB - p1660.7/d38.1 - p1563.8/d13.6"
+  },
+  "quant64": {
+    "kind": "quant",
+    "budget": 64,
+    "id": "deepseek-v41-flash-1214-64g-18w",
+    "run_dir": "/home/user/Documents/deepseek-harness/default-workspace/basalt-1214-tuning/results/protocol/quant64/20261216T003438Z",
+    "pSHORT": 1758.6992592293427,
+    "dSHORT": 29.933,
+    "pLONG": 1497.7355649812946,
+    "dLONG": 27.026,
+    "count_exact": true,
+    "gpu": {
+      "after_load": "21213, 24463, 75, 26.88",
+      "after_initial500": "22977, 24463, 97, 65.46",
+      "after_short_prompt": "22977, 24463, 59, 56.71",
+      "after_prefill15": "21439, 24463, 32, 60.01",
+      "after_count": "23153, 24463, 94, 87.49",
+      "after_prefill85": "22123, 24463, 78, 37.32",
+      "after_prose": "23647, 24463, 96, 84.74"
+    },
+    "config": "/home/user/Documents/deepseek-harness/default-workspace/basalt-1214-tuning/configs/bench-quant64.json",
+    "complete": true,
+    "name": "DeepSeek V4.1 Flash 1214 - Quant - 64 GiB - p1758.7/d29.9 - p1497.7/d27.0"
+  },
+  "quant48": {
+    "kind": "quant",
+    "budget": 48,
+    "id": "deepseek-v41-flash-1214-48g-18w",
+    "run_dir": "/home/user/Documents/deepseek-harness/default-workspace/basalt-1214-tuning/results/protocol/quant48/20261216T004724Z",
+    "pSHORT": 1597.0598572716576,
+    "dSHORT": 39.593,
+    "pLONG": 1619.0504419139272,
+    "dLONG": 14.259,
+    "count_exact": true,
+    "gpu": {
+      "after_load": "21181, 24463, 0, 36.43",
+      "after_initial500": "22945, 24463, 97, 51.34",
+      "after_short_prompt": "22945, 24463, 54, 46.79",
+      "after_prefill15": "21407, 24463, 50, 61.40",
+      "after_count": "23121, 24463, 95, 83.59",
+      "after_prefill85": "22091, 24463, 100, 52.81",
+      "after_prose": "23615, 24463, 98, 93.00"
+    },
+    "config": "/home/user/Documents/deepseek-harness/default-workspace/basalt-1214-tuning/configs/bench-quant48.json",
+    "complete": true,
+    "name": "DeepSeek V4.1 Flash 1214 - Quant - 48 GiB - p1597.1/d39.6 - p1619.1/d14.3"
+  },
+  "quant32": {
+    "kind": "quant",
+    "budget": 32,
+    "id": "deepseek-v41-flash-1214-32g-18w",
+    "run_dir": "/home/user/Documents/deepseek-harness/default-workspace/basalt-1214-tuning/results/protocol/quant32/20261216T005941Z",
+    "pSHORT": 1681.3405678579893,
+    "dSHORT": 36.532,
+    "pLONG": 1487.1655357178413,
+    "dLONG": 12.062,
+    "count_exact": true,
+    "gpu": {
+      "after_load": "21149, 24463, 0, 29.95",
+      "after_initial500": "22913, 24463, 97, 62.55",
+      "after_short_prompt": "22913, 24463, 98, 50.45",
+      "after_prefill15": "21375, 24463, 96, 67.09",
+      "after_count": "23089, 24463, 99, 86.04",
+      "after_prefill85": "22059, 24463, 99, 51.91",
+      "after_prose": "23583, 24463, 99, 87.37"
+    },
+    "config": "/home/user/Documents/deepseek-harness/default-workspace/basalt-1214-tuning/configs/bench-quant32.json",
+    "complete": true,
+    "name": "DeepSeek V4.1 Flash 1214 - Quant - 32 GiB - p1681.3/d36.5 - p1487.2/d12.1"
+  }
+}
