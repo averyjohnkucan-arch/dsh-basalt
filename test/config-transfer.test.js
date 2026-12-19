@@ -161,3 +161,56 @@ test("expert rankings move by verified file identity and an offline drive does n
   const imported = await importConfig(manifest, weights, signal);
   assert.equal(imported.expertProfile, renamed);
 });
+
+test("portable 1214 tuning round-trips without local paths or arbitrary engine flags", async () => {
+  const { exportConfig } = await import("../lib/config-transfer.js");
+  const { readFile } = await import("node:fs/promises");
+  const p = JSON.parse(
+    await readFile(new URL("../profiles/1214/96g.json", import.meta.url)),
+  );
+  const profile = {
+    ...p,
+    model: {
+      ...p.model,
+      path: new URL("helpers.js", import.meta.url).pathname,
+    },
+    cpuSet: "0,8-23",
+    hybridCpuPlacement: "fixed",
+    maxRunning: 4,
+    engineOptions: {
+      "pool-workers": 16,
+      "kv-pool": true,
+      "deepseek-engram-gguf": "/local/data.gguf",
+    },
+    runtimeDir: "/local/runtime",
+  };
+  const cache = new Map();
+  const manifest = await exportConfig(
+    profile,
+    undefined,
+    undefined,
+    undefined,
+    cache,
+  );
+  assert.equal(cache.size, 1);
+  assert.ok(!JSON.stringify(manifest).includes("/local/"));
+  manifest.settings.engineOptions["expert-profile"] = "/local/ranking";
+  manifest.settings.engineOptions["log"] = "/tmp/untrusted";
+  manifest.settings.runtimeDir = "/local/override";
+  const q = importedProfile(p.model, manifest);
+  assert.equal(q.cpuSet, "0,8-23");
+  assert.equal(q.hybridCpuPlacement, "fixed");
+  assert.equal(q.maxRunning, 4);
+  assert.equal(q.runtimeDir, undefined);
+  assert.deepEqual(q.engineOptions, { "pool-workers": 16, "kv-pool": true });
+  manifest.settings.engineOptions["pool-workers"] = 10000;
+  assert.throws(
+    () => importedProfile(p.model, manifest),
+    /Unsupported native engine option/,
+  );
+  manifest.settings.hybridCpuPlacement = "unrecognized";
+  assert.throws(
+    () => importedProfile(p.model, manifest),
+    /Invalid hybrid CPU placement/,
+  );
+});

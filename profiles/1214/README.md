@@ -1,4 +1,6 @@
-# DeepSeek V4.1 Flash 1214 — Full and Quant profiles
+# Historical DeepSeek 1214 measurements with 18 workers
+
+For the current settings including all five four-slot tiers and two single-slot Full tiers, use the [DSH profile export](../dsh-basalt/README.md). The JSON files below remain paired with the original measurements.
 
 Seven measured Basalt profiles for the DeepSeek V4.1 Flash 1214 checkpoint. Two are **Full** (the native full-precision 511 GB pack) and five are **Quant** (the existing UD-IQ1_M 259 GB pack). They share the same 1,048,576-token context, FP8 KV, dynamic vision, K5 DSpark, 18 workers and 1M cache, and differ in resident budget. Names contain the measured `p.../d...` pairs described below; K5, Vision and worker count are no longer in the names, but remain enabled in the settings.
 

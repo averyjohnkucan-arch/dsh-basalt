@@ -105,7 +105,7 @@ var engine_panel_default = '.dsh-engine-panel[class] {\n  box-sizing: border-box
 // package.json
 var package_default = {
   name: "dsh-basalt",
-  version: "0.5.12-rc.2",
+  version: "0.5.12-rc.2-quad.1",
   description: "Basalt Blackwell model provider for DSH: native model packs, saved profiles, reasoning controls, CPU reservation and shared GPU scheduling.",
   type: "module",
   license: "MIT",
@@ -137,6 +137,7 @@ var package_default = {
     "native/LICENSE",
     "native/THIRD_PARTY_LICENSES",
     "assets/profiles.json",
+    "profiles/dsh-basalt",
     "scripts/restore-instance.mjs",
     "HANDOFF.md",
     "model-restore/**/*.py",

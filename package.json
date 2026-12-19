@@ -32,6 +32,7 @@
     "native/LICENSE",
     "native/THIRD_PARTY_LICENSES",
     "assets/profiles.json",
+    "profiles/dsh-basalt",
     "scripts/restore-instance.mjs",
     "HANDOFF.md",
     "model-restore/**/*.py",

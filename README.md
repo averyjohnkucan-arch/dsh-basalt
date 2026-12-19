@@ -8,19 +8,13 @@ Installing this GitHub revision includes the compressed Linux x64 SM120 engine a
 
 Run `python3 scripts/release-assets.py` to verify the bundled files. Source builds fetch the exact fork commit in `engine.json`. The patch is retained for independent replay against the base revision.
 
-## DeepSeek V4.1 Flash 1214 — Full and Quant profiles
+## Saved DSH engine profiles
 
-Seven measured profiles for the 1214 checkpoint live in [profiles/1214/README.md](profiles/1214/README.md):
+[Browse all 11 profiles and restore instructions](profiles/dsh-basalt/README.md) or [compare the launch settings](profiles/dsh-basalt/engine-settings.json). This optional set includes five DeepSeek 1214 IQ1_M tiers, two 1214 Full tiers, two Qwen 3.8 Flash Next packs and both Qwen4 35B A3B NVFP4 packs. Use **Import config** for an individual entry. The aggregate snapshot preserves the original IDs.
 
-- **Full**: 96 GiB and 80 GiB native full-precision packs
-- **Quant**: 96, 80, 64, 48 and 32 GiB UD-IQ1_M profiles
+The [earlier 1214 measurements](profiles/1214/README.md) document the previous 18-worker setup. The saved profiles above carry the current placement and concurrency settings.
 
-Names and all p/d benchmark results are in that README; raw JSONs are in the same folder.
-
-
-Basalt adds Qwen4-35B-A3B, Qwen 3.8 Flash Next, and DeepSeek V4.1 Flash to the Harness model picker. All nine profiles use the same verified Basalt 0.7.3 engine. Qwen4 retains its separate model files and tuning. Profiles carry their own KV type, memory budgets, draft window, and reasoning controls.
-
-## Choose a model
+## Choose a model from the installation defaults
 
 A fresh installation has nine profiles. DeepSeek V4.1 Flash 1017 defaults to **96 GiB**. Choose **64**, **48** or **32 GiB** to leave more system RAM free. These are expert weight budgets. Allow additional RAM for the rest of the process. All four tiers share one model pack. Their `p/d` labels show short-prompt processing and generation rates in tokens per second. See [choosing a profile](docs/PLUGIN.md) for test conditions.
 
@@ -95,7 +89,7 @@ For DeepSeek 1017, Low, Medium and High correspond to 50, 75 and 100 on its nati
 
 1. Save your settings, then choose **Export config** on the model. When the file check finishes, choose **Download config JSON**.
 2. On the destination computer, open **Import config**, choose the JSON and enter the folder containing your model weights. Choose **Find files and import profile**.
-3. Select the imported profile in chat. Import creates a separate saved profile and uses size and full-file MD5 to match existing weights. The JSON contains settings and file identities. Keep the weight files separately.
+3. Select the imported profile in chat. Import creates a separate saved profile and uses size and full-file MD5 to match existing weights. The JSON contains settings and file identities. Keep the weight files separately. Check explicit CPU masks and hybrid placement before using them on another computer. The importer retains supported tuning while leaving runtime paths and GPU device selection local.
 
 GPU device numbers, ports, runtime paths and credentials are local to the destination.
 

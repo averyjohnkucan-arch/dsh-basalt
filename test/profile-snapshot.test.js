@@ -1,0 +1,57 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile, readdir } from "node:fs/promises";
+import { basename, resolve } from "node:path";
+import { importedProfile } from "../lib/config-transfer.js";
+import { validateManifest } from "../lib/portable.js";
+import { validateProfile } from "../lib/models.js";
+
+const base = new URL("../profiles/dsh-basalt/", import.meta.url);
+async function load(path) {
+  return JSON.parse(await readFile(new URL(path, base), "utf8"));
+}
+
+test("every saved profile has a portable counterpart with the same pack and tuning", async () => {
+  const profiles = await load("profiles.json");
+  const launches = await load("engine-settings.json");
+  const files = await readdir(new URL("portable/", base));
+  assert.equal(profiles.length, 11);
+  assert.equal(files.length, profiles.length);
+  assert.deepEqual(
+    launches.profiles.map((p) => p.id),
+    profiles.map((p) => p.id),
+  );
+  const remaining = new Map(profiles.map((p) => [p.name, p]));
+  const paths = new Map();
+  for (const filename of files) {
+    const c = validateManifest(await load("portable/" + filename), "basalt");
+    const profile = remaining.get(c.name);
+    assert.ok(profile, filename);
+    remaining.delete(c.name);
+    const model = structuredClone(profile.model);
+    const entries = model.parts ?? [model];
+    assert.deepEqual(
+      c.files.map((f) => [f.role, f.name, f.size]),
+      entries.map((f, i) => [i ? "part" : "model", basename(f.path), f.size]),
+    );
+    for (const [i, f] of entries.entries()) {
+      assert.ok(f.path.startsWith("@MODELS@/"));
+      const md5 = c.files[i].md5;
+      assert.equal(paths.get(f.path) ?? md5, md5);
+      paths.set(f.path, md5);
+      f.path = resolve("models", f.path.slice("@MODELS@/".length));
+    }
+    model.path = entries[0].path;
+    const actual = importedProfile(model, c);
+    const expected = validateProfile({ ...profile, model });
+    for (const [key, value] of Object.entries(expected)) {
+      if (key !== "id")
+        assert.deepEqual(actual[key], value, filename + " " + key);
+    }
+    assert.notEqual(actual.id, profile.id);
+    assert.equal(actual.runtimeDir, undefined);
+    assert.equal(actual.expertProfile, undefined);
+  }
+  assert.equal(remaining.size, 0);
+  assert.equal(paths.size, 7);
+});
