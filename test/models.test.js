@@ -239,9 +239,12 @@ test("matched checkpoints have persistent defaults, and a different DeepSeek rev
     const config = await projectionConfig(model);
     assert.deepEqual(
       config["control-vector-layer-range"],
-      model.architecture === "deepseek41" ? [1, 32] : [4, 44],
+      model.architecture === "deepseek41" ? [1, 32] : [24, 24],
     );
-    assert.equal(config["cvec-mode"], "project");
+    assert.equal(
+      config["cvec-mode"],
+      model.architecture === "deepseek41" ? "project" : "add",
+    );
     const incompatible = { model: { ...model, embeddingLength: 1 } };
     assert.throws(
       () => thinkingPayload(incompatible, "uncensored"),
@@ -261,4 +264,28 @@ test("a Basalt pack renamed to .gguf gives a remedy before the server starts", a
   const root = await temporary(t);
   const path = await modelFile(join(root, "renamed.gguf"), "qwen4exp");
   await assert.rejects(inspectModel(path), /Rename.*\.basalt/);
+});
+
+test("1214 steering is explicitly off for every ordinary effort", async () => {
+  const model = {
+    architecture: "deepseek41",
+    checkpointName: "DeepSeek-V4.1-Flash-1214",
+    layerCount: 40,
+    embeddingLength: 5120,
+  };
+  const profile = { model };
+  for (const effort of ["off", "low", "high", "max"]) {
+    assert.equal(
+      thinkingPayload(profile, effort).experimental_speed_projection,
+      false,
+    );
+  }
+  assert.deepEqual(thinkingPayload(profile, "uncensored"), {
+    reasoning_effort: "refusal",
+    enable_thinking: true,
+  });
+  assert.equal(
+    thinkingPayload(profile, "high").experimental_speed_projection,
+    false,
+  );
 });

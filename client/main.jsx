@@ -75,7 +75,13 @@ function Profile({ profile, architectures, busy, act }) {
             <input
               type="number"
               min="1024"
-              max={architectures[p.model.architecture].context}
+              max={
+                p.model.checkpointName === "NVIDIA-Qwen4-35B-A3B-NVFP4" ||
+                (p.model.size === 34384266513 &&
+                  p.model.sections?.includes("dflash2"))
+                  ? 1048576
+                  : architectures[p.model.architecture].context
+              }
               value={p.context}
               onChange={(e) => edit("context", Number(e.target.value))}
               required

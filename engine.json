@@ -1,7 +1,7 @@
 {
-  "version": "0.7.3-dsh.1214",
-  "source": "https://github.com/jesdga95/basalt",
-  "sha256": "dc983c3d81713a50c03737477c95466c29be90fc224cc6e7e310595edadf0e18",
+  "version": "0.7.3-dsh.1214.3",
+  "source": "https://github.com/averyjohnkucan-arch/basalt",
+  "sha256": "5cbfb35b00c2a01f22a7c27da8a358f1293538228c5a83b123fe7e56b5f0fc85",
   "platform": "linux-x64",
   "cuda": "13",
   "computeCapability": "12.0",
@@ -22,15 +22,17 @@
     "qwen4-gguf",
     "model-v3",
     "split-pack",
-    "deepseek-1214-native"
+    "deepseek-1214-native",
+    "deepseek-neutral-prefill",
+    "deepseek-idle-vector-skip"
   ],
   "nativeAsset": "native/basalt.gz",
-  "nativeSha256": "046e1ae2c6f7d46dc07a984607354233b72dec7f93a486d544a2ac096c2aebc1",
-  "nativeArchiveSha256": "690c292197c1303e1637a278967c1038d85c0277b72d8ae0100edbfa82ff9801",
+  "nativeSha256": "5c78f7571510cbfa99cd4b54ea7fd6f36dfe707abeebf1f2d5aa34a22fc7cc60",
+  "nativeArchiveSha256": "33d662450501ecd5998368e35a7efebb000257d12d10f766d127ff421c74c2cb",
   "mergedFrom": "3c5e2ab202a9cfad31502f74b0ee3fde133df532",
-  "nativeRevision": "70a0dc95170e86ed7bfcf3fc731246c106faafa8",
+  "nativeRevision": "39c5a6bfbaab2b9734bac513815f6d6bbc94840d",
   "patch": "patches/basalt-1214-dsh.patch",
-  "patchSha256": "ef5ef73b54c87aa68343e70f35b542786cb31782ac1bbc96ecf6e5d9866f0228",
+  "patchSha256": "ed23f217ab65cf199091a952b771d70187d69d809a621aa8fcdf5ecc59b5d66f",
   "runtimeAsset": "native/runtime.tar.gz",
   "requiredRuntimeFiles": [
     "data/flags.toml",
@@ -280,13 +282,18 @@
     "serve/util/vram.py",
     "tools/gguf_reader.py",
     "tools/model_file.py",
-    "tools/tokenizer.py"
+    "tools/tokenizer.py",
+    "serve/reasoning_vector.py"
   ],
   "runtimeFileHashes": {
     "data/profiles/deepseek41-40x384.prof": "4acb3b1defb9a2fc791b7e6a0a86fbec69577903b7df76bcca36e9375bce87c4",
     "data/profiles/deepseek41-dspark-3x128.prof": "c19861de959fc354187296dfe07f14524781ca712d7a001610c7e71206294bcd",
     "data/profiles/qwen4exp-40x256.prof": "ac2ea85465dc54f66cd829cc1d9bbfb322978048c5c14a6d506136bb38c5a40b",
-    "data/profiles/qwen4exp-48x512.prof": "c31d790ae2274ad370e5181e680dd6b65c404bf393a3f6d7d8d5f05afd1feb50"
+    "data/profiles/qwen4exp-48x512.prof": "c31d790ae2274ad370e5181e680dd6b65c404bf393a3f6d7d8d5f05afd1feb50",
+    "serve/reasoning_vector.py": "c693bedd301afd64cbb00198f17a8cce4e182d6961bbc723ada9e6f691c3ddfd",
+    "serve/handler.py": "4efb57dad8c3ed7eb9acc43df76f5bd974b7bbaa4544f783266e35ebeffbdd6f",
+    "serve/engine/process.py": "34711568becd73f12b157fcb6cd60f006f94a8cd6fd74c84ffee6172821f726a",
+    "serve/models/deepseek41.py": "98b79baefbd9a9aa5a0bd904bb719e6255edeab386b62b978cd8a0ecd1779ccf"
   },
   "pickerBaseline": {
     "sourceRevision": "e26fa1a5c0d0be8f45979a79dd5426b8b32ccedc",

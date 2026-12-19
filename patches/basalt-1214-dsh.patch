@@ -1,8 +1,8 @@
-From 70a0dc95170e86ed7bfcf3fc731246c106faafa8 Mon Sep 17 00:00:00 2001
+From 809eae42e8b0edf58894a3f4c11c397220a6e36e Mon Sep 17 00:00:00 2001
 From: Codex <codex@localhost>
-Date: Mon, 14 Dec 2026 14:58:00 -0800
-Subject: [PATCH] engine: retain DSH mixed experts, Qwen tuning and external
- Engram with split packs
+Date: Fri, 18 Dec 2026 00:51:23 -0800
+Subject: [PATCH 1/5] DSH 1214 and Qwen: preserve neutral prompt state across
+ per-request additive steering
 
 ---
  .github/workflows/community-sync.yml          |   2 +-
@@ -130,9 +130,12 @@ Subject: [PATCH] engine: retain DSH mixed experts, Qwen tuning and external
  src/program/cli/flag_help.inc                 |  15 +-
  src/program/cli/startup.cpp                   |   6 +
  src/program/generate/adapter.cpp              |   2 +
+ src/program/serve/request.hpp                 |   2 +
+ src/program/serve/request_finish.cpp          |   9 +-
  src/program/serve/request_parse.cpp           |   2 +-
- src/program/serve/session_engine.cpp          |  26 ++-
- src/program/serve/session_runtime.hpp         |   1 +
+ src/program/serve/session_engine.cpp          |  30 ++-
+ src/program/serve/session_request.cpp         |   2 +
+ src/program/serve/session_runtime.hpp         |  17 ++
  src/vision/encoder_cuda.cu                    |  74 ++++--
  src/vision/encoder_cuda_resident.cuh          |  21 ++
  tests/core/conversation_store_test.cpp        |  27 +++
@@ -148,7 +151,7 @@ Subject: [PATCH] engine: retain DSH mixed experts, Qwen tuning and external
  tests/models/qwen4exp/kernels/cvec_parity.cpp |  54 ++++-
  .../qwen4exp/kernels/gguf_operands_test.cpp   |  44 ++++
  tests/program/flag_dump.cpp                   |   6 +-
- 143 files changed, 2469 insertions(+), 437 deletions(-)
+ 146 files changed, 2501 insertions(+), 438 deletions(-)
  create mode 100644 MERGE-NOTES.md
  rename include/basalt/{models/qwen4exp => }/kernels/cvec.hpp (76%)
  create mode 100644 include/basalt/model/control_vectors.hpp
@@ -166,7 +169,7 @@ Subject: [PATCH] engine: retain DSH mixed experts, Qwen tuning and external
  create mode 100644 tests/models/qwen4exp/kernels/gguf_operands_test.cpp
 
 diff --git a/.github/workflows/community-sync.yml b/.github/workflows/community-sync.yml
-index e898658aec0d3713f1a9a8d38f0ac71ae034198e..9e1bb64bb8904a80ddab45fd5b97277cc15cfddb 100644
+index e898658ae..9e1bb64bb 100644
 --- a/.github/workflows/community-sync.yml
 +++ b/.github/workflows/community-sync.yml
 @@ -22,7 +22,7 @@ concurrency:
@@ -179,7 +182,7 @@ index e898658aec0d3713f1a9a8d38f0ac71ae034198e..9e1bb64bb8904a80ddab45fd5b97277c
      timeout-minutes: 20
      steps:
 diff --git a/.github/workflows/release-discord.yml b/.github/workflows/release-discord.yml
-index 6af6f18b0419ab704d534efcebadb9fce6521031..20c2397bf65cb040ab68b9320169ca0eb103d622 100644
+index 6af6f18b0..20c2397bf 100644
 --- a/.github/workflows/release-discord.yml
 +++ b/.github/workflows/release-discord.yml
 @@ -17,6 +17,7 @@ permissions:
@@ -191,7 +194,7 @@ index 6af6f18b0419ab704d534efcebadb9fce6521031..20c2397bf65cb040ab68b9320169ca0e
      steps:
        - name: Post to Discord
 diff --git a/.github/workflows/release.yml b/.github/workflows/release.yml
-index 45dca258646091f202d3147e6b07be4aa3e29d14..92cda962e5b4e088231c85c5ca336191227f5475 100644
+index 45dca2586..92cda962e 100644
 --- a/.github/workflows/release.yml
 +++ b/.github/workflows/release.yml
 @@ -30,6 +30,7 @@ env:
@@ -212,7 +215,7 @@ index 45dca258646091f202d3147e6b07be4aa3e29d14..92cda962e5b4e088231c85c5ca336191
      timeout-minutes: 20
 diff --git a/MERGE-NOTES.md b/MERGE-NOTES.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..8a5ba9b08bf091a24090098b1084801789ca444e
+index 000000000..8a5ba9b08
 --- /dev/null
 +++ b/MERGE-NOTES.md
 @@ -0,0 +1,25 @@
@@ -242,7 +245,7 @@ index 0000000000000000000000000000000000000000..8a5ba9b08bf091a24090098b10848017
 +ctest --test-dir build --output-on-failure -R '^(conversation_store_test|expert_layout_test|expert_tier_test|tier_policy_test|engram_rows_test|cvec_parity|qwen4_gguf_operands_test|qwen4exp_dflash2_checks_test|prefill_mmq_nvfp4_test|native_expert_parity_(nvfp4_q8_0|q8_0_nvfp4|q8_0_q8_0))$'
 +```
 diff --git a/cmake/arm64.cmake b/cmake/arm64.cmake
-index 25dd33da6cda5883faef3dda17839abec0234d9b..5b2b813bb607873b6fe769c302494cc0d6c192fd 100644
+index 25dd33da6..5b2b813bb 100644
 --- a/cmake/arm64.cmake
 +++ b/cmake/arm64.cmake
 @@ -32,7 +32,7 @@ endfunction()
@@ -255,7 +258,7 @@ index 25dd33da6cda5883faef3dda17839abec0234d9b..5b2b813bb607873b6fe769c302494cc0
    target_include_directories(ggml_dots_neon PRIVATE include src/kernels/cpu/ggml)
    target_compile_options(ggml_dots_neon PRIVATE ${BASALT_NEON_FLAGS})
 diff --git a/cmake/core_libs.cmake b/cmake/core_libs.cmake
-index 81f8eb42c481166c5e94f8f5e69abec3fb11e96c..1a9425ec8c43e8bb07398ebf163eb337892aaea3 100644
+index 81f8eb42c..1a9425ec8 100644
 --- a/cmake/core_libs.cmake
 +++ b/cmake/core_libs.cmake
 @@ -97,6 +97,7 @@ endif()
@@ -276,7 +279,7 @@ index 81f8eb42c481166c5e94f8f5e69abec3fb11e96c..1a9425ec8c43e8bb07398ebf163eb337
        src/kernels/cuda/native_mmvq_mx.cu
        APPEND PROPERTY COMPILE_OPTIONS ${BASALT_PEER_ARCH_FLAGS})
 diff --git a/cmake/cpu_prefill_libs.cmake b/cmake/cpu_prefill_libs.cmake
-index 310ee6e0170a9bf7a80b52b0be4c5d53dc259849..a810c0c9b6985456fc9502369eb73e518ffefaa3 100644
+index 310ee6e01..a810c0c9b 100644
 --- a/cmake/cpu_prefill_libs.cmake
 +++ b/cmake/cpu_prefill_libs.cmake
 @@ -72,7 +72,8 @@ set_target_properties(ggml_quants PROPERTIES C_STANDARD 11 C_EXTENSIONS ON POSIT
@@ -308,7 +311,7 @@ index 310ee6e0170a9bf7a80b52b0be4c5d53dc259849..a810c0c9b6985456fc9502369eb73e51
  # intrinsics without a switch.
  if(MSVC)
 diff --git a/cmake/model_libs.cmake b/cmake/model_libs.cmake
-index 2dfcd7fd732dec5ffb508838e9038e85be7b8cac..773bcd33e73e165eba1c34ccb50a6847dde6f0f0 100644
+index 2dfcd7fd7..773bcd33e 100644
 --- a/cmake/model_libs.cmake
 +++ b/cmake/model_libs.cmake
 @@ -62,7 +62,6 @@ add_library(model_qwen4exp STATIC src/models/qwen4exp/adapter.cpp src/models/qwe
@@ -320,7 +323,7 @@ index 2dfcd7fd732dec5ffb508838e9038e85be7b8cac..773bcd33e73e165eba1c34ccb50a6847
    src/models/qwen4exp/load/engine_run.cpp)
  target_include_directories(model_qwen4exp PRIVATE ${_gpu_include_directories} ${CMAKE_BINARY_DIR}/generated)
 diff --git a/cmake/tests_prefill_cpu.cmake b/cmake/tests_prefill_cpu.cmake
-index 9dbf1cf652b61259a906655fecb24e79ad0bcf79..c951789a9edb8330d56365529f2e110d85c345dc 100644
+index 9dbf1cf65..c951789a9 100644
 --- a/cmake/tests_prefill_cpu.cmake
 +++ b/cmake/tests_prefill_cpu.cmake
 @@ -207,6 +207,13 @@ if(BUILD_TESTING)
@@ -338,7 +341,7 @@ index 9dbf1cf652b61259a906655fecb24e79ad0bcf79..c951789a9edb8330d56365529f2e110d
    # The tier sends a routed expert either to these device kernels or to the CPU pool's vec_dots, each over the
    # activation its own quantizer makes, so this pair's spread is how far the tier's choice can move a window.
 diff --git a/cmake/tests_runs_kernels.cmake b/cmake/tests_runs_kernels.cmake
-index 776e5361b8c4c7857d1427e1fd1ab8e5135bd857..1201770ea592362da6b06c046f4ab54cacab847e 100644
+index 776e5361b..1201770ea 100644
 --- a/cmake/tests_runs_kernels.cmake
 +++ b/cmake/tests_runs_kernels.cmake
 @@ -753,6 +753,10 @@ add_executable(cvec_parity tests/models/qwen4exp/kernels/cvec_parity.cpp)
@@ -353,7 +356,7 @@ index 776e5361b8c4c7857d1427e1fd1ab8e5135bd857..1201770ea592362da6b06c046f4ab54c
  # The per-hit and grouped expert kernels vs the reference ones, bitwise (GPU, synthetic, no model).
  # `--bench` adds timings on engine-like shapes.
 diff --git a/data/flags.toml b/data/flags.toml
-index 1354e440153baf9130b61d938c5000d2a37e1e80..c14126f352afc01fb89b765353c8e951dc60db7c 100644
+index 1354e4401..c14126f35 100644
 --- a/data/flags.toml
 +++ b/data/flags.toml
 @@ -191,8 +191,8 @@ conversation-cache-disk-mib.flag = {value = "N", type = "count", limit = "mib",
@@ -433,7 +436,7 @@ index 1354e440153baf9130b61d938c5000d2a37e1e80..c14126f352afc01fb89b765353c8e951
  prefill.help = "batched prompt processing in chunks of CHUNK tokens (default auto); auto = the fewest\nequal chunks of at most 16384 tokens (32768 for packs whose expert blobs\nexceed 1.5 MiB, such as NVFP4), within\nwhat the expert cache can lend (with --resident-experts the lent slots the\nRAM copy backs, else 8192); auto:N (8192, 16384, 32768 or 65536; another N is\nrounded down to one of them, at least 8192) sets the ceiling"
  prefill.doc = {type = "`auto`, `auto:N` (N = 8192, 16384, 32768 or 65536; another N rounds down to one of them, at least 8192), or tokens", default = "`auto`", text = "Flash-Next only. Prompt chunk size."}
 diff --git a/docs/configuration/basalt_config.schema.json b/docs/configuration/basalt_config.schema.json
-index 5c16fbb6021163d972673efa7b2f38218dcb021b..3dd9a9b4598e9a5e3cc457783cdcd38ef402d58b 100644
+index 5c16fbb60..3dd9a9b45 100644
 --- a/docs/configuration/basalt_config.schema.json
 +++ b/docs/configuration/basalt_config.schema.json
 @@ -154,7 +154,7 @@
@@ -474,7 +477,7 @@ index 5c16fbb6021163d972673efa7b2f38218dcb021b..3dd9a9b4598e9a5e3cc457783cdcd38e
      "no-pool": {"type": "boolean", "description": "Skip the CPU expert pool: the GPU-only floor."},
      "dump-mixed": {"type": ["string", "number"], "description": "Write residual or head inputs as f32, for bisecting."},
 diff --git a/docs/configuration/index.md b/docs/configuration/index.md
-index a018152a18ed39430e025c5f2b1955eae996858e..60e6c5e335e6a7a281fc686459e726abf8daf15a 100644
+index a018152a1..60e6c5e33 100644
 --- a/docs/configuration/index.md
 +++ b/docs/configuration/index.md
 @@ -161,6 +161,17 @@ namespace, supply its `namespace` alongside its `name`. The server offers only t
@@ -527,7 +530,7 @@ index a018152a18ed39430e025c5f2b1955eae996858e..60e6c5e335e6a7a281fc686459e726ab
 +| `cvec-mode` | engine | `add`, `project` | `add` | Flash-Next and DeepSeek V4.1. `add`: h += s v. `project`: h -= s (h.v) v. |
 +| `cvec-dir` | engine | `per-layer`, `single:L` | `per-layer` | Flash-Next and DeepSeek V4.1. Each layer's own direction, or layer L's everywhere. |
 diff --git a/docs/configuration/models.md b/docs/configuration/models.md
-index e5d381289be9305da0994c632e566cc49e84facb..2d99a16517299044449d9412af02500bc7c4d329 100644
+index e5d381289..2d99a1651 100644
 --- a/docs/configuration/models.md
 +++ b/docs/configuration/models.md
 @@ -7,18 +7,22 @@ Several models share one server. A request's `model` field picks one, and one is
@@ -557,7 +560,7 @@ index e5d381289be9305da0994c632e566cc49e84facb..2d99a16517299044449d9412af02500b
    `image-url-host`, `image-dir`, `image-remote-only`, `max-payload-mib`, `model-cache-mib`, `max-loaded-models`, `max-queue`,
    `queue-timeout`, `lazy`, `open`, `debug`, `request-lines`.
 diff --git a/docs/models/deepseek41.md b/docs/models/deepseek41.md
-index 83a7ff0c2ad1ade2875c003ed40b731724bcd753..160f44dff75e81c9c509c45b316431d1b5b50ee7 100644
+index 83a7ff0c2..160f44dff 100644
 --- a/docs/models/deepseek41.md
 +++ b/docs/models/deepseek41.md
 @@ -71,10 +71,10 @@ bin/basalt serve DeepSeek-V4.1-Flash-1017-STQ-1.75bpw-Q8Trunk.basalt --gpu 0,1 -
@@ -576,7 +579,7 @@ index 83a7ff0c2ad1ade2875c003ed40b731724bcd753..160f44dff75e81c9c509c45b316431d1
    a few MiB, a 1M context about 0.97 GiB) into the memory the tier leaves free. A value past the maximum, or whose caches need more
    than half the free memory, is refused; a quarter or more gives a warning.
 diff --git a/docs/running.md b/docs/running.md
-index 3cd00a7f7eccdf86787ee9f7737f493e636099d0..a40bf1a7720e885dd1ae3b28194b10581ce80fdf 100644
+index 3cd00a7f7..a40bf1a77 100644
 --- a/docs/running.md
 +++ b/docs/running.md
 @@ -230,13 +230,14 @@ they were made with, and checked by hash; a bad file is deleted. The folder is c
@@ -602,7 +605,7 @@ index 3cd00a7f7eccdf86787ee9f7737f493e636099d0..a40bf1a7720e885dd1ae3b28194b1058
  Qwen3.8-Flash-Next writes a conversation whose whole image free RAM does not admit to the disk tier from the session a few MiB at a
  time, and reads one that does not fit whole in free RAM with its K/V going from the files straight into the session: neither needs RAM
 diff --git a/include/basalt/core/conversation_store.hpp b/include/basalt/core/conversation_store.hpp
-index 98ed599525ea82b4983a5deabfd25849b2af4a9e..eb2cbce65654c0c69eb22bdb2600bda1c864d846 100644
+index 98ed59952..eb2cbce65 100644
 --- a/include/basalt/core/conversation_store.hpp
 +++ b/include/basalt/core/conversation_store.hpp
 @@ -255,5 +255,11 @@ ConversationSource conversation_image_source(const SavedConversation& image);
@@ -618,7 +621,7 @@ index 98ed599525ea82b4983a5deabfd25849b2af4a9e..eb2cbce65654c0c69eb22bdb2600bda1
  
  }  // namespace basalt::core
 diff --git a/include/basalt/core/expert_source.hpp b/include/basalt/core/expert_source.hpp
-index 51a1a5493206c0ea2209ca3dc29ce295103dd717..70a1963166ab4276365a63e71fef8cc86ab60d49 100644
+index 51a1a5493..70a196316 100644
 --- a/include/basalt/core/expert_source.hpp
 +++ b/include/basalt/core/expert_source.hpp
 @@ -116,9 +116,11 @@ bool home_region_used(const HomeRegion& r, const std::vector<uint64_t>& offsets)
@@ -634,7 +637,7 @@ index 51a1a5493206c0ea2209ca3dc29ce295103dd717..70a1963166ab4276365a63e71fef8cc8
          f.layout = s.experts_layout;
          return f;
 diff --git a/include/basalt/core/expert_tier.hpp b/include/basalt/core/expert_tier.hpp
-index 02b3300e1eb859b39b2286c2a67c47a3888f97d9..aaa6787929f9840546cdd629a12f7fc6b2725041 100644
+index 02b3300e1..aaa678792 100644
 --- a/include/basalt/core/expert_tier.hpp
 +++ b/include/basalt/core/expert_tier.hpp
 @@ -127,6 +127,8 @@ struct ExpertTierSpec {
@@ -655,7 +658,7 @@ index 02b3300e1eb859b39b2286c2a67c47a3888f97d9..aaa6787929f9840546cdd629a12f7fc6
      /// Whether `layer` carries per-expert formats/sizes (from ExpertTierSpec::Layer or global expert_layout).
      bool has_per_expert(int layer) const;
 diff --git a/include/basalt/core/model_file.hpp b/include/basalt/core/model_file.hpp
-index 43f642a515ebdf759c43d3df233ea563bc0dc245..432639a3bcb220f8ad23d8611ab0181b2b9f64f2 100644
+index 43f642a51..432639a3b 100644
 --- a/include/basalt/core/model_file.hpp
 +++ b/include/basalt/core/model_file.hpp
 @@ -33,6 +33,12 @@ struct FileRange {
@@ -698,7 +701,7 @@ index 43f642a515ebdf759c43d3df233ea563bc0dc245..432639a3bcb220f8ad23d8611ab0181b
      FileRange dmtp;      ///< the DMTP block drafter's safetensors, stored whole (meta.dmtp maps it)
      /// The vision projector GGUF (`vision/mmproj`), opened in place by the image encoders.
 diff --git a/include/basalt/core/tier_policy.hpp b/include/basalt/core/tier_policy.hpp
-index 6dd5d6053721e314c18ac988b17d9f84c7d93489..b1872743d011d67ad1e1cfb2ed56f10f1b4335ed 100644
+index 6dd5d6053..b1872743d 100644
 --- a/include/basalt/core/tier_policy.hpp
 +++ b/include/basalt/core/tier_policy.hpp
 @@ -353,7 +353,9 @@ inline int bus_regime(int n_tokens) { return n_tokens <= kBusSmallMaxTokens ? 0
@@ -713,7 +716,7 @@ index 6dd5d6053721e314c18ac988b17d9f84c7d93489..b1872743d011d67ad1e1cfb2ed56f10f
      const int m = pinned + file;
      // A measured share above the even split means PCIe has proven faster than the CPU, so round to the nearest miss
 diff --git a/include/basalt/core/weights.hpp b/include/basalt/core/weights.hpp
-index 622da3988befb1740c92eb2bc484842c92fca92c..cd408cee50505022db012ecc128690151c190a15 100644
+index 622da3988..cd408cee5 100644
 --- a/include/basalt/core/weights.hpp
 +++ b/include/basalt/core/weights.hpp
 @@ -152,6 +152,7 @@ public:
@@ -725,7 +728,7 @@ index 622da3988befb1740c92eb2bc484842c92fca92c..cd408cee50505022db012ecc12869015
      /// Add a row the dense pool does not hold: an E4M3 matrix with its codes [ne1][ne0] at `codes` and its BF16 row
      /// scales [ne1] at `scales` (WeightRef::fp8_scales), both on the table's device; both null: a row this device does
 diff --git a/include/basalt/ggml/ggml.h b/include/basalt/ggml/ggml.h
-index e1ad8a8cb69e34f63381ddaac4bc95252e768462..7e877bbf4ab647a8958e301778c0a4823fba6460 100644
+index e1ad8a8cb..7e877bbf4 100644
 --- a/include/basalt/ggml/ggml.h
 +++ b/include/basalt/ggml/ggml.h
 @@ -94,6 +94,7 @@ const struct ggml_type_traits_cpu* ggml_get_type_traits_cpu(enum ggml_type type)
@@ -737,7 +740,7 @@ index e1ad8a8cb69e34f63381ddaac4bc95252e768462..7e877bbf4ab647a8958e301778c0a482
  const struct ggml_type_traits_cpu* ggml_get_type_traits_cpu_neon(enum ggml_type type);
  
 diff --git a/include/basalt/kernels/cpu/native_expert.hpp b/include/basalt/kernels/cpu/native_expert.hpp
-index f18243914d580748914276ab5045daa5bc82970b..297a68913a98e5b20fbcb780b3eab771e06b9a1e 100644
+index f18243914..297a68913 100644
 --- a/include/basalt/kernels/cpu/native_expert.hpp
 +++ b/include/basalt/kernels/cpu/native_expert.hpp
 @@ -9,6 +9,8 @@
@@ -775,7 +778,7 @@ diff --git a/include/basalt/models/qwen4exp/kernels/cvec.hpp b/include/basalt/ke
 similarity index 76%
 rename from include/basalt/models/qwen4exp/kernels/cvec.hpp
 rename to include/basalt/kernels/cvec.hpp
-index 0f4b0cd16e944a7682866f015ec0a9ebd31f7d01..becc74920bffa8fd370e2f910caf8fe1c6bbf199 100644
+index 0f4b0cd16..becc74920 100644
 --- a/include/basalt/models/qwen4exp/kernels/cvec.hpp
 +++ b/include/basalt/kernels/cvec.hpp
 @@ -1,6 +1,6 @@
@@ -826,7 +829,7 @@ index 0f4b0cd16e944a7682866f015ec0a9ebd31f7d01..becc74920bffa8fd370e2f910caf8fe1
  
  }  // namespace basalt::kernels
 diff --git a/include/basalt/kernels/dequant_bf16.hpp b/include/basalt/kernels/dequant_bf16.hpp
-index ebb9b386a37eb4f0665f2eb1bf29d1dfb093081a..d86ebfc046de6977e6b2ed6b66e440c98d6f8c64 100644
+index ebb9b386a..d86ebfc04 100644
 --- a/include/basalt/kernels/dequant_bf16.hpp
 +++ b/include/basalt/kernels/dequant_bf16.hpp
 @@ -3,7 +3,8 @@
@@ -840,7 +843,7 @@ index ebb9b386a37eb4f0665f2eb1bf29d1dfb093081a..d86ebfc046de6977e6b2ed6b66e440c9
  #pragma once
  
 diff --git a/include/basalt/model/adapter.hpp b/include/basalt/model/adapter.hpp
-index b8da40ae148b18a316ae11520e896a72c086a385..0ffa835d5b795eea9f591ddf0ddd925ff9059d9e 100644
+index b8da40ae1..0ffa835d5 100644
 --- a/include/basalt/model/adapter.hpp
 +++ b/include/basalt/model/adapter.hpp
 @@ -19,6 +19,7 @@
@@ -887,7 +890,7 @@ index b8da40ae148b18a316ae11520e896a72c086a385..0ffa835d5b795eea9f591ddf0ddd925f
      /// Geometry from the file's metadata.
 diff --git a/include/basalt/model/control_vectors.hpp b/include/basalt/model/control_vectors.hpp
 new file mode 100644
-index 0000000000000000000000000000000000000000..20b27426b96f7633ad7edcf362ba2e5d6fc7def7
+index 000000000..20b27426b
 --- /dev/null
 +++ b/include/basalt/model/control_vectors.hpp
 @@ -0,0 +1,19 @@
@@ -911,7 +914,7 @@ index 0000000000000000000000000000000000000000..20b27426b96f7633ad7edcf362ba2e5d
 +
 +}  // namespace basalt::model
 diff --git a/include/basalt/model/flag_defaults.hpp b/include/basalt/model/flag_defaults.hpp
-index 1dae0c684463d0aafe1cb23bd6a58c49c59b31ad..42140d62d2f83b13bc771357cca37c3b6d83f2b4 100644
+index 1dae0c684..42140d62d 100644
 --- a/include/basalt/model/flag_defaults.hpp
 +++ b/include/basalt/model/flag_defaults.hpp
 @@ -48,6 +48,7 @@ inline constexpr int suffix_draft = 3;
@@ -923,7 +926,7 @@ index 1dae0c684463d0aafe1cb23bd6a58c49c59b31ad..42140d62d2f83b13bc771357cca37c3b
  inline constexpr int expert_cache = 0;
  inline constexpr int vram_reserve_mib = 0;
 diff --git a/include/basalt/model/flag_table.inc b/include/basalt/model/flag_table.inc
-index d473096d37b0dbdfa9973c13e2e25cad50ed4800..804cfbfe589179db320b5d49b1954be6f1a57c1a 100644
+index d473096d3..804cfbfe5 100644
 --- a/include/basalt/model/flag_table.inc
 +++ b/include/basalt/model/flag_table.inc
 @@ -1,5 +1,5 @@
@@ -998,7 +1001,7 @@ index d473096d37b0dbdfa9973c13e2e25cad50ed4800..804cfbfe589179db320b5d49b1954be6
  BASALT_FLAG(relaxed_drafting, "--relaxed-drafting", Custom, false, false, 0x1, 0x0, 0, "", "", "basalt")
  BASALT_FLAG(reproducible, "--reproducible", Switch, true, false, 0x0, 0x0, 0, "", "", "basalt")
 diff --git a/include/basalt/models/qwen4exp/decode/dflash2.hpp b/include/basalt/models/qwen4exp/decode/dflash2.hpp
-index 328ec4c294b62f631f4afb35c58ceacd074626cd..080505a592ce2a4ecb6bf82e33c72b95b3b27fcd 100644
+index 328ec4c29..080505a59 100644
 --- a/include/basalt/models/qwen4exp/decode/dflash2.hpp
 +++ b/include/basalt/models/qwen4exp/decode/dflash2.hpp
 @@ -86,7 +86,7 @@ public:
@@ -1028,7 +1031,7 @@ index 328ec4c294b62f631f4afb35c58ceacd074626cd..080505a592ce2a4ecb6bf82e33c72b95
      Mat fc_, sel_h_;
      const uint16_t *pred_ = nullptr, *succ_ = nullptr;   // the selector's codebooks on the device, or their listed rows
 diff --git a/include/basalt/models/qwen4exp/decode/dflash2_checks.hpp b/include/basalt/models/qwen4exp/decode/dflash2_checks.hpp
-index 9e62a59083c225af914ace8740961046fe0c0ef5..fffbf5a72affb357d5c7d21f2323cae2797dbe94 100644
+index 9e62a5908..fffbf5a72 100644
 --- a/include/basalt/models/qwen4exp/decode/dflash2_checks.hpp
 +++ b/include/basalt/models/qwen4exp/decode/dflash2_checks.hpp
 @@ -22,6 +22,53 @@ inline bool dflash2_span(const Json* t, uint64_t bytes, uint64_t section_bytes,
@@ -1086,7 +1089,7 @@ index 9e62a59083c225af914ace8740961046fe0c0ef5..fffbf5a72affb357d5c7d21f2323cae2
  /// checked on the parsed magnitude before it is narrowed.
  inline bool dflash2_target_ok(const Json& x, int64_t n_layers) {
 diff --git a/include/basalt/models/qwen4exp/decode/layer.hpp b/include/basalt/models/qwen4exp/decode/layer.hpp
-index dc25c69192a22cb73ab0343cc48d1097117aab65..95c3d5097b02d1773428ea9e01bd457de633c6b7 100644
+index dc25c6919..95c3d5097 100644
 --- a/include/basalt/models/qwen4exp/decode/layer.hpp
 +++ b/include/basalt/models/qwen4exp/decode/layer.hpp
 @@ -197,6 +197,7 @@ void layer_set_shared_early(bool enabled);
@@ -1127,7 +1130,7 @@ index dc25c69192a22cb73ab0343cc48d1097117aab65..95c3d5097b02d1773428ea9e01bd457d
  basalt::kernels::QsaAttnPools qsa_attn_pools(const QsaState& st);
  void qsa_kv_resolve(const QsaState& st, const ModelGeometry& g, const int32_t* ids, const int32_t* steps, int64_t n_q,
 diff --git a/include/basalt/models/qwen4exp/decode/mtp.hpp b/include/basalt/models/qwen4exp/decode/mtp.hpp
-index c19e00ea5c975781c96f2a11e0ab4fbff18c34f5..08352f5a8a6edb6a9748a5aacdf22861c078b337 100644
+index c19e00ea5..08352f5a8 100644
 --- a/include/basalt/models/qwen4exp/decode/mtp.hpp
 +++ b/include/basalt/models/qwen4exp/decode/mtp.hpp
 @@ -50,6 +50,7 @@ constexpr int kMtpChainMax = 16;
@@ -1149,7 +1152,7 @@ index c19e00ea5c975781c96f2a11e0ab4fbff18c34f5..08352f5a8a6edb6a9748a5aacdf22861
      int64_t prompt_len_ = 0;
      float* probs_ = nullptr;
 diff --git a/include/basalt/models/qwen4exp/decode/session.hpp b/include/basalt/models/qwen4exp/decode/session.hpp
-index 541ecb2ffb4e29c100e7e7784dfdeba1e409547b..7c431c5d6e4bd10d14934d0f7621b125228dcde8 100644
+index 541ecb2ff..7c431c5d6 100644
 --- a/include/basalt/models/qwen4exp/decode/session.hpp
 +++ b/include/basalt/models/qwen4exp/decode/session.hpp
 @@ -37,6 +37,7 @@ struct SessionState {
@@ -1176,7 +1179,7 @@ index 541ecb2ffb4e29c100e7e7784dfdeba1e409547b..7c431c5d6e4bd10d14934d0f7621b125
  /// the verifier's, and the rope table is `rope_from`'s (the stage's own session).  A layer range as `session_init`.
 diff --git a/include/basalt/models/qwen4exp/kernels/gguf_operands.hpp b/include/basalt/models/qwen4exp/kernels/gguf_operands.hpp
 new file mode 100644
-index 0000000000000000000000000000000000000000..3cc92e69e675e3bd43dcc4a4dc6d4f8b582d1b3a
+index 000000000..3cc92e69e
 --- /dev/null
 +++ b/include/basalt/models/qwen4exp/kernels/gguf_operands.hpp
 @@ -0,0 +1,15 @@
@@ -1196,7 +1199,7 @@ index 0000000000000000000000000000000000000000..3cc92e69e675e3bd43dcc4a4dc6d4f8b
 +void gguf_prepare_operands(int64_t layer, void* stream);
 +} // namespace basalt::kernels
 diff --git a/include/basalt/models/qwen4exp/kernels/hc_fused.hpp b/include/basalt/models/qwen4exp/kernels/hc_fused.hpp
-index c3bcb41539fda583cc925f400e956bfe60067a0c..256d5f7046dd87004435f283b6cea1a0baf74335 100644
+index c3bcb4153..256d5f704 100644
 --- a/include/basalt/models/qwen4exp/kernels/hc_fused.hpp
 +++ b/include/basalt/models/qwen4exp/kernels/hc_fused.hpp
 @@ -111,6 +111,7 @@ bool hc8_lookup(const void* w, const int8_t** q, const uint16_t** s, size_t* byt
@@ -1208,7 +1211,7 @@ index c3bcb41539fda583cc925f400e956bfe60067a0c..256d5f7046dd87004435f283b6cea1a0
  /// address, which stands for the matrix from then on: every reader resolves it with hc8_view.  nullptr: no VRAM.
  const void* hc8_adopt(const uint16_t* w, int rows, int cols);
 diff --git a/include/basalt/models/qwen4exp/options.hpp b/include/basalt/models/qwen4exp/options.hpp
-index 480145f6bc5d367184ffdf78fd705d9d895f4573..87318046cd528d201af4dafbd913716e6c29e1eb 100644
+index 480145f6b..87318046c 100644
 --- a/include/basalt/models/qwen4exp/options.hpp
 +++ b/include/basalt/models/qwen4exp/options.hpp
 @@ -133,13 +133,9 @@ struct Options : CommonOptions {
@@ -1229,7 +1232,7 @@ index 480145f6bc5d367184ffdf78fd705d9d895f4573..87318046cd528d201af4dafbd913716e
      int64_t prompt_cache_every = model::flag_default::prompt_cache_every;
  };
 diff --git a/include/basalt/platform/file.hpp b/include/basalt/platform/file.hpp
-index 0d48c2620afe5083e8a858723861ef67090094ee..74e16108949b7e6dae52a0d0d359e71cf8fa54f9 100644
+index 0d48c2620..74e161089 100644
 --- a/include/basalt/platform/file.hpp
 +++ b/include/basalt/platform/file.hpp
 @@ -92,6 +92,8 @@ bool pread_all(int fd, void* dst, uint64_t n, uint64_t off);
@@ -1242,7 +1245,7 @@ index 0d48c2620afe5083e8a858723861ef67090094ee..74e16108949b7e6dae52a0d0d359e71c
  /// The 64-bit seek for a stream: an expert file is larger than 4 GiB, so a 32-bit seek would wrap. Returns what the
  /// platform's seek returns: 0 on success, nonzero on failure.
 diff --git a/include/basalt/prefill/moe_mmq.hpp b/include/basalt/prefill/moe_mmq.hpp
-index ee810c355205cc571d160f0e2ec5bbe7aa42f78e..f8aa355422d6ece853e11364d9fc64ca50e6c69b 100644
+index ee810c355..f8aa35542 100644
 --- a/include/basalt/prefill/moe_mmq.hpp
 +++ b/include/basalt/prefill/moe_mmq.hpp
 @@ -144,6 +144,8 @@ struct SwigluForm {
@@ -1255,7 +1258,7 @@ index ee810c355205cc571d160f0e2ec5bbe7aa42f78e..f8aa355422d6ece853e11364d9fc64ca
  void swiglu(const float* gu, float* h, int64_t rows, int64_t n_ff, bool interleaved, void* stream,
              const float* tail = nullptr, const int32_t* bounds = nullptr, int n = 0, const SwigluForm& form = {});
 diff --git a/include/basalt/program/options.hpp b/include/basalt/program/options.hpp
-index a5796ad743fe5c47f643a494c8d586a147a0818b..3352ba290f24a05dde73188697db15a3dfd3a810 100644
+index a5796ad74..3352ba290 100644
 --- a/include/basalt/program/options.hpp
 +++ b/include/basalt/program/options.hpp
 @@ -11,6 +11,7 @@
@@ -1295,7 +1298,7 @@ index a5796ad743fe5c47f643a494c8d586a147a0818b..3352ba290f24a05dde73188697db15a3
      /// --serve runs up to this many sequences at once, one token each per batch window (0 = off).  A request
      /// sent as `BGEN <slot> <max_new> ...` reads its prompt and its first token through the usual path, then
 diff --git a/include/basalt/vision/encoder_cuda.hpp b/include/basalt/vision/encoder_cuda.hpp
-index 61fd754d83a798a5639bcfa8f7f00bd24439077f..fc616f35e61075397b272259fcaeabf4cecddf9d 100644
+index 61fd754d8..fc616f35e 100644
 --- a/include/basalt/vision/encoder_cuda.hpp
 +++ b/include/basalt/vision/encoder_cuda.hpp
 @@ -30,6 +30,7 @@ public:
@@ -1307,7 +1310,7 @@ index 61fd754d83a798a5639bcfa8f7f00bd24439077f..fc616f35e61075397b272259fcaeabf4
      size_t arena_bytes(int max_tokens) const;
      bool attach(void* arena, size_t bytes, int max_tokens, std::string& err);
 diff --git a/serve/engine/modelfile.py b/serve/engine/modelfile.py
-index 475a582e0b1a602c95f1b06e1af3262f6d7d2fcd..9aa158efb0512ae75c454f73d7fd00849e54fdb9 100644
+index 475a582e0..9aa158efb 100644
 --- a/serve/engine/modelfile.py
 +++ b/serve/engine/modelfile.py
 @@ -101,6 +101,9 @@ def model_config(spec: ModelSpec, engine_bin: str) -> dict:
@@ -1321,7 +1324,7 @@ index 475a582e0b1a602c95f1b06e1af3262f6d7d2fcd..9aa158efb0512ae75c454f73d7fd0084
      meta = json.loads(mf.read("meta"))
      path = os.path.abspath(path)
 diff --git a/serve/frontend.py b/serve/frontend.py
-index 25f3257add3d21ac9b9dc9a25aa62a3b410dd736..1a66a2d490273942b9a180afb8ec81beaa3a4f07 100644
+index 25f3257ad..1a66a2d49 100644
 --- a/serve/frontend.py
 +++ b/serve/frontend.py
 @@ -680,7 +680,7 @@ def _checked_tool_call(call: dict, label: str = "each tool call") -> dict:
@@ -1352,7 +1355,7 @@ index 25f3257add3d21ac9b9dc9a25aa62a3b410dd736..1a66a2d490273942b9a180afb8ec81be
  
  BILLING_HEADER = "x-anthropic-billing-header:"
 diff --git a/serve/handler_chat.py b/serve/handler_chat.py
-index 7b4a37403bc8bb546aac5b9e30f9a93fb2d07f48..7349f78f214b9d9cb9427484c06f16204a195fbf 100644
+index 7b4a37403..7349f78f2 100644
 --- a/serve/handler_chat.py
 +++ b/serve/handler_chat.py
 @@ -31,7 +31,7 @@ class ChatRoutes:
@@ -1365,7 +1368,7 @@ index 7b4a37403bc8bb546aac5b9e30f9a93fb2d07f48..7349f78f214b9d9cb9427484c06f1620
          check_format(req.get("response_format"))
          self.svc.require_grammar(req.get("response_format"))
 diff --git a/serve/handler_raw.py b/serve/handler_raw.py
-index ea25704fff7b33ecca08ed5485192719bf6cb871..91fe810b8d22c969ad2f839584a89aa379d7d591 100644
+index ea25704ff..91fe810b8 100644
 --- a/serve/handler_raw.py
 +++ b/serve/handler_raw.py
 @@ -289,7 +289,7 @@ class RawRoutes:
@@ -1378,7 +1381,7 @@ index ea25704fff7b33ecca08ed5485192719bf6cb871..91fe810b8d22c969ad2f839584a89aa3
          prompt = self.svc.render_text(messages, tools, self.svc.thinking_kwargs(kw))[0]
          self._json(200, {"prompt": prompt})
 diff --git a/serve/models/__init__.py b/serve/models/__init__.py
-index d30a7a6ac715eae2fec61068448593a3edbbca8a..3f1fcf3e8e650f484835cfd43eba5183ce42190a 100644
+index d30a7a6ac..3f1fcf3e8 100644
 --- a/serve/models/__init__.py
 +++ b/serve/models/__init__.py
 @@ -19,6 +19,7 @@ def chat_protocol(kv: dict) -> str | None:
@@ -1390,7 +1393,7 @@ index d30a7a6ac715eae2fec61068448593a3edbbca8a..3f1fcf3e8e650f484835cfd43eba5183
      stop_texts: tuple[str, ...] = ()        # texts that end the model's turn
      reasoning_close = ""                    # closes thinking the model left open, or that repeats one token
 diff --git a/serve/models/qwen4.py b/serve/models/qwen4.py
-index aa540f875d4cc218cf55251e0b5d923b2e62b195..e4940a67b7b5cccace42744f87a9abf9155e2337 100644
+index aa540f875..e4940a67b 100644
 --- a/serve/models/qwen4.py
 +++ b/serve/models/qwen4.py
 @@ -38,7 +38,7 @@ class Qwen4Template:
@@ -1420,7 +1423,7 @@ index aa540f875d4cc218cf55251e0b5d923b2e62b195..e4940a67b7b5cccace42744f87a9abf9
      reasoning_close = "</think>"
      reasoning_wrap_up = "\n\nI have thought about this long enough; time to give my answer.</think>"
 diff --git a/serve/models/qwen4_encoding.py b/serve/models/qwen4_encoding.py
-index 2b0f3dc8ad5ad77b725e4340a86f8ca9955dcdde..9e2df543d3c62c2256ee0f66a6e786f125ffb76a 100644
+index 2b0f3dc8a..9e2df543d 100644
 --- a/serve/models/qwen4_encoding.py
 +++ b/serve/models/qwen4_encoding.py
 @@ -195,6 +195,7 @@ class Qwen4ChatEncoder:
@@ -1449,7 +1452,7 @@ index 2b0f3dc8ad5ad77b725e4340a86f8ca9955dcdde..9e2df543d3c62c2256ee0f66a6e786f1
                  msgs.insert(0, {"role": "system", "content": self.DEFAULT_TOOL_SYSTEM})
 diff --git a/serve/models/raw_gguf.py b/serve/models/raw_gguf.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..59917ec32f7716f562dac48a7c601ca730697d20
+index 000000000..59917ec32
 --- /dev/null
 +++ b/serve/models/raw_gguf.py
 @@ -0,0 +1,57 @@
@@ -1511,7 +1514,7 @@ index 0000000000000000000000000000000000000000..59917ec32f7716f562dac48a7c601ca7
 +        config["vision"] = {"mode": "dynamic", "gpu": True, "engine_bin": config["engine_bin"], "model": str(path)}
 +    return config
 diff --git a/serve/tests/test_config.py b/serve/tests/test_config.py
-index 6c5020e5c1c2834807b8fe2c16accc6d53c8475a..1ae9e605be112c91e4a7880934046a539819703d 100644
+index 6c5020e5c..1ae9e605b 100644
 --- a/serve/tests/test_config.py
 +++ b/serve/tests/test_config.py
 @@ -189,6 +189,15 @@ class ConfigFile(unittest.TestCase):
@@ -1531,7 +1534,7 @@ index 6c5020e5c1c2834807b8fe2c16accc6d53c8475a..1ae9e605be112c91e4a7880934046a53
          p = conf({
              "version": 2,
 diff --git a/serve/tests/test_modelfile.py b/serve/tests/test_modelfile.py
-index 69681228beb2c9b38d208f2b4999379c40415ca0..f5257f33c17d59d91b0f8088d0dd9b77fe4e44f9 100644
+index 69681228b..f5257f33c 100644
 --- a/serve/tests/test_modelfile.py
 +++ b/serve/tests/test_modelfile.py
 @@ -231,7 +231,8 @@ class Cli(Tmp):
@@ -1588,7 +1591,7 @@ index 69681228beb2c9b38d208f2b4999379c40415ca0..f5257f33c17d59d91b0f8088d0dd9b77
  if __name__ == "__main__":
      unittest.main()
 diff --git a/serve/tests/test_qwen4_dialect.py b/serve/tests/test_qwen4_dialect.py
-index d57d276b2343e8b2e6c644d99dd9db74b86913f2..65144c7822f153cd65e34a138cd529c61adac90b 100644
+index d57d276b2..65144c782 100644
 --- a/serve/tests/test_qwen4_dialect.py
 +++ b/serve/tests/test_qwen4_dialect.py
 @@ -318,5 +318,24 @@ class RealTemplateTest(unittest.TestCase):
@@ -1617,7 +1620,7 @@ index d57d276b2343e8b2e6c644d99dd9db74b86913f2..65144c7822f153cd65e34a138cd529c6
  if __name__ == "__main__":
      unittest.main()
 diff --git a/src/core/arena_expert_source.cpp b/src/core/arena_expert_source.cpp
-index 8211aaa641e9286e229d281e507059d4c05690c0..0f30233cabd86995f1f027faf499f7efdcdbd379 100644
+index 8211aaa64..0f30233ca 100644
 --- a/src/core/arena_expert_source.cpp
 +++ b/src/core/arena_expert_source.cpp
 @@ -109,7 +109,7 @@ bool ArenaExpertSource::open(const ExpertFiles& files_in, int64_t n_layers, int6
@@ -1659,7 +1662,7 @@ index 8211aaa641e9286e229d281e507059d4c05690c0..0f30233cabd86995f1f027faf499f7ef
          it.off = files_in.experts.offset + loff[l];
          it.bytes = lbytes[l];
 diff --git a/src/core/conversation_store.cpp b/src/core/conversation_store.cpp
-index a1c6157b46ec752233c8b7f1065c43a563949fb6..b39b10217bed36f8ec4d0d9a8d7b5f93fb903673 100644
+index a1c6157b4..b39b10217 100644
 --- a/src/core/conversation_store.cpp
 +++ b/src/core/conversation_store.cpp
 @@ -27,6 +27,7 @@
@@ -1721,7 +1724,7 @@ index a1c6157b46ec752233c8b7f1065c43a563949fb6..b39b10217bed36f8ec4d0d9a8d7b5f93
      }
      basalt::platform::close_fd(fd);
 diff --git a/src/core/expert_tier.cpp b/src/core/expert_tier.cpp
-index 1b162239453816f4b7a07c2fa3e23d572893fa0f..e63081fb7fdae5487c97042f9df1acb4cd64f845 100644
+index 1b1622394..e63081fb7 100644
 --- a/src/core/expert_tier.cpp
 +++ b/src/core/expert_tier.cpp
 @@ -446,6 +446,12 @@ bool ExpertTier::open(const Reserve& reserve, float* h_rows, core::LoadPlan& rea
@@ -1758,7 +1761,7 @@ index 1b162239453816f4b7a07c2fa3e23d572893fa0f..e63081fb7fdae5487c97042f9df1acb4
                  f.up_softcap = el.up_softcap;
                  f.gelu = el.gelu;
 diff --git a/src/core/expert_tier_lookup.cpp b/src/core/expert_tier_lookup.cpp
-index 3c79ad96cb8f26cb158ac83acc5054aaca561d6b..5bf3d7a865e02aa6a42e54c6e695b3e074b479e6 100644
+index 3c79ad96c..5bf3d7a86 100644
 --- a/src/core/expert_tier_lookup.cpp
 +++ b/src/core/expert_tier_lookup.cpp
 @@ -634,14 +634,16 @@ int ExpertTier::fetch_rows(int layer, Lookup& lk, const int* start) { return fet
@@ -1860,7 +1863,7 @@ index 3c79ad96cb8f26cb158ac83acc5054aaca561d6b..5bf3d7a865e02aa6a42e54c6e695b3e0
  }  // namespace basalt::core
 diff --git a/src/core/gguf_tokenizer.hpp b/src/core/gguf_tokenizer.hpp
 new file mode 100644
-index 0000000000000000000000000000000000000000..490f2c47a31b5c374f1e38f08e8c3a0045f6bc50
+index 000000000..490f2c47a
 --- /dev/null
 +++ b/src/core/gguf_tokenizer.hpp
 @@ -0,0 +1,94 @@
@@ -1959,7 +1962,7 @@ index 0000000000000000000000000000000000000000..490f2c47a31b5c374f1e38f08e8c3a00
 +}
 +} // namespace basalt::core
 diff --git a/src/core/model_file.cpp b/src/core/model_file.cpp
-index 9f4c8f5db37072bff5bcf52fa5bf8f98df273edc..ac9361ae26d402d067df7c40159b40d1fc54fee7 100644
+index 9f4c8f5db..ac9361ae2 100644
 --- a/src/core/model_file.cpp
 +++ b/src/core/model_file.cpp
 @@ -1,6 +1,7 @@
@@ -2064,7 +2067,7 @@ index 9f4c8f5db37072bff5bcf52fa5bf8f98df273edc..ac9361ae26d402d067df7c40159b40d1
      const Json* tensors = meta_.get("tensors");
      const Section* gg = find("gguf");
 diff --git a/src/core/weights.cpp b/src/core/weights.cpp
-index bfeab7458bbd0d230946261407b38bf62b635d7b..4b659c497e2da9e514cf619eda429ce2ad58b184 100644
+index bfeab7458..4b659c497 100644
 --- a/src/core/weights.cpp
 +++ b/src/core/weights.cpp
 @@ -474,6 +474,16 @@ const WeightRef* WeightTable::find(const std::string& name) const {
@@ -2086,7 +2089,7 @@ index bfeab7458bbd0d230946261407b38bf62b635d7b..4b659c497e2da9e514cf619eda429ce2
      if (it == table_.end() || data == nullptr) return false;
 diff --git a/src/kernels/control_vectors.cpp b/src/kernels/control_vectors.cpp
 new file mode 100644
-index 0000000000000000000000000000000000000000..48fcfa73689a198a53caf117ffd95e447f69b1c3
+index 000000000..48fcfa736
 --- /dev/null
 +++ b/src/kernels/control_vectors.cpp
 @@ -0,0 +1,142 @@
@@ -2233,7 +2236,7 @@ index 0000000000000000000000000000000000000000..48fcfa73689a198a53caf117ffd95e44
 +
 +}  // namespace basalt::model
 diff --git a/src/kernels/cpu/ggml/ggml_cpu_dispatch.cpp b/src/kernels/cpu/ggml/ggml_cpu_dispatch.cpp
-index 49a9e1e617d92da1ccd0ab0e70a313d2759a8244..2bb58249d4ec343514645f3ec51ac4cd9ce62c78 100644
+index 49a9e1e61..2bb58249d 100644
 --- a/src/kernels/cpu/ggml/ggml_cpu_dispatch.cpp
 +++ b/src/kernels/cpu/ggml/ggml_cpu_dispatch.cpp
 @@ -13,7 +13,9 @@ const ggml_type_traits_cpu* ggml_get_type_traits_cpu(ggml_type type) {
@@ -2247,7 +2250,7 @@ index 49a9e1e617d92da1ccd0ab0e70a313d2759a8244..2bb58249d4ec343514645f3ec51ac4cd
          return nullptr;
      }
 diff --git a/src/kernels/cpu/native_expert.cpp b/src/kernels/cpu/native_expert.cpp
-index bc667c4a1784608b662ed41199af66e1037f686a..5f9dae9e3fc671af9253bcde28bbd0e499f332b6 100644
+index bc667c4a1..5f9dae9e3 100644
 --- a/src/kernels/cpu/native_expert.cpp
 +++ b/src/kernels/cpu/native_expert.cpp
 @@ -258,7 +258,7 @@ bool native_fmt(int gu_type, int d_type, int64_t n_embd, int64_t n_ff, NativeFmt
@@ -2298,7 +2301,7 @@ diff --git a/src/models/qwen4exp/kernels/cvec.cu b/src/kernels/cuda/cvec.cu
 similarity index 73%
 rename from src/models/qwen4exp/kernels/cvec.cu
 rename to src/kernels/cuda/cvec.cu
-index 7cfab9dbb327848521a7cda359e7ef7efd3d1f69..7a96b0265574087de5ff4270ea6e433da098464f 100644
+index 7cfab9dbb..7a96b0265 100644
 --- a/src/models/qwen4exp/kernels/cvec.cu
 +++ b/src/kernels/cuda/cvec.cu
 @@ -1,8 +1,9 @@
@@ -2408,7 +2411,7 @@ index 7cfab9dbb327848521a7cda359e7ef7efd3d1f69..7a96b0265574087de5ff4270ea6e433d
                                                              inj, inj_ld, write ? 1 : 0);
      if (cudaPeekAtLastError() != cudaSuccess) throw std::runtime_error("cvec_apply: launch failed");
 diff --git a/src/kernels/cuda/dequant_bf16.cu b/src/kernels/cuda/dequant_bf16.cu
-index 0298e1c0e19d823cd8c0c3c468f8734e95c6361f..3c62dc27cfb28020cc329d53b372a6bd4491fa65 100644
+index 0298e1c0e..3c62dc27c 100644
 --- a/src/kernels/cuda/dequant_bf16.cu
 +++ b/src/kernels/cuda/dequant_bf16.cu
 @@ -189,6 +189,13 @@ __global__ void dequant_kernel(const uint8_t* __restrict__ blocks, int64_t row_b
@@ -2454,7 +2457,7 @@ index 0298e1c0e19d823cd8c0c3c468f8734e95c6361f..3c62dc27cfb28020cc329d53b372a6bd
      case 6: DEQUANT_CASE(6);
      case 7: DEQUANT_CASE(7);
 diff --git a/src/kernels/cuda/iq_kernels.cu b/src/kernels/cuda/iq_kernels.cu
-index 13c845e910727defe06e6f9021a3e6b180dd8ab6..5d39a717ec74873b9c9f3cbfb343e64b8d2a0268 100644
+index 13c845e91..5d39a717e 100644
 --- a/src/kernels/cuda/iq_kernels.cu
 +++ b/src/kernels/cuda/iq_kernels.cu
 @@ -271,6 +271,7 @@ void native_expert_act_rows(const cpu::NativeFmt& f, const float* x, int64_t row
@@ -2486,7 +2489,7 @@ index 13c845e910727defe06e6f9021a3e6b180dd8ab6..5d39a717ec74873b9c9f3cbfb343e64b
      } else if (!v1 && !g_old_kernels && L.d_type == 46 && cap_groups <= kNvMaxGroups && L.n_ff == 1152 && L.n_embd % 16 == 0) {
          down_stream<46>(cap_entries, s, chain, grp_ptr, grp_start, n_groups, ent_dst, hq, L, out);   // every row count: its bits
 diff --git a/src/kernels/cuda/iq_kernels_formats.cuh b/src/kernels/cuda/iq_kernels_formats.cuh
-index 4cfb75c4f833e5b69dc66bd37ae8fc72d42591d3..de0068bc00baa7de74efc5f45648c3403af867dc 100644
+index 4cfb75c4f..de0068bc0 100644
 --- a/src/kernels/cuda/iq_kernels_formats.cuh
 +++ b/src/kernels/cuda/iq_kernels_formats.cuh
 @@ -5,6 +5,7 @@
@@ -2514,7 +2517,7 @@ index 4cfb75c4f833e5b69dc66bd37ae8fc72d42591d3..de0068bc00baa7de74efc5f45648c340
  // The output scale of an expert's matrix m (0 gate, 1 up, 2 down): NVFP4's tail, 1 for the other formats.  The
  // decode-once kernels apply it as the per-entry ones do, one multiply of each finished dot, so the bits match.
 diff --git a/src/models/deepseek41/adapter.cpp b/src/models/deepseek41/adapter.cpp
-index 064b62cfa65267b93c9d3c781c232ce5ed355d11..aac6154245b0b47db861baa4ce75a90c8ec56e58 100644
+index 064b62cfa..aac615424 100644
 --- a/src/models/deepseek41/adapter.cpp
 +++ b/src/models/deepseek41/adapter.cpp
 @@ -84,6 +84,10 @@ public:
@@ -2530,7 +2533,7 @@ index 064b62cfa65267b93c9d3c781c232ce5ed355d11..aac6154245b0b47db861baa4ce75a90c
          return true;
 diff --git a/src/models/deepseek41/engram_external.hpp b/src/models/deepseek41/engram_external.hpp
 new file mode 100644
-index 0000000000000000000000000000000000000000..b013415226f7d0ef55debb419b54c22df002da0f
+index 000000000..b01341522
 --- /dev/null
 +++ b/src/models/deepseek41/engram_external.hpp
 @@ -0,0 +1,60 @@
@@ -2595,7 +2598,7 @@ index 0000000000000000000000000000000000000000..b013415226f7d0ef55debb419b54c22d
 +}
 +} // namespace basalt::models::deepseek41
 diff --git a/src/models/deepseek41/engram_rows_test.cpp b/src/models/deepseek41/engram_rows_test.cpp
-index f580fa1419391fea48d5103201a6d3d334eaebde..483768e898333b474cf31eb185d42510af3b1bd7 100644
+index f580fa141..483768e89 100644
 --- a/src/models/deepseek41/engram_rows_test.cpp
 +++ b/src/models/deepseek41/engram_rows_test.cpp
 @@ -4,6 +4,7 @@
@@ -2620,7 +2623,7 @@ index f580fa1419391fea48d5103201a6d3d334eaebde..483768e898333b474cf31eb185d42510
      const float e2m1[16] = {0.f, .5f, 1.f, 1.5f, 2.f, 3.f, 4.f, 6.f, -0.f, -.5f, -1.f, -1.5f, -2.f, -3.f, -4.f, -6.f};
      std::mt19937 rng(3);
 diff --git a/src/models/deepseek41/model.cpp b/src/models/deepseek41/model.cpp
-index 4de2f40e18a42761193a8f3800e93a0882e08d90..8e63fe6872b9727bc5b58ae88d2d6ef5cfd3d5a2 100644
+index 4de2f40e1..8e63fe687 100644
 --- a/src/models/deepseek41/model.cpp
 +++ b/src/models/deepseek41/model.cpp
 @@ -3,6 +3,7 @@
@@ -2715,7 +2718,7 @@ index 4de2f40e18a42761193a8f3800e93a0882e08d90..8e63fe6872b9727bc5b58ae88d2d6ef5
      // the first session (the drafter takes its memory with it), then the KV pool and the expert tier, sized from what it
      // leaves, opened by the first session; what those share queues its reads in the start's plan. The slots beside it are
 diff --git a/src/models/deepseek41/model.hpp b/src/models/deepseek41/model.hpp
-index 42532b6250b8dba5cd5346875c0e34f5de2ccaf2..ead8b968d96042e5df44c8ca75aa48b7f8998d0d 100644
+index 42532b625..ead8b968d 100644
 --- a/src/models/deepseek41/model.hpp
 +++ b/src/models/deepseek41/model.hpp
 @@ -80,6 +80,7 @@ public:
@@ -2738,7 +2741,7 @@ index 42532b6250b8dba5cd5346875c0e34f5de2ccaf2..ead8b968d96042e5df44c8ca75aa48b7
      CacheFormat cache_format_ = CacheFormat::Fp8;
      Pack pack_;
 diff --git a/src/models/deepseek41/prefill.cpp b/src/models/deepseek41/prefill.cpp
-index ca8f12c50eeadf696222ca1b68f617aa1eff8d79..63c60f2ee3aad280a953b490f3927e16382e6201 100644
+index ca8f12c50..63c60f2ee 100644
 --- a/src/models/deepseek41/prefill.cpp
 +++ b/src/models/deepseek41/prefill.cpp
 @@ -7,6 +7,7 @@
@@ -2763,7 +2766,7 @@ index ca8f12c50eeadf696222ca1b68f617aa1eff8d79..63c60f2ee3aad280a953b490f3927e16
                  pre_prev = coef_f;
              }
 diff --git a/src/models/deepseek41/prefill.hpp b/src/models/deepseek41/prefill.hpp
-index d989e681c075e09e21e4e1a274f03d962c1f9b9f..11a2ff4674c342e6643a3b8f9bc65f796ab856ea 100644
+index d989e681c..11a2ff467 100644
 --- a/src/models/deepseek41/prefill.hpp
 +++ b/src/models/deepseek41/prefill.hpp
 @@ -1,6 +1,8 @@
@@ -2784,7 +2787,7 @@ index d989e681c075e09e21e4e1a274f03d962c1f9b9f..11a2ff4674c342e6643a3b8f9bc65f79
      std::function<void(int)> progress;
      /// Optional: called from a driver thread as each layer of a chunk finishes on the GPU, with an estimate of the
 diff --git a/src/models/deepseek41/session.cpp b/src/models/deepseek41/session.cpp
-index 8fb68fa9ad563fecd54d355f9d51a5eb5162b095..ce5b3bfb90df2cf662fafee596cebb33770b3a06 100644
+index 8fb68fa9a..ce5b3bfb9 100644
 --- a/src/models/deepseek41/session.cpp
 +++ b/src/models/deepseek41/session.cpp
 @@ -149,6 +149,14 @@ bool Session::init_card(int card, std::string& err) {
@@ -2803,7 +2806,7 @@ index 8fb68fa9ad563fecd54d355f9d51a5eb5162b095..ce5b3bfb90df2cf662fafee596cebb33
          if (cudaEventCreateWithFlags(&e, cudaEventDisableTiming) != cudaSuccess) {
              err = "cannot create a CUDA event";
 diff --git a/src/models/deepseek41/session_batch.cpp b/src/models/deepseek41/session_batch.cpp
-index fbab381d5acee6183de590ea6e944b370277f928..8e14f71446b72854a3deb1d8e3378e5e98899ab8 100644
+index fbab381d5..8e14f7144 100644
 --- a/src/models/deepseek41/session_batch.cpp
 +++ b/src/models/deepseek41/session_batch.cpp
 @@ -208,6 +208,19 @@ bool Session::batch_prologue(const int32_t* tokens, int T, int64_t pos, bool car
@@ -2876,7 +2879,7 @@ index fbab381d5acee6183de590ea6e944b370277f928..8e14f71446b72854a3deb1d8e3378e5e
      rms_norm(cur_, (const float*) m_.tensor("output_norm.weight")->ptr, R, (int) n, g_.rms_eps, normed_, st);
      dense_f32(*m_.tensor("output.weight"), normed_, q8_, blogits_, (int) n, g_.n_vocab, R, st);
 diff --git a/src/models/deepseek41/session_internal.hpp b/src/models/deepseek41/session_internal.hpp
-index 37634e74cb4624adfd85943363c02a6f0294d844..9767e41144ffe08470c540e39bc031950436e92d 100644
+index 37634e74c..9767e4114 100644
 --- a/src/models/deepseek41/session_internal.hpp
 +++ b/src/models/deepseek41/session_internal.hpp
 @@ -16,6 +16,7 @@
@@ -2914,7 +2917,7 @@ index 37634e74cb4624adfd85943363c02a6f0294d844..9767e41144ffe08470c540e39bc03195
      std::vector<int32_t> hist_;
      std::string dump_dir_, err_;
 diff --git a/src/models/deepseek41/session_prompt.cpp b/src/models/deepseek41/session_prompt.cpp
-index 564f20580b3f3184a502fd1f1199045975b51d7c..3cc76afee8e2d8aa22b4183f5eedd7e73996cbf7 100644
+index 564f20580..3cc76afee 100644
 --- a/src/models/deepseek41/session_prompt.cpp
 +++ b/src/models/deepseek41/session_prompt.cpp
 @@ -295,6 +295,7 @@ bool Session::make_prefill_fit(int tokens, std::string& err) {
@@ -2926,7 +2929,7 @@ index 564f20580b3f3184a502fd1f1199045975b51d7c..3cc76afee8e2d8aa22b4183f5eedd7e7
          bool fits = prefill_ != nullptr;
          for (int c = 0; fits && c < nc_; ++c) {
 diff --git a/src/models/deepseek41/session_state.cpp b/src/models/deepseek41/session_state.cpp
-index 03358d6fc601995610cde13926be98edc2de9846..bfb7d9d216297a09324dc215686dd1edef335d9b 100644
+index 03358d6fc..bfb7d9d21 100644
 --- a/src/models/deepseek41/session_state.cpp
 +++ b/src/models/deepseek41/session_state.cpp
 @@ -1,6 +1,8 @@
@@ -2962,7 +2965,7 @@ index 03358d6fc601995610cde13926be98edc2de9846..bfb7d9d216297a09324dc215686dd1ed
      // the caches grow with the conversation: a whole context's bytes beyond what the load reported
      const std::string room = m_.context_room() > 0
 diff --git a/src/models/deepseek41/session_step.cpp b/src/models/deepseek41/session_step.cpp
-index 7e19af72debc51a78ea4bd4b7889f95eec7d6b35..8e217cf7d95a98f1c053e65858cf448cddbab897 100644
+index 7e19af72d..8e217cf7d 100644
 --- a/src/models/deepseek41/session_step.cpp
 +++ b/src/models/deepseek41/session_step.cpp
 @@ -188,6 +188,8 @@ bool Session::enqueue_tail(int il, int64_t pos, void* st, int T) {
@@ -2975,7 +2978,7 @@ index 7e19af72debc51a78ea4bd4b7889f95eec7d6b35..8e217cf7d95a98f1c053e65858cf448c
      return true;
  }
 diff --git a/src/models/inkling2/model.cpp b/src/models/inkling2/model.cpp
-index e85011e96018f7268fd6980b8f2204c38caac6db..71d1c776002abc99ed29b386d65460e7bf5fb059 100644
+index e85011e96..71d1c7760 100644
 --- a/src/models/inkling2/model.cpp
 +++ b/src/models/inkling2/model.cpp
 @@ -419,6 +419,8 @@ model::Result InklingModel::plan(const model::LoadRequest& req, core::LoadPlan&
@@ -2988,7 +2991,7 @@ index e85011e96018f7268fd6980b8f2204c38caac6db..71d1c776002abc99ed29b386d65460e7
              return fail("layer " + std::to_string(l) + ": no grouped expert kernels for gate/up type " +
                          std::to_string(el.gu_type) + ", down type " + std::to_string(el.d_type));
 diff --git a/src/models/qwen4exp/adapter.cpp b/src/models/qwen4exp/adapter.cpp
-index 76b356d9b2e646a90e49fe06e2831c1503d892c4..a924fb66f380c16047633c9c4a542380cdf24b6b 100644
+index 76b356d9b..a924fb66f 100644
 --- a/src/models/qwen4exp/adapter.cpp
 +++ b/src/models/qwen4exp/adapter.cpp
 @@ -27,6 +27,7 @@ constexpr const char* kPrefix = "qwen4exp.";
@@ -3024,7 +3027,7 @@ index 76b356d9b2e646a90e49fe06e2831c1503d892c4..a924fb66f380c16047633c9c4a542380
          return !srcs.dflash2.empty() || (!srcs.mtp_dense.empty() && !srcs.mtp_dense_index.empty() && !srcs.mtp_experts.empty()) ? 8 : 0;
 diff --git a/src/models/qwen4exp/cli/control_vectors.cpp b/src/models/qwen4exp/cli/control_vectors.cpp
 deleted file mode 100644
-index c3dfdc8afc005fbf8bbf6094abd271156e6b38d2..0000000000000000000000000000000000000000
+index c3dfdc8af..000000000
 --- a/src/models/qwen4exp/cli/control_vectors.cpp
 +++ /dev/null
 @@ -1,91 +0,0 @@
@@ -3121,7 +3124,7 @@ index c3dfdc8afc005fbf8bbf6094abd271156e6b38d2..00000000000000000000000000000000
 -}  // namespace basalt::models::qwen4exp::cli
 diff --git a/src/models/qwen4exp/cli/control_vectors.hpp b/src/models/qwen4exp/cli/control_vectors.hpp
 deleted file mode 100644
-index 9cf7c2bc3c01d826f87b737d6ca240e31079beb7..0000000000000000000000000000000000000000
+index 9cf7c2bc3..000000000
 --- a/src/models/qwen4exp/cli/control_vectors.hpp
 +++ /dev/null
 @@ -1,20 +0,0 @@
@@ -3146,7 +3149,7 @@ index 9cf7c2bc3c01d826f87b737d6ca240e31079beb7..00000000000000000000000000000000
 -
 -}  // namespace basalt::models::qwen4exp::cli
 diff --git a/src/models/qwen4exp/cli/options.cpp b/src/models/qwen4exp/cli/options.cpp
-index f20f5c5078cf40bf02e2c413bcf2150e54ab69e8..0f2f11957ee3be130e15b330e6503a55083a501a 100644
+index f20f5c507..0f2f11957 100644
 --- a/src/models/qwen4exp/cli/options.cpp
 +++ b/src/models/qwen4exp/cli/options.cpp
 @@ -25,11 +25,11 @@ std::string profile_key(const basalt::core::Json& meta) {
@@ -3173,7 +3176,7 @@ index f20f5c5078cf40bf02e2c413bcf2150e54ab69e8..0f2f11957ee3be130e15b330e6503a55
          o.resident_headroom = 0;
      }
 diff --git a/src/models/qwen4exp/cli/options.hpp b/src/models/qwen4exp/cli/options.hpp
-index 06a0778f027ded0efff50108776e2f70f3f259cd..e7acf552faa9e1a184c51054fc722c1467d8f10a 100644
+index 06a0778f0..e7acf552f 100644
 --- a/src/models/qwen4exp/cli/options.hpp
 +++ b/src/models/qwen4exp/cli/options.hpp
 @@ -19,7 +19,7 @@ std::string profile_key(const basalt::core::Json& meta);
@@ -3186,7 +3189,7 @@ index 06a0778f027ded0efff50108776e2f70f3f259cd..e7acf552faa9e1a184c51054fc722c14
  // Supply the server's seed prompt and check the token input, PLE options and KV format.
  std::optional<int> prepare_input_options(Options& o);
 diff --git a/src/models/qwen4exp/decode/dflash2.cpp b/src/models/qwen4exp/decode/dflash2.cpp
-index 2803b407b2a456e85aaf31c65f59c54617475773..6d4d30c050a8ebfb75433e5ac10d4dc0807df73b 100644
+index 2803b407b..6d4d30c05 100644
 --- a/src/models/qwen4exp/decode/dflash2.cpp
 +++ b/src/models/qwen4exp/decode/dflash2.cpp
 @@ -6,6 +6,7 @@
@@ -3198,7 +3201,7 @@ index 2803b407b2a456e85aaf31c65f59c54617475773..6d4d30c050a8ebfb75433e5ac10d4dc0
  #include "basalt/kernels/gqa_attn.hpp"
  #include "basalt/kernels/logprobs.hpp"
 diff --git a/src/models/qwen4exp/decode/dflash2_load.cpp b/src/models/qwen4exp/decode/dflash2_load.cpp
-index c0ee83ab762f833bd2b58422c6347e8066dd68f1..1179ba1600c7cf85452d34f80a25e267335523b5 100644
+index c0ee83ab7..1179ba160 100644
 --- a/src/models/qwen4exp/decode/dflash2_load.cpp
 +++ b/src/models/qwen4exp/decode/dflash2_load.cpp
 @@ -182,7 +182,7 @@ bool Dflash2Drafter::shortlist_selector(const uint16_t* pred, const uint16_t* su
@@ -3383,7 +3386,7 @@ index c0ee83ab762f833bd2b58422c6347e8066dd68f1..1179ba1600c7cf85452d34f80a25e267
  }
  }  // namespace basalt::core
 diff --git a/src/models/qwen4exp/decode/layer.cpp b/src/models/qwen4exp/decode/layer.cpp
-index f72f101c6fad92b2ac8e9db696916cca22b928ac..8eacb359d38ab20fc68dd5e69b3c730668829bc5 100644
+index f72f101c6..8eacb359d 100644
 --- a/src/models/qwen4exp/decode/layer.cpp
 +++ b/src/models/qwen4exp/decode/layer.cpp
 @@ -28,7 +28,7 @@
@@ -3499,7 +3502,7 @@ index f72f101c6fad92b2ac8e9db696916cca22b928ac..8eacb359d38ab20fc68dd5e69b3c7306
      st.kv_arena = nullptr;
      if (st.host_step != nullptr) { cudaFreeHost(st.host_step); st.host_step = nullptr; }
 diff --git a/src/models/qwen4exp/decode/layer_ops.cpp b/src/models/qwen4exp/decode/layer_ops.cpp
-index 75e8e8cde8073055f7221e77d8cfae54b0dced5c..fb2c4e534d2e50bbff0e6acb232365242991460a 100644
+index 75e8e8cde..fb2c4e534 100644
 --- a/src/models/qwen4exp/decode/layer_ops.cpp
 +++ b/src/models/qwen4exp/decode/layer_ops.cpp
 @@ -28,7 +28,7 @@
@@ -3512,7 +3515,7 @@ index 75e8e8cde8073055f7221e77d8cfae54b0dced5c..fb2c4e534d2e50bbff0e6acb23236524
  #include "basalt/models/qwen4exp/kernels/fused_gdn.hpp"
  #include "basalt/models/qwen4exp/kernels/qsa_select.hpp"
 diff --git a/src/models/qwen4exp/decode/layer_run.cpp b/src/models/qwen4exp/decode/layer_run.cpp
-index e64c7ba2081a677df84629f9632450c84ad93ed3..525f83839f5729f19886c2c3a875403aa782b21c 100644
+index e64c7ba20..525f83839 100644
 --- a/src/models/qwen4exp/decode/layer_run.cpp
 +++ b/src/models/qwen4exp/decode/layer_run.cpp
 @@ -1,5 +1,6 @@
@@ -3568,7 +3571,7 @@ index e64c7ba2081a677df84629f9632450c84ad93ed3..525f83839f5729f19886c2c3a875403a
      try {
          if (!(g_fused_gr && basalt::kernels::fused_gr_supported(g.n_embd, g.hc, g.hc_lr))) {
 diff --git a/src/models/qwen4exp/decode/mtp/head.cpp b/src/models/qwen4exp/decode/mtp/head.cpp
-index 77ef0fd6f5c911c1a3bafa46316a3cc4d2cde6c8..c06a168c56b15b87c398feacb5b28a69e9c15d9f 100644
+index 77ef0fd6f..c06a168c5 100644
 --- a/src/models/qwen4exp/decode/mtp/head.cpp
 +++ b/src/models/qwen4exp/decode/mtp/head.cpp
 @@ -43,17 +43,16 @@ uint64_t MtpDrafter::bind_bytes(uint64_t head_row_bytes, int head_type, int64_t
@@ -3616,7 +3619,7 @@ index 77ef0fd6f5c911c1a3bafa46316a3cc4d2cde6c8..c06a168c56b15b87c398feacb5b28a69
                  if (ids[i] < 0 || ids[i] >= n_vocab_) {
                      err = "mtp: the draft vocabulary holds a token id outside the vocabulary";
 diff --git a/src/models/qwen4exp/decode/mtp/load.cpp b/src/models/qwen4exp/decode/mtp/load.cpp
-index f7ac815ba0bd587065f5432ec51bec3d8d7ed3da..a296eb701ffda462d7eae5b597c8b527027173c2 100644
+index f7ac815ba..a296eb701 100644
 --- a/src/models/qwen4exp/decode/mtp/load.cpp
 +++ b/src/models/qwen4exp/decode/mtp/load.cpp
 @@ -1,6 +1,8 @@
@@ -3685,7 +3688,7 @@ index f7ac815ba0bd587065f5432ec51bec3d8d7ed3da..a296eb701ffda462d7eae5b597c8b527
      // the two reads below are the whole "drafter files" cost; reported apart from the rest of the stage
      const auto t_files = std::chrono::steady_clock::now();
 diff --git a/src/models/qwen4exp/decode/session.cpp b/src/models/qwen4exp/decode/session.cpp
-index e348bdb91d4b5c938a9bad1b7e5f969d106d310d..1ade2a01050a2e640ef4b6b7683d8e22d1b3563e 100644
+index e348bdb91..1ade2a010 100644
 --- a/src/models/qwen4exp/decode/session.cpp
 +++ b/src/models/qwen4exp/decode/session.cpp
 @@ -40,7 +40,28 @@ static uint64_t ple_hist_bytes() {
@@ -3797,7 +3800,7 @@ index e348bdb91d4b5c938a9bad1b7e5f969d106d310d..1ade2a01050a2e640ef4b6b7683d8e22
  
  int64_t session_kv_cells(const SessionState& s) {
 diff --git a/src/models/qwen4exp/decode/verify/head_split.cpp b/src/models/qwen4exp/decode/verify/head_split.cpp
-index fd4af962df07e7c4abd10aadda649034d11f3ad2..15100eaaec614ababcc706d121633f9d46af7fd9 100644
+index fd4af962d..15100eaae 100644
 --- a/src/models/qwen4exp/decode/verify/head_split.cpp
 +++ b/src/models/qwen4exp/decode/verify/head_split.cpp
 @@ -3,9 +3,9 @@
@@ -3812,7 +3815,7 @@ index fd4af962df07e7c4abd10aadda649034d11f3ad2..15100eaaec614ababcc706d121633f9d
  #include "basalt/kernels/pdl.hpp"
  #include "basalt/models/qwen4exp/kernels/q5k_head.hpp"
 diff --git a/src/models/qwen4exp/decode/verify/record.cpp b/src/models/qwen4exp/decode/verify/record.cpp
-index 246bb9639d9f62e2a8f5607d2ce365943935fbbf..d203085a7dc92b7c576d0fe377ca07717f6ff0e3 100644
+index 246bb9639..d203085a7 100644
 --- a/src/models/qwen4exp/decode/verify/record.cpp
 +++ b/src/models/qwen4exp/decode/verify/record.cpp
 @@ -4,7 +4,7 @@
@@ -3825,7 +3828,7 @@ index 246bb9639d9f62e2a8f5607d2ce365943935fbbf..d203085a7dc92b7c576d0fe377ca0771
  #include <string>
  
 diff --git a/src/models/qwen4exp/decode/verify/record.hpp b/src/models/qwen4exp/decode/verify/record.hpp
-index c86aa19a06d5a83a15528042a1f28224042aaea1..20a7982d6ab94229bdd4df2814f8fd9c05bd8b50 100644
+index c86aa19a0..20a7982d6 100644
 --- a/src/models/qwen4exp/decode/verify/record.hpp
 +++ b/src/models/qwen4exp/decode/verify/record.hpp
 @@ -57,7 +57,7 @@ struct Verifier::WindowRecorder {
@@ -3838,7 +3841,7 @@ index c86aa19a06d5a83a15528042a1f28224042aaea1..20a7982d6ab94229bdd4df2814f8fd9c
                           basalt::models::qwen4exp::shape_index() == basalt::models::qwen4exp::kA3bShape);
      // the dense chain's kernels (pdl.hpp) may start during the previous kernel's tail.  Only where that previous kernel
 diff --git a/src/models/qwen4exp/decode/verify/record_head.cpp b/src/models/qwen4exp/decode/verify/record_head.cpp
-index 183eb6a541824f9939f17880c237788cfb7d9e4d..a5fa46d09a5d50238e15cc34fb2ab3c29353ace2 100644
+index 183eb6a54..a5fa46d09 100644
 --- a/src/models/qwen4exp/decode/verify/record_head.cpp
 +++ b/src/models/qwen4exp/decode/verify/record_head.cpp
 @@ -1,3 +1,4 @@
@@ -3864,7 +3867,7 @@ index 183eb6a541824f9939f17880c237788cfb7d9e4d..a5fa46d09a5d50238e15cc34fb2ab3c2
      // ---- the head, T columns, and the argmax of each
      stamp(g.n_layers, 0);
 diff --git a/src/models/qwen4exp/decode/verify/record_layer.cpp b/src/models/qwen4exp/decode/verify/record_layer.cpp
-index a00702e96f59e26772862b3448a7c0038b7dadb7..76ac1108e76b87425f2182fbdf874f190f8a1b25 100644
+index a00702e96..76ac1108e 100644
 --- a/src/models/qwen4exp/decode/verify/record_layer.cpp
 +++ b/src/models/qwen4exp/decode/verify/record_layer.cpp
 @@ -1,3 +1,4 @@
@@ -3898,7 +3901,7 @@ index a00702e96f59e26772862b3448a7c0038b7dadb7..76ac1108e76b87425f2182fbdf874f19
      stamp(l, 16);
      bool routed = false;   // the fused read ran the router too
 diff --git a/src/models/qwen4exp/decode/verify/record_moe.cpp b/src/models/qwen4exp/decode/verify/record_moe.cpp
-index 664da994f4b3764ba5718fde74f29bf0034a581e..1147db8b4243709d21c3acf1c89d343bbb3b068e 100644
+index 664da994f..1147db8b4 100644
 --- a/src/models/qwen4exp/decode/verify/record_moe.cpp
 +++ b/src/models/qwen4exp/decode/verify/record_moe.cpp
 @@ -12,7 +12,7 @@
@@ -3929,7 +3932,7 @@ index 664da994f4b3764ba5718fde74f29bf0034a581e..1147db8b4243709d21c3acf1c89d343b
      return layer_tail(l);
  }
 diff --git a/src/models/qwen4exp/flags.cpp b/src/models/qwen4exp/flags.cpp
-index e711f68d6775f5a142ec34814d02e29f04582907..1b3aac3e3d0a0955532964b6471e603f35f48029 100644
+index e711f68d6..1b3aac3e3 100644
 --- a/src/models/qwen4exp/flags.cpp
 +++ b/src/models/qwen4exp/flags.cpp
 @@ -9,6 +9,7 @@
@@ -4008,7 +4011,7 @@ index e711f68d6775f5a142ec34814d02e29f04582907..1b3aac3e3d0a0955532964b6471e603f
      case Flag::peer_adapt_swaps: o.peer_adapt_swaps = (int) value.number; break;
 diff --git a/src/models/qwen4exp/kernels/gguf_operands.cu b/src/models/qwen4exp/kernels/gguf_operands.cu
 new file mode 100644
-index 0000000000000000000000000000000000000000..fd7dc6b0a393a44acfe2765e2f3df98c748d1bdb
+index 000000000..fd7dc6b0a
 --- /dev/null
 +++ b/src/models/qwen4exp/kernels/gguf_operands.cu
 @@ -0,0 +1,69 @@
@@ -4082,7 +4085,7 @@ index 0000000000000000000000000000000000000000..fd7dc6b0a393a44acfe2765e2f3df98c
 +}
 +} // namespace basalt::kernels
 diff --git a/src/models/qwen4exp/kernels/hc_fused_hc8.cuh b/src/models/qwen4exp/kernels/hc_fused_hc8.cuh
-index b89a8fab91d1cb805a5c040846919c977cd079ac..d2c5542beee11c3e0642b461026a59b283fdb1f3 100644
+index b89a8fab9..d2c5542be 100644
 --- a/src/models/qwen4exp/kernels/hc_fused_hc8.cuh
 +++ b/src/models/qwen4exp/kernels/hc_fused_hc8.cuh
 @@ -129,12 +129,15 @@ __global__ void hc8_dequant_bf16_kernel(const int8_t* q, const uint16_t* s, int
@@ -4105,7 +4108,7 @@ index b89a8fab91d1cb805a5c040846919c977cd079ac..d2c5542beee11c3e0642b461026a59b2
      if (g_hc8.count(w)) return;
      int dev = 0;
 diff --git a/src/models/qwen4exp/kernels/ngram.cpp b/src/models/qwen4exp/kernels/ngram.cpp
-index 77150746b210366f31874f103eddd3e101a11569..560ffdc308e6dedd33131a0d339052b97ab5afd9 100644
+index 77150746b..560ffdc30 100644
 --- a/src/models/qwen4exp/kernels/ngram.cpp
 +++ b/src/models/qwen4exp/kernels/ngram.cpp
 @@ -15,6 +15,7 @@
@@ -4214,7 +4217,7 @@ index 77150746b210366f31874f103eddd3e101a11569..560ffdc308e6dedd33131a0d339052b9
  PleIo PleTable::mode() const { return impl_->mode; }
  
 diff --git a/src/models/qwen4exp/load/dependencies.hpp b/src/models/qwen4exp/load/dependencies.hpp
-index b5d77d7a6aec22a8517dec95d1c63b5ba35fd9c2..0ea9ae771237f8fc4b60ab574956195955302566 100644
+index b5d77d7a6..0ea9ae771 100644
 --- a/src/models/qwen4exp/load/dependencies.hpp
 +++ b/src/models/qwen4exp/load/dependencies.hpp
 @@ -9,7 +9,7 @@
@@ -4236,7 +4239,7 @@ index b5d77d7a6aec22a8517dec95d1c63b5ba35fd9c2..0ea9ae771237f8fc4b60ab5749561959
  #include "basalt/core/progress.hpp"
  #include "basalt/core/device.hpp"
 diff --git a/src/models/qwen4exp/load/engine_run.cpp b/src/models/qwen4exp/load/engine_run.cpp
-index 85757beb06a940d921c3fa699361e98ad3b6c13a..0546083d571b937992e92783ed32250f71c16d6e 100644
+index 85757beb0..0546083d5 100644
 --- a/src/models/qwen4exp/load/engine_run.cpp
 +++ b/src/models/qwen4exp/load/engine_run.cpp
 @@ -19,6 +19,8 @@
@@ -4365,7 +4368,7 @@ index 85757beb06a940d921c3fa699361e98ad3b6c13a..0546083d571b937992e92783ed32250f
      bool pipe_batch_want = multi_gpu && o.gpus.cards.size() == 2 && !o.mtp.empty() && o.serve && o.batch > 1 &&
 diff --git a/src/models/qwen4exp/load/gguf_sources.hpp b/src/models/qwen4exp/load/gguf_sources.hpp
 new file mode 100644
-index 0000000000000000000000000000000000000000..71a989a924c8e5f8c607c447b3d4111e12d7d8ce
+index 000000000..71a989a92
 --- /dev/null
 +++ b/src/models/qwen4exp/load/gguf_sources.hpp
 @@ -0,0 +1,218 @@
@@ -4588,7 +4591,7 @@ index 0000000000000000000000000000000000000000..71a989a924c8e5f8c607c447b3d4111e
 +}
 +} // namespace basalt::models::qwen4exp
 diff --git a/src/models/qwen4exp/load/prompt_split.cpp b/src/models/qwen4exp/load/prompt_split.cpp
-index 458a5c45ce1e31dd3660aba79cae9b465575259c..ec62a5e3852a2f9d1cd0bf99b6db0eda968a74e4 100644
+index 458a5c45c..ec62a5e38 100644
 --- a/src/models/qwen4exp/load/prompt_split.cpp
 +++ b/src/models/qwen4exp/load/prompt_split.cpp
 @@ -7,7 +7,7 @@
@@ -4601,7 +4604,7 @@ index 458a5c45ce1e31dd3660aba79cae9b465575259c..ec62a5e3852a2f9d1cd0bf99b6db0eda
  namespace basalt::models::qwen4exp::generate {
  
 diff --git a/src/models/qwen4exp/load/sessions.cpp b/src/models/qwen4exp/load/sessions.cpp
-index 0c25e78b8d8dd7688989a581ce8fcedfa424506e..c0b54f8a29584b148199d585356f566d4c59d771 100644
+index 0c25e78b8..c0b54f8a2 100644
 --- a/src/models/qwen4exp/load/sessions.cpp
 +++ b/src/models/qwen4exp/load/sessions.cpp
 @@ -1,4 +1,6 @@
@@ -4749,7 +4752,7 @@ index 0c25e78b8d8dd7688989a581ce8fcedfa424506e..c0b54f8a29584b148199d585356f566d
          return 1;
      }
 diff --git a/src/models/qwen4exp/load/vision.cpp b/src/models/qwen4exp/load/vision.cpp
-index 825385aa30a3050a9a8cb539c3190608ea4e6293..499225fffb1779c9c79fdc7c98ffcc9d16c7ee17 100644
+index 825385aa3..499225fff 100644
 --- a/src/models/qwen4exp/load/vision.cpp
 +++ b/src/models/qwen4exp/load/vision.cpp
 @@ -55,7 +55,7 @@ int vision(Context& context) {
@@ -4785,7 +4788,7 @@ index 825385aa30a3050a9a8cb539c3190608ea4e6293..499225fffb1779c9c79fdc7c98ffcc9d
                       (double) vis_enc.weights_bytes() / 1048576.0, (double) tmp_bytes / 1073741824.0,
                       std::chrono::duration<double>(Clock::now() - t0).count());
 diff --git a/src/models/qwen4exp/load/weights.cpp b/src/models/qwen4exp/load/weights.cpp
-index 7ba762a4484a898c32dc526f2b92986be871d732..c76ec57f99e290eb6a84f537890a9915f14d47d0 100644
+index 7ba762a44..c76ec57f9 100644
 --- a/src/models/qwen4exp/load/weights.cpp
 +++ b/src/models/qwen4exp/load/weights.cpp
 @@ -1,3 +1,4 @@
@@ -4850,7 +4853,7 @@ index 7ba762a4484a898c32dc526f2b92986be871d732..c76ec57f99e290eb6a84f537890a9915
              return 2;
          }
 diff --git a/src/models/qwen4exp/meta.hpp b/src/models/qwen4exp/meta.hpp
-index 635ba5780a7bb39312bff1398fdf1acbd140ec23..0dff9b9bc53ee37f5c597d7057c923ae15065e82 100644
+index 635ba5780..0dff9b9bc 100644
 --- a/src/models/qwen4exp/meta.hpp
 +++ b/src/models/qwen4exp/meta.hpp
 @@ -74,6 +74,12 @@ inline std::string geometry_from_meta(const Meta& g, core::ModelGeometry& out) {
@@ -4867,7 +4870,7 @@ index 635ba5780a7bb39312bff1398fdf1acbd140ec23..0dff9b9bc53ee37f5c597d7057c923ae
      if (!g.get("qwen4exp.expert_count")) out.n_expert = 0;
      if (out.n_expert == 0) {
 diff --git a/src/models/qwen4exp/prefill/expert_mmq.cpp b/src/models/qwen4exp/prefill/expert_mmq.cpp
-index 0c7e62e63c9b95847dfa0ce6021a7167008b4cef..6512065db6d4e989f718b612b4c67533138d2230 100644
+index 0c7e62e63..6512065db 100644
 --- a/src/models/qwen4exp/prefill/expert_mmq.cpp
 +++ b/src/models/qwen4exp/prefill/expert_mmq.cpp
 @@ -134,7 +134,7 @@ bool Prefill::Run::Chunk::Experts::Group::compute_mmq(size_t j, const uint8_t* b
@@ -4880,7 +4883,7 @@ index 0c7e62e63c9b95847dfa0ce6021a7167008b4cef..6512065db6d4e989f718b612b4c67533
      mmq::Product dn;
      dn.w = m.grp_d; dn.type = mmq_dt; dn.w_rows = N; dn.w_cols = FF; dn.expert_bytes = mmq_db;
 diff --git a/src/models/qwen4exp/prefill/experts.hpp b/src/models/qwen4exp/prefill/experts.hpp
-index 89e0070f627229544e317c67ff682922d05efa53..0a1784df6f3e75c9c1358c71a37de0b9a2e384f2 100644
+index 89e0070f6..0a1784df6 100644
 --- a/src/models/qwen4exp/prefill/experts.hpp
 +++ b/src/models/qwen4exp/prefill/experts.hpp
 @@ -98,6 +98,12 @@ struct Prefill::Run::Chunk::Experts {
@@ -4897,7 +4900,7 @@ index 89e0070f627229544e317c67ff682922d05efa53..0a1784df6f3e75c9c1358c71a37de0b9
      const bool fp4_l = use_mmq && lay.native && mmq_gt == GGML_TYPE_NVFP4 && mmq_dt == GGML_TYPE_NVFP4 &&
                         lay.fmt[(size_t) l].tail != 0 && T >= FP4_MIN_TOKENS;
 diff --git a/src/models/qwen4exp/prefill/layer.cpp b/src/models/qwen4exp/prefill/layer.cpp
-index 185a9ff30dc78362eb48abf783ced54f14663527..97ab753e5b58860126dcf49398ec72967014fd31 100644
+index 185a9ff30..97ab753e5 100644
 --- a/src/models/qwen4exp/prefill/layer.cpp
 +++ b/src/models/qwen4exp/prefill/layer.cpp
 @@ -1,10 +1,11 @@
@@ -4947,7 +4950,7 @@ index 185a9ff30dc78362eb48abf783ced54f14663527..97ab753e5b58860126dcf49398ec7296
          if (fuse) {
              const core::LayerView vn(*m.wt, nl);
 diff --git a/src/models/qwen4exp/prefill/peer_experts.cpp b/src/models/qwen4exp/prefill/peer_experts.cpp
-index 2a4a6a53a71736f7a9e56de8d4914de367e23f0f..1280555ee79d5abee4459e4021db944a9a331646 100644
+index 2a4a6a53a..1280555ee 100644
 --- a/src/models/qwen4exp/prefill/peer_experts.cpp
 +++ b/src/models/qwen4exp/prefill/peer_experts.cpp
 @@ -64,9 +64,9 @@ bool Prefill::Run::Chunk::Experts::Group::peer_experts() {
@@ -4963,7 +4966,7 @@ index 2a4a6a53a71736f7a9e56de8d4914de367e23f0f..1280555ee79d5abee4459e4021db944a
      return P.share->run(L, m.mixed32(T, m.cs), (int) T, ex, m.Dm + (size_t) rows_local * N, m.cs, err);
  }
 diff --git a/src/models/qwen4exp/qwen4exp.cmake b/src/models/qwen4exp/qwen4exp.cmake
-index 7e7546467c4dd1b807dd0221cec8bb0283d7b9e6..9e1bf262ea87bf2dc95028262011551056106450 100644
+index 7e7546467..9e1bf262e 100644
 --- a/src/models/qwen4exp/qwen4exp.cmake
 +++ b/src/models/qwen4exp/qwen4exp.cmake
 @@ -36,7 +36,7 @@ add_library(model_qwen4exp_kernels STATIC
@@ -4976,7 +4979,7 @@ index 7e7546467c4dd1b807dd0221cec8bb0283d7b9e6..9e1bf262ea87bf2dc950282620115510
    src/models/qwen4exp/kernels/qsa_dec_fused.cu
    src/models/qwen4exp/kernels/q5k_head.cu
 diff --git a/src/models/qwen4exp/serve/engine.hpp b/src/models/qwen4exp/serve/engine.hpp
-index 6e15411e5be6c0d28cfd9501c9897f4d30843fb2..66b3bad48498709714a676501d5a0eddc93ac94e 100644
+index 6e15411e5..66b3bad48 100644
 --- a/src/models/qwen4exp/serve/engine.hpp
 +++ b/src/models/qwen4exp/serve/engine.hpp
 @@ -13,7 +13,7 @@
@@ -4989,7 +4992,7 @@ index 6e15411e5be6c0d28cfd9501c9897f4d30843fb2..66b3bad48498709714a676501d5a0edd
  #include "basalt/core/window_parts.hpp"
  #include "basalt/program/grammar/guard.hpp"
 diff --git a/src/models/qwen4exp/serve/session.hpp b/src/models/qwen4exp/serve/session.hpp
-index 88b4780d30db6059e8f5508917cb305c184dbc31..724fbd035b74a97b6c019491bbdaf164baba95f0 100644
+index 88b4780d3..724fbd035 100644
 --- a/src/models/qwen4exp/serve/session.hpp
 +++ b/src/models/qwen4exp/serve/session.hpp
 @@ -14,6 +14,7 @@ public:
@@ -5001,7 +5004,7 @@ index 88b4780d30db6059e8f5508917cb305c184dbc31..724fbd035b74a97b6c019491bbdaf164
      void end_prompt() override;
      void admissions_follow(bool more) override { e_.keep_own_ = more; }
 diff --git a/src/platform/file.cpp b/src/platform/file.cpp
-index 83329403490ea4bffaf2d18b647b82d8f6deee1d..2b1b81c94c009b712bd7cdfd6a27c269dc319420 100644
+index 833294034..2b1b81c94 100644
 --- a/src/platform/file.cpp
 +++ b/src/platform/file.cpp
 @@ -219,6 +219,22 @@ int64_t pread(int fd, void* dst, size_t n, uint64_t off) {
@@ -5048,7 +5051,7 @@ index 83329403490ea4bffaf2d18b647b82d8f6deee1d..2b1b81c94c009b712bd7cdfd6a27c269
      struct stat st{};
      if (::stat(path.c_str(), &st) != 0 || !S_ISREG(st.st_mode) || st.st_size < 0) return false;
 diff --git a/src/prefill/moe_mmq.cu b/src/prefill/moe_mmq.cu
-index 10076e39197c2520c57153d13cf0dd823f9b5e3e..a5f62ed94b52e3f4c05fe9406463461cfdd40ee2 100644
+index 10076e391..a5f62ed94 100644
 --- a/src/prefill/moe_mmq.cu
 +++ b/src/prefill/moe_mmq.cu
 @@ -105,7 +105,8 @@ __global__ void q2_kernel(const uint8_t* __restrict__ blob, uint16_t* __restrict
@@ -5099,7 +5102,7 @@ index 10076e39197c2520c57153d13cf0dd823f9b5e3e..a5f62ed94b52e3f4c05fe9406463461c
  }
  
 diff --git a/src/program/cli/arguments.cpp b/src/program/cli/arguments.cpp
-index 68b591523a7a0f4d94b0b56237d8702d98968c1f..6ee19672f9a2f101af1d28d02a6e2412d3c47d7d 100644
+index 68b591523..6ee19672f 100644
 --- a/src/program/cli/arguments.cpp
 +++ b/src/program/cli/arguments.cpp
 @@ -36,6 +36,45 @@ std::optional<int> store_flag(const model::FlagRow& row, const model::FlagValue&
@@ -5149,7 +5152,7 @@ index 68b591523a7a0f4d94b0b56237d8702d98968c1f..6ee19672f9a2f101af1d28d02a6e2412
          if (have_tokens) { basalt::log::error("basalt", "supply one token input only"); return 2; }
          std::string e;
 diff --git a/src/program/cli/flag_help.inc b/src/program/cli/flag_help.inc
-index 561032f68de33ac91db42abb19875fea167016fc..78bbc407ca020a9df2993a7e7da970d13eddc397 100644
+index 561032f68..78bbc407c 100644
 --- a/src/program/cli/flag_help.inc
 +++ b/src/program/cli/flag_help.inc
 @@ -92,8 +92,8 @@
@@ -5182,7 +5185,7 @@ index 561032f68de33ac91db42abb19875fea167016fc..78bbc407ca020a9df2993a7e7da970d1
  "                       format; --control-vector FILE = scale 1).  --serve: requests switch it (cvec=0|1)\n"
  "  --control-vector-layer-range A B  the layers it follows (inclusive; default 1 .. the last)\n"
 diff --git a/src/program/cli/startup.cpp b/src/program/cli/startup.cpp
-index 96c99e29a480f911c92a39ebad1e3f61365cec02..5868aef54484936fc71867f97c0d4aaa1e8a3fb0 100644
+index 96c99e29a..5868aef54 100644
 --- a/src/program/cli/startup.cpp
 +++ b/src/program/cli/startup.cpp
 @@ -44,6 +44,12 @@ std::optional<int> resolve_adapter(const std::string& path, const model::ModelAd
@@ -5199,7 +5202,7 @@ index 96c99e29a480f911c92a39ebad1e3f61365cec02..5868aef54484936fc71867f97c0d4aaa
      return std::nullopt;
  }
 diff --git a/src/program/generate/adapter.cpp b/src/program/generate/adapter.cpp
-index 78f83873db6ce3b73552a17a1493c9f3109e5f6c..1b8d39a38f5804adc7234a8f6f1879deba99242e 100644
+index 78f83873d..1b8d39a38 100644
 --- a/src/program/generate/adapter.cpp
 +++ b/src/program/generate/adapter.cpp
 @@ -442,6 +442,8 @@ bool load_request(const basalt::program::CommonOptions& o, const basalt::core::M
@@ -5211,8 +5214,41 @@ index 78f83873db6ce3b73552a17a1493c9f3109e5f6c..1b8d39a38f5804adc7234a8f6f1879de
      lreq.kv_resident = o.kv_resident;
      lreq.kv_floor = o.kv_floor;
      lreq.diag_rows = o.diag_rows;
+diff --git a/src/program/serve/request.hpp b/src/program/serve/request.hpp
+index fccfee664..54237edfc 100644
+--- a/src/program/serve/request.hpp
++++ b/src/program/serve/request.hpp
+@@ -79,6 +79,8 @@ protected:
+     std::vector<int32_t> ids32{};
+     Clock::time_point r0{};
+     bool want_cvec{};
++    // The current output is steered, while all reusable prompt checkpoints are neutral.
++    bool steer_decode{};
+     int slot_b{};
+     bool in_slot{};
+     bool slot_swapped{};
+diff --git a/src/program/serve/request_finish.cpp b/src/program/serve/request_finish.cpp
+index fcd217dcc..a54768a9b 100644
+--- a/src/program/serve/request_finish.cpp
++++ b/src/program/serve/request_finish.cpp
+@@ -59,7 +59,14 @@ Flow Request::complete() {
+     runtime_.ckd_finish();
+     // A stopped read still owns the cells before its completed checkpoints. Rewind its running state before its
+     // slot keeps them, rather than holding those checkpoints with an invalid live conversation (which no park moves out).
+-    if (cancelled && yielded_at < 0 && runtime_.o.prompt_cache > 0) {
++    // Discard all generated KV after a steered response. Only the neutral prompt may be reused.
++    if (steer_decode) {
++        set_cvec();
++        runtime_.live_ok = false;
++        runtime_.live.clear();
++        runtime_.live_imgs.clear();
++    }
++    if ((cancelled || steer_decode) && yielded_at < 0 && runtime_.o.prompt_cache > 0) {
+         if (const ConvCheckpoint* c = stopped_prompt_checkpoint(runtime_.checks)) {
+             if (!checkpoint_mount(*c)) {
+                 basalt::log::warn("basalt serve", "restoring a stopped prompt checkpoint failed (%s); the slot's prefix is dropped",
 diff --git a/src/program/serve/request_parse.cpp b/src/program/serve/request_parse.cpp
-index 15c6209e1db471e60a189461c9dc31f2df07ce6a..25f5a7a163f9a7b6931cc311b3692d4848160443 100644
+index 15c6209e1..25f5a7a16 100644
 --- a/src/program/serve/request_parse.cpp
 +++ b/src/program/serve/request_parse.cpp
 @@ -52,7 +52,7 @@ Flow Request::parse() {
@@ -5225,10 +5261,19 @@ index 15c6209e1db471e60a189461c9dc31f2df07ce6a..25f5a7a163f9a7b6931cc311b3692d48
      // ppl=K [ppl_t=T]: quality gate (basalt/program/ppl_gate.hpp) - chunk K of --ppl-base, the rest of
      // the chunk teacher-forced through verify windows of T tokens, every token committed; ppl_score=0 forces
 diff --git a/src/program/serve/session_engine.cpp b/src/program/serve/session_engine.cpp
-index 052ecdf470ff800f48590bda610ee747ceaede8b..9d9a2b39c60a4c1e3981cee36f674a104fddb7ac 100644
+index 052ecdf47..e61b7f452 100644
 --- a/src/program/serve/session_engine.cpp
 +++ b/src/program/serve/session_engine.cpp
-@@ -30,11 +30,35 @@ int SessionRuntime::init_before_input() {
+@@ -5,6 +5,8 @@
+ namespace basalt::program::serve {
+ 
+ int SessionRuntime::init_before_input() {
++    // One-slot launches can use the solo protocol and rewind to the neutral prompt after decode.
++    if (o.batch == 1 && decode_only_vector(model_.desc(), o)) o.batch = 0;
+     if (sessions_.size() != (size_t) std::max(o.batch, 1)) {   // the start makes one per slot
+         basalt::log::error("basalt serve", "the model has %zu sessions for %d slots", sessions_.size(), std::max(o.batch, 1));
+         return 1;
+@@ -30,11 +32,37 @@ int SessionRuntime::init_before_input() {
          const auto t0 = Clock::now();
          std::string text = "basalt conversation state " + model_.desc().arch + " vision_in_engine " + (o.vision_in_engine ? "1" : "0");
          if (const std::string rope = basalt::model::rope_flag_words(o.rope); !rope.empty()) text += " " + rope;
@@ -5245,7 +5290,9 @@ index 052ecdf470ff800f48590bda610ee747ceaede8b..9d9a2b39c60a4c1e3981cee36f674a10
 +            text += " external-engram " + table;
 +        }
 +        const auto& cv = o.control_vector;
-+        if (!cv.files.empty()) {
++        const bool neutral_prefix = decode_only_vector(model_.desc(), o);
++        if (neutral_prefix) basalt::log::info("basalt serve", "DSH decode vector: neutral prefill enabled");
++        if (!cv.files.empty() && !neutral_prefix) {
 +            text += " cvec " + std::to_string(cv.first) + " " + std::to_string(cv.last) + " " +
 +                    std::to_string(cv.mode) + " " + std::to_string(cv.single);
 +            for (const auto& [path, scale] : cv.files) {
@@ -5265,20 +5312,56 @@ index 052ecdf470ff800f48590bda610ee747ceaede8b..9d9a2b39c60a4c1e3981cee36f674a10
              basalt::log::warn("basalt serve", "conversation cache on disk off: --prompt-cache 0");
          } else if (!disk.open(o.conversation_cache_dir, identity, (uint64_t) o.conversation_cache_disk_mib << 20, de)) {
              basalt::log::warn("basalt serve", "conversation cache on disk off: %s", de.c_str());
+diff --git a/src/program/serve/session_request.cpp b/src/program/serve/session_request.cpp
+index 326dd6ef9..f958453be 100644
+--- a/src/program/serve/session_request.cpp
++++ b/src/program/serve/session_request.cpp
+@@ -276,6 +276,8 @@ void SessionRequest::retain_image() {
+ Flow SessionRequest::prompt_end() {
+     rt_.session().admissions_follow(runtime_.admit_hold);
+     rt_.session().end_prompt();
++    steer_decode = decode_vector_mode() && req_cvec == 1 && !cancelled;
++    if (steer_decode) rt_.session().set_control_vector(true);
+     rt_.session().admissions_follow(false);
+     return Flow::proceed;
+ }
 diff --git a/src/program/serve/session_runtime.hpp b/src/program/serve/session_runtime.hpp
-index ed19416e51c28304852002c451ccdeeb37ec4e93..0d06c1130135b48611292ae3b8fd724a2614edfe 100644
+index ed19416e5..ab1f3e3f1 100644
 --- a/src/program/serve/session_runtime.hpp
 +++ b/src/program/serve/session_runtime.hpp
-@@ -320,6 +320,7 @@ private:
+@@ -37,6 +37,16 @@ namespace basalt::program::serve {
+ 
+ constexpr int32_t kEmbeddingsMagic = 0x31455653;
+ 
++// Only the dedicated decode vectors are safe for neutral checkpoint sharing.
++inline bool decode_only_vector(const basalt::model::ModelDesc& desc, const CommonOptions& o) {
++    if (o.batch > 1 || o.control_vector.mode != 1 || o.control_vector.files.size() != 1) return false;
++    const auto& name = o.control_vector.files.front().first;
++    if (desc.arch == "deepseek41") return name.ends_with("/deepseek-1214-decode-direction.gguf");
++    if (desc.arch != "qwen4exp") return false;
++    return (desc.n_layers == 48 && desc.n_embd == 2560 && name.ends_with("/flash-next-decode-direction.gguf")) ||
++           (desc.n_layers == 40 && desc.n_embd == 2048 && name.ends_with("/qwen4-35b-decode-direction.gguf"));
++}
++
+ class SessionRuntime;
+ 
+ /// A picture's (or a video group's) embedding rows, placed at prompt position `at`, and its grid.
+@@ -320,6 +330,13 @@ private:
      Flow complete_begin() override;
      Flow make_room() override;
      bool release_room() override;
-+    bool cvec_wanted() const override { return req_cvec < 0 ? rt_.session().writer_edit_default() : req_cvec != 0; }
++    bool decode_vector_mode() const {
++        return decode_only_vector(rt_.desc(), runtime_.o);
++    }
++    bool cvec_wanted() const override {
++        if (decode_vector_mode()) return false;
++        return req_cvec < 0 ? rt_.session().writer_edit_default() : req_cvec != 0;
++    }
      void set_cvec() override { rt_.session().set_control_vector(want_cvec); }
      bool checkpoint_mount(const ConvCheckpoint& c) override;
      Flow set_sampling() override;
 diff --git a/src/vision/encoder_cuda.cu b/src/vision/encoder_cuda.cu
-index 2e3a42bfb424b2950dde3c25ee848f49aadfd6ba..711714fd043ac5d852ac2783049613e98e2c6600 100644
+index 2e3a42bfb..711714fd0 100644
 --- a/src/vision/encoder_cuda.cu
 +++ b/src/vision/encoder_cuda.cu
 @@ -33,6 +33,16 @@ namespace basalt::vision {
@@ -5457,7 +5540,7 @@ index 2e3a42bfb424b2950dde3c25ee848f49aadfd6ba..711714fd043ac5d852ac2783049613e9
  bool CudaEncoder::attach(void* arena, size_t bytes, int max_tokens, std::string& err) {
 diff --git a/src/vision/encoder_cuda_resident.cuh b/src/vision/encoder_cuda_resident.cuh
 new file mode 100644
-index 0000000000000000000000000000000000000000..96ea3bd0d880c70e2db078fe00f10d1148f726dc
+index 000000000..96ea3bd0d
 --- /dev/null
 +++ b/src/vision/encoder_cuda_resident.cuh
 @@ -0,0 +1,21 @@
@@ -5483,7 +5566,7 @@ index 0000000000000000000000000000000000000000..96ea3bd0d880c70e2db078fe00f10d11
 +
 +    size_t borrowed_weight_bytes() const { return resident_image ? 0 : dev_weights(); }
 diff --git a/tests/core/conversation_store_test.cpp b/tests/core/conversation_store_test.cpp
-index 31b79ddc4f0e12a7a8ffe62365f3d1de503b8053..4276358c537f0ecbb880c351a921ebd9c51316ba 100644
+index 31b79ddc4..4276358c5 100644
 --- a/tests/core/conversation_store_test.cpp
 +++ b/tests/core/conversation_store_test.cpp
 @@ -13,6 +13,7 @@
@@ -5528,7 +5611,7 @@ index 31b79ddc4f0e12a7a8ffe62365f3d1de503b8053..4276358c537f0ecbb880c351a921ebd9
      for (size_t i = 0; i < ids.size(); ++i) ids[i] = (int32_t) (i * 7 + 3);
      const SavedConversation src = [&] {   // its live end far past the last checkpoint
 diff --git a/tests/core/expert_layout_test.cpp b/tests/core/expert_layout_test.cpp
-index be9f9945302e3a4c1cf809c57d1f1d819e3f03af..126d5aca94c9fae6c1c02e2af01fd2b8e1dfc1bd 100644
+index be9f99453..126d5aca9 100644
 --- a/tests/core/expert_layout_test.cpp
 +++ b/tests/core/expert_layout_test.cpp
 @@ -108,6 +108,12 @@ void refusals() {
@@ -5545,7 +5628,7 @@ index be9f9945302e3a4c1cf809c57d1f1d819e3f03af..126d5aca94c9fae6c1c02e2af01fd2b8
      check(!load(std::string(), 2, 512, err), "an empty layout is refused");
      check(!load(layout(5, blob, "").substr(0, layout(5, blob, "").rfind("1 12 7")), 2, 512, err),
 diff --git a/tests/core/expert_tier_test.cpp b/tests/core/expert_tier_test.cpp
-index edafb4e1d22944fbbfa22ce29dffd13f4b6f9b74..eeac314e3ab2901a39a422a54ccd1b0dae7236e2 100644
+index edafb4e1d..eeac314e3 100644
 --- a/tests/core/expert_tier_test.cpp
 +++ b/tests/core/expert_tier_test.cpp
 @@ -5,6 +5,7 @@
@@ -5639,7 +5722,7 @@ index edafb4e1d22944fbbfa22ce29dffd13f4b6f9b74..eeac314e3ab2901a39a422a54ccd1b0d
          core::ExpertTierSpec spec;
          spec.area = "basalt test";
 diff --git a/tests/core/tier_policy_test.cpp b/tests/core/tier_policy_test.cpp
-index 62ac711982b88d51255e873d50399a1fd01a84d8..6fd459c0788fa4ea28a1ed7998030726a6161d78 100644
+index 62ac71198..6fd459c07 100644
 --- a/tests/core/tier_policy_test.cpp
 +++ b/tests/core/tier_policy_test.cpp
 @@ -95,6 +95,11 @@ int main() {
@@ -5655,7 +5738,7 @@ index 62ac711982b88d51255e873d50399a1fd01a84d8..6fd459c0788fa4ea28a1ed7998030726
      CHECK(adaptive_bus_count(1, 0, kBusShareMin) == 0);   // single miss stays on the CPU (matches bus_count)
      CHECK(adaptive_bus_count(6, 0, kBusShareMin) == 1);   // small-K T=1 window (e.g. deepseek41 K=6) still probes the bus at the floor
 diff --git a/tests/cuda/prefill_mmq_nvfp4_test.cpp b/tests/cuda/prefill_mmq_nvfp4_test.cpp
-index a942910d38175ab1c0232f01a6ab018648159fd2..1e0839bf3c2ddf74f4aaee8a69a98d8472b951fb 100644
+index a942910d3..1e0839bf3 100644
 --- a/tests/cuda/prefill_mmq_nvfp4_test.cpp
 +++ b/tests/cuda/prefill_mmq_nvfp4_test.cpp
 @@ -54,6 +54,31 @@ struct Dev {
@@ -5699,7 +5782,7 @@ index a942910d38175ab1c0232f01a6ab018648159fd2..1e0839bf3c2ddf74f4aaee8a69a98d84
          if (do_bench) bench(s);
          cudaStreamDestroy(s);
 diff --git a/tests/kernels/dequant_bf16_test.cpp b/tests/kernels/dequant_bf16_test.cpp
-index f8bffd4137873994acca16e2a0030007ba4c2faa..0b63d234f52ede3df06c23e025ac1c53b7fa9d05 100644
+index f8bffd413..0b63d234f 100644
 --- a/tests/kernels/dequant_bf16_test.cpp
 +++ b/tests/kernels/dequant_bf16_test.cpp
 @@ -20,6 +20,13 @@
@@ -5742,7 +5825,7 @@ index f8bffd4137873994acca16e2a0030007ba4c2faa..0b63d234f52ede3df06c23e025ac1c53
  
  int main(int argc, char** argv) {
 diff --git a/tests/kernels/native_expert_bench.cpp b/tests/kernels/native_expert_bench.cpp
-index 0ea1c13dd753490b54107b20bf4d05dbb1bf5a36..8ed272c0ce2e3c877992562c62123e9949ad12ec 100644
+index 0ea1c13dd..8ed272c0c 100644
 --- a/tests/kernels/native_expert_bench.cpp
 +++ b/tests/kernels/native_expert_bench.cpp
 @@ -62,6 +62,12 @@ int main(int argc, char** argv) {
@@ -5759,7 +5842,7 @@ index 0ea1c13dd753490b54107b20bf4d05dbb1bf5a36..8ed272c0ce2e3c877992562c62123e99
          if (!cpu::native_fmt((int) t[0]->type, (int) t[2]->type, H, FF_FULL, ff, err)) {
              std::printf("layer %d: %s\n", l, err.c_str()); ++failures; continue;
 diff --git a/tests/kernels/native_expert_parity.cpp b/tests/kernels/native_expert_parity.cpp
-index f7e45739ddd410342c14296aea335e4d1e58cd38..11737b60a1b188c42098aa679672f9dee341acd8 100644
+index f7e45739d..11737b60a 100644
 --- a/tests/kernels/native_expert_parity.cpp
 +++ b/tests/kernels/native_expert_parity.cpp
 @@ -199,6 +199,12 @@ int main(int argc, char** argv) {
@@ -5776,7 +5859,7 @@ index f7e45739ddd410342c14296aea335e4d1e58cd38..11737b60a1b188c42098aa679672f9de
              std::memcpy(blob.data(), data[0] + (size_t) E * f.up_off, f.up_off);
              std::memcpy(blob.data() + f.up_off, data[1] + (size_t) E * f.up_off, f.up_off);
 diff --git a/tests/kernels/native_expert_parity_gpu_pair.cpp b/tests/kernels/native_expert_parity_gpu_pair.cpp
-index 37f06b86a4582ef3f0382f6f8c88ef3a1a079f2e..a54c2922aa829aea35d806f0cb80de21d37211fc 100644
+index 37f06b86a..a54c2922a 100644
 --- a/tests/kernels/native_expert_parity_gpu_pair.cpp
 +++ b/tests/kernels/native_expert_parity_gpu_pair.cpp
 @@ -10,6 +10,13 @@ int check_blob(const cpu::NativeFmt& f, const std::vector<uint8_t>& blob, int se
@@ -5889,7 +5972,7 @@ index 37f06b86a4582ef3f0382f6f8c88ef3a1a079f2e..a54c2922aa829aea35d806f0cb80de21
  }
  
 diff --git a/tests/models/qwen4exp/dflash2_checks_test.cpp b/tests/models/qwen4exp/dflash2_checks_test.cpp
-index e0cec2e64cc0eda8c33acfc6c551cfcaeecf3163..b5105cc690c7f6113f952c92ebc348c735e17f51 100644
+index e0cec2e64..b5105cc69 100644
 --- a/tests/models/qwen4exp/dflash2_checks_test.cpp
 +++ b/tests/models/qwen4exp/dflash2_checks_test.cpp
 @@ -21,7 +21,29 @@ static Json entry(const std::string& text) {
@@ -5923,7 +6006,7 @@ index e0cec2e64cc0eda8c33acfc6c551cfcaeecf3163..b5105cc690c7f6113f952c92ebc348c7
      uint64_t off = 7;
      Json ok = entry("{\"offset\": 4096, \"bytes\": 8192}");
 diff --git a/tests/models/qwen4exp/kernels/cvec_parity.cpp b/tests/models/qwen4exp/kernels/cvec_parity.cpp
-index 08a28cf573b057135937bc56378bf2e28412896e..22e43377f6ea9a35e67a4154456fca79011dd9b3 100644
+index 08a28cf57..22e43377f 100644
 --- a/tests/models/qwen4exp/kernels/cvec_parity.cpp
 +++ b/tests/models/qwen4exp/kernels/cvec_parity.cpp
 @@ -5,7 +5,7 @@
@@ -5996,7 +6079,7 @@ index 08a28cf573b057135937bc56378bf2e28412896e..22e43377f6ea9a35e67a4154456fca79
  }
 diff --git a/tests/models/qwen4exp/kernels/gguf_operands_test.cpp b/tests/models/qwen4exp/kernels/gguf_operands_test.cpp
 new file mode 100644
-index 0000000000000000000000000000000000000000..e626b1b5a88abd96aa3b925ffcf53cd8101d671a
+index 000000000..e626b1b5a
 --- /dev/null
 +++ b/tests/models/qwen4exp/kernels/gguf_operands_test.cpp
 @@ -0,0 +1,44 @@
@@ -6045,7 +6128,7 @@ index 0000000000000000000000000000000000000000..e626b1b5a88abd96aa3b925ffcf53cd8
 +    return 0;
 +}
 diff --git a/tests/program/flag_dump.cpp b/tests/program/flag_dump.cpp
-index 114c678e5af288b22bdaba5c4daac31efb082017..bf256bde77dd743c4a66a26f428c524ae48f1ff2 100644
+index 114c678e5..bf256bde7 100644
 --- a/tests/program/flag_dump.cpp
 +++ b/tests/program/flag_dump.cpp
 @@ -116,9 +116,9 @@ void dump_qwen4exp(const basalt::models::qwen4exp::Options& o) {
@@ -6061,3 +6144,324 @@ index 114c678e5af288b22bdaba5c4daac31efb082017..bf256bde77dd743c4a66a26f428c524a
  }
  #endif
  
+
+From a3f2ece7c8e557b2f648a296f6b770bc5529f6aa Mon Sep 17 00:00:00 2001
+From: Codex <codex@localhost>
+Date: Sat, 19 Dec 2026 01:04:53 -0800
+Subject: [PATCH 2/5] deepseek41: omit inactive steering launches and key fused
+ graphs by layer state
+
+---
+ src/models/deepseek41/session.cpp          | 6 ++++--
+ src/models/deepseek41/session_batch.cpp    | 1 +
+ src/models/deepseek41/session_internal.hpp | 6 +++++-
+ src/models/deepseek41/session_prompt.cpp   | 3 ++-
+ src/models/deepseek41/session_step.cpp     | 6 ++++--
+ 5 files changed, 16 insertions(+), 6 deletions(-)
+
+diff --git a/src/models/deepseek41/session.cpp b/src/models/deepseek41/session.cpp
+index ce5b3bfb9..666bcbaa6 100644
+--- a/src/models/deepseek41/session.cpp
++++ b/src/models/deepseek41/session.cpp
+@@ -163,8 +163,10 @@ bool Session::init_card(int card, std::string& err) {
+             return false;
+         }
+     const size_t n = (size_t) g_.n_embd;
+-    head_g_.assign((size_t) g_.n_layers * 2 * kMaxWindow * 2, nullptr);   // [lossy][T - 1][layer][with previous tail]
+-    tail_g_.assign((size_t) g_.n_layers * kMaxWindow, nullptr);
++    // A captured tail includes the steering launch only when requested. Graph handles are populated lazily.
++    const size_t variants = direction_enabled_[card] ? 2 : 1;
++    head_g_.assign(variants * g_.n_layers * 2 * kMaxWindow * 2, nullptr);   // [steering][lossy][T-1][layer][prev]
++    tail_g_.assign(variants * g_.n_layers * kMaxWindow, nullptr);
+     constexpr int W = kMaxWindow;
+     // the session's own rows that live with its conversation, in the card's region of it: the logits on the head card,
+     // the drafter's feature rows on every card whose target layers tap them
+diff --git a/src/models/deepseek41/session_batch.cpp b/src/models/deepseek41/session_batch.cpp
+index 8e14f7144..1cc15e53a 100644
+--- a/src/models/deepseek41/session_batch.cpp
++++ b/src/models/deepseek41/session_batch.cpp
+@@ -216,6 +216,7 @@ void Session::batch_ffn_post(const model::BatchView& v, int layer, void* st) {
+     for (int i = 0; i < v.n; ++i) {
+         const auto& seg = v.w.segs[(size_t) i];
+         const auto* session = static_cast<const Session*>(v.ss[i]);
++        if (!session->direction_on_) continue;
+         kernels::cvec_apply(x_ + seg.row0 * stride, layer, seg.rows, stride, nullptr, 0, nullptr, 0,
+                             false, st, session->direction_enabled_[card_]);
+     }
+diff --git a/src/models/deepseek41/session_internal.hpp b/src/models/deepseek41/session_internal.hpp
+index 9767e4114..5bd6af2d8 100644
+--- a/src/models/deepseek41/session_internal.hpp
++++ b/src/models/deepseek41/session_internal.hpp
+@@ -309,10 +309,14 @@ private:
+         return true;
+     }
+ 
++    bool steer_layer(int il) const {
++        return direction_on_ && direction_enabled_[card_] && kernels::cvec().covers(il);
++    }
+     int graph_row(int T) const { return T - 1; }
+     bool run_head(int il, int64_t pos, int32_t token, bool with_prev_tail, int T = 1);
+     bool run_tail(int il, int64_t pos, int T = 1) {
+-        return run_graph(tail_g_[(size_t) graph_row(T) * g_.n_layers + il], [&]() { return enqueue_tail(il, pos, stream_, T); });
++        const size_t bank = steer_layer(il) ? kMaxWindow : 0;
++        return run_graph(tail_g_[(bank + graph_row(T)) * g_.n_layers + il], [&]() { return enqueue_tail(il, pos, stream_, T); });
+     }
+     bool step_prompt_tokens(const int32_t* tokens, int n, int64_t pos, const std::function<void(int)>& progress,
+                             const std::function<bool()>& stop, std::string& err);
+diff --git a/src/models/deepseek41/session_prompt.cpp b/src/models/deepseek41/session_prompt.cpp
+index 3cc76afee..6c9982ee7 100644
+--- a/src/models/deepseek41/session_prompt.cpp
++++ b/src/models/deepseek41/session_prompt.cpp
+@@ -71,6 +71,7 @@ model::Result Session::prefill_chunk(const model::PrefillRequest& r) {
+             prefill_->live = r.live;
+             prefill_->stop = r.stop;
+             tap_features();
++            for (int c = 0; c < nc_; ++c) prefill_->direction_enabled[c] = direction_on_ ? direction_enabled_[c] : nullptr;
+             if (!prefill_->run(r.tokens, batched, r.pos, r.rows_after, hist_, err, r.next_tokens, r.next_n))
+                 return prompt_failed(err);
+             kv_valid_ = (int64_t) hist_.size();
+@@ -233,6 +234,7 @@ model::Result Session::prefill_embeddings(const float* rows, int n_rows, int64_t
+     }
+     if (split_) prefill_->open_split_shares(n_rows);
+     tap_features();
++    for (int c = 0; c < nc_; ++c) prefill_->direction_enabled[c] = direction_on_ ? direction_enabled_[c] : nullptr;
+     if (!prefill_->run_embeddings(rows, n_rows, pos, hist_, err)) return prompt_failed(err);
+     kv_valid_ = (int64_t) hist_.size();
+     close_prompt_path(/*reset_prompt=*/false);
+@@ -295,7 +297,6 @@ bool Session::make_prefill_fit(int tokens, std::string& err) {
+         LayerOps* ops_a[2] = {op_[0].get(), op_[1].get()};
+         void* sts[2] = {stream_on(0), stream_on(head_)};
+         prefill_ = split_ ? make_prefill(m_, ops_a, sts, cap, e) : make_prefill(m_, *op_[0], stream_on(0), cap, e);
+-        if (prefill_) for (int c = 0; c < nc_; ++c) prefill_->direction_enabled[c] = direction_enabled_[c];
+         const uint64_t after = prefillp::chunk_bytes(d, cap, plan_t) - prefillp::workspace_bytes(d, cap) + margin;
+         bool fits = prefill_ != nullptr;
+         for (int c = 0; fits && c < nc_; ++c) {
+diff --git a/src/models/deepseek41/session_step.cpp b/src/models/deepseek41/session_step.cpp
+index 8e217cf7d..761bb2622 100644
+--- a/src/models/deepseek41/session_step.cpp
++++ b/src/models/deepseek41/session_step.cpp
+@@ -188,7 +188,7 @@ bool Session::enqueue_tail(int il, int64_t pos, void* st, int T) {
+         add(moe_out_, sh_out_, ffn_sum_, (int) n, st);
+     }
+     hc_post(ffn_sum_, x2_, coef_f_[il & 1], kHcCoef, T, (int) n, x_, st);
+-    if (direction_enabled_[card_] && kernels::cvec().covers(il))
++    if (steer_layer(il))
+         kernels::cvec_apply(x_, il, T, kHcMult * n, nullptr, 0, nullptr, 0, false, st, direction_enabled_[card_]);
+     dump("l_out", il, pos, x_, 4 * n * sizeof(float));
+     return true;
+@@ -196,7 +196,9 @@ bool Session::enqueue_tail(int il, int64_t pos, void* st, int T) {
+ 
+ bool Session::run_head(int il, int64_t pos, int32_t token, bool with_prev_tail, int T) {
+     const size_t lossy = lossy_ ? (size_t) g_.n_layers * 2 * kMaxWindow : 0;
+-    return run_graph(head_g_[lossy + (((size_t) graph_row(T) * g_.n_layers) + il) * 2 + (with_prev_tail ? 1 : 0)],
++    // A fused head captures the preceding layer's tail too.
++    const size_t bank = with_prev_tail && il > 0 && steer_layer(il - 1) ? (size_t) g_.n_layers * 4 * kMaxWindow : 0;
++    return run_graph(head_g_[bank + lossy + (((size_t) graph_row(T) * g_.n_layers) + il) * 2 + (with_prev_tail ? 1 : 0)],
+                      [&]() { return enqueue_head(il, pos, token, stream_, with_prev_tail, T); });
+ }
+ 
+
+From eb4ce3a12389d3def4721a75aa72f1b007cb9008 Mon Sep 17 00:00:00 2001
+From: Codex <codex@localhost>
+Date: Sat, 19 Dec 2026 01:11:14 -0800
+Subject: [PATCH 3/5] serve: translate refusal reasoning to a request-local
+ vector selection
+
+---
+ serve/engine/process.py              |  1 +
+ serve/handler.py                     |  3 +++
+ serve/reasoning_vector.py            | 16 ++++++++++++++++
+ serve/tests/test_reasoning_vector.py | 20 ++++++++++++++++++++
+ 4 files changed, 40 insertions(+)
+ create mode 100644 serve/reasoning_vector.py
+ create mode 100644 serve/tests/test_reasoning_vector.py
+
+diff --git a/serve/engine/process.py b/serve/engine/process.py
+index c1e935e96..05b29c556 100644
+--- a/serve/engine/process.py
++++ b/serve/engine/process.py
+@@ -221,6 +221,7 @@ class ProcessEngine(EngineControl, EngineSlots, EngineBatch, EngineSolo):
+                  env: dict | None = None, lazy: bool = False):
+         self.spawn = (engine_bin, list(args), cwd, log, env)   # to start it again
+         self.model_path = flag_value(args, "--model") or ""
++        self.has_reasoning_vector = any(flag_value(args, key) for key in ("--control-vector", "--control-vector-scaled"))
+         self.quit_s = QUIT_DISK_S if (flag_value(args, "--conversation-cache-disk-mib") or "0") != "0" else QUIT_S
+         self.log_path = log
+         if "slot_cv" not in self.__dict__:               # restart() wakes waiters even when the start failed
+diff --git a/serve/handler.py b/serve/handler.py
+index 159ed96c0..a16a3b3fb 100644
+--- a/serve/handler.py
++++ b/serve/handler.py
+@@ -29,6 +29,7 @@ from serve.service import Service
+ from serve.util.ui_state import UIState, stream_state
+ from serve.handler_body import BadBody, body_reading
+ from serve.handler_chat import ChatRoutes
++from serve.reasoning_vector import resolve_vector_effort
+ from serve.handler_pages import CONTROL_BODY_MAX, page_routes
+ from serve.handler_raw import RawRoutes
+ from serve.api.openapi import docs_page, spec as openapi_spec
+@@ -761,6 +762,8 @@ def make_handler(target: Service | Router, surface=None, web_port=None, api_scri
+                     return
+                 if path in ("/v1/chat/completions", "/v1/messages", "/v1/responses"):
+                     self.svc.monitor.begin(path, req)
++                if path in ("/v1/chat/completions", "/v1/responses", "/apply-template"):
++                    req = resolve_vector_effort(req, getattr(self.svc.engine, "has_reasoning_vector", False))
+                 self.svc.request_ctx.path = path
+                 self.svc.request_ctx.model = self.svc.model  # always the served name, never the requested one
+                 self.svc.request_ctx.arrived = time.time()   # arrival timestamp for end-to-end / TTFT histograms
+diff --git a/serve/reasoning_vector.py b/serve/reasoning_vector.py
+new file mode 100644
+index 000000000..0437620ec
+--- /dev/null
++++ b/serve/reasoning_vector.py
+@@ -0,0 +1,16 @@
++"""Resolve an optional effort alias before the template sees the request."""
++
++def resolve_vector_effort(req: dict, available: bool) -> dict:
++    # Never update shared sampling defaults, the caller's history or a nested request dict.
++    nested = req.get("reasoning")
++    effort = req.get("reasoning_effort")
++    if effort is None and isinstance(nested, dict):
++        effort = nested.get("effort")
++    if not isinstance(effort, str) or effort.strip().lower() != "refusal":
++        return req
++    if not available:
++        raise ValueError("reasoning_effort: refusal requires a loaded control vector")
++    out = {**req, "reasoning_effort": "high", "experimental_speed_projection": True}
++    if isinstance(nested, dict):
++        out["reasoning"] = {**nested, "effort": "high"}
++    return out
+diff --git a/serve/tests/test_reasoning_vector.py b/serve/tests/test_reasoning_vector.py
+new file mode 100644
+index 000000000..ee88df257
+--- /dev/null
++++ b/serve/tests/test_reasoning_vector.py
+@@ -0,0 +1,20 @@
++import unittest
++
++from serve.reasoning_vector import resolve_vector_effort
++
++
++class Effort(unittest.TestCase):
++    def test_per_request(self):
++        first = {"reasoning": {"effort": "refusal"}}
++        other = {"reasoning_effort": "high"}
++        mapped = resolve_vector_effort(first, True)
++        self.assertEqual(mapped["reasoning"]["effort"], "high")
++        self.assertTrue(mapped["experimental_speed_projection"])
++        self.assertEqual(first, {"reasoning": {"effort": "refusal"}})
++        for req in (other, {}, {"reasoning_effort": "none"}):
++            self.assertIs(resolve_vector_effort(req, True), req)
++        self.assertTrue(resolve_vector_effort({"reasoning_effort": "refusal"}, True)["experimental_speed_projection"])
++
++    def test_missing(self):
++        with self.assertRaisesRegex(ValueError, "loaded control vector"):
++            resolve_vector_effort({"reasoning_effort": "refusal"}, False)
+
+From 914660276c283a87cc72d8b5e6b8beb3d1ccd862 Mon Sep 17 00:00:00 2001
+From: Codex <codex@localhost>
+Date: Sat, 19 Dec 2026 01:12:05 -0800
+Subject: [PATCH 4/5] serve: use high effort without steering when no vector is
+ configured
+
+---
+ serve/reasoning_vector.py            | 4 +---
+ serve/tests/test_reasoning_vector.py | 5 +++--
+ 2 files changed, 4 insertions(+), 5 deletions(-)
+
+diff --git a/serve/reasoning_vector.py b/serve/reasoning_vector.py
+index 0437620ec..90c356d7b 100644
+--- a/serve/reasoning_vector.py
++++ b/serve/reasoning_vector.py
+@@ -8,9 +8,7 @@ def resolve_vector_effort(req: dict, available: bool) -> dict:
+         effort = nested.get("effort")
+     if not isinstance(effort, str) or effort.strip().lower() != "refusal":
+         return req
+-    if not available:
+-        raise ValueError("reasoning_effort: refusal requires a loaded control vector")
+-    out = {**req, "reasoning_effort": "high", "experimental_speed_projection": True}
++    out = {**req, "reasoning_effort": "high", "experimental_speed_projection": available}
+     if isinstance(nested, dict):
+         out["reasoning"] = {**nested, "effort": "high"}
+     return out
+diff --git a/serve/tests/test_reasoning_vector.py b/serve/tests/test_reasoning_vector.py
+index ee88df257..fcbe5a91f 100644
+--- a/serve/tests/test_reasoning_vector.py
++++ b/serve/tests/test_reasoning_vector.py
+@@ -16,5 +16,6 @@ class Effort(unittest.TestCase):
+         self.assertTrue(resolve_vector_effort({"reasoning_effort": "refusal"}, True)["experimental_speed_projection"])
+ 
+     def test_missing(self):
+-        with self.assertRaisesRegex(ValueError, "loaded control vector"):
+-            resolve_vector_effort({"reasoning_effort": "refusal"}, False)
++        mapped = resolve_vector_effort({"reasoning_effort": "refusal"}, False)
++        self.assertEqual(mapped["reasoning_effort"], "high")
++        self.assertFalse(mapped["experimental_speed_projection"])
+
+From 39c5a6bfbaab2b9734bac513815f6d6bbc94840d Mon Sep 17 00:00:00 2001
+From: Codex <codex@localhost>
+Date: Sat, 19 Dec 2026 01:14:16 -0800
+Subject: [PATCH 5/5] deepseek41: opt in to the effort alias and default
+ unselected requests to neutral
+
+---
+ serve/handler.py                     | 3 ++-
+ serve/models/deepseek41.py           | 1 +
+ serve/reasoning_vector.py            | 2 ++
+ serve/tests/test_reasoning_vector.py | 4 +++-
+ 4 files changed, 8 insertions(+), 2 deletions(-)
+
+diff --git a/serve/handler.py b/serve/handler.py
+index a16a3b3fb..7a0ac3408 100644
+--- a/serve/handler.py
++++ b/serve/handler.py
+@@ -762,7 +762,8 @@ def make_handler(target: Service | Router, surface=None, web_port=None, api_scri
+                     return
+                 if path in ("/v1/chat/completions", "/v1/messages", "/v1/responses"):
+                     self.svc.monitor.begin(path, req)
+-                if path in ("/v1/chat/completions", "/v1/responses", "/apply-template"):
++                if (path in ("/v1/chat/completions", "/v1/responses", "/apply-template")
++                        and getattr(self.svc.dialect, "vector_effort", False)):
+                     req = resolve_vector_effort(req, getattr(self.svc.engine, "has_reasoning_vector", False))
+                 self.svc.request_ctx.path = path
+                 self.svc.request_ctx.model = self.svc.model  # always the served name, never the requested one
+diff --git a/serve/models/deepseek41.py b/serve/models/deepseek41.py
+index 1b621f675..76fa15cc9 100644
+--- a/serve/models/deepseek41.py
++++ b/serve/models/deepseek41.py
+@@ -290,6 +290,7 @@ class DeepseekParser:
+ class DeepSeek41(Dialect):
+     uses_template_source = False
+     name = "deepseek41"
++    vector_effort = True
+     # the encoder: DSML tools with several invokes per block, effort 1-100 or low/high/max, a system message,
+     # and `drop_thinking` (off keeps earlier turns' thinking)
+     caps = {"supports_tool_calls": True, "supports_parallel_tool_calls": True, "supports_reasoning_effort": True,
+diff --git a/serve/reasoning_vector.py b/serve/reasoning_vector.py
+index 90c356d7b..8e08fe6ed 100644
+--- a/serve/reasoning_vector.py
++++ b/serve/reasoning_vector.py
+@@ -7,6 +7,8 @@ def resolve_vector_effort(req: dict, available: bool) -> dict:
+     if effort is None and isinstance(nested, dict):
+         effort = nested.get("effort")
+     if not isinstance(effort, str) or effort.strip().lower() != "refusal":
++        if available and "experimental_speed_projection" not in req:
++            return {**req, "experimental_speed_projection": False}
+         return req
+     out = {**req, "reasoning_effort": "high", "experimental_speed_projection": available}
+     if isinstance(nested, dict):
+diff --git a/serve/tests/test_reasoning_vector.py b/serve/tests/test_reasoning_vector.py
+index fcbe5a91f..f7cc61709 100644
+--- a/serve/tests/test_reasoning_vector.py
++++ b/serve/tests/test_reasoning_vector.py
+@@ -12,7 +12,9 @@ class Effort(unittest.TestCase):
+         self.assertTrue(mapped["experimental_speed_projection"])
+         self.assertEqual(first, {"reasoning": {"effort": "refusal"}})
+         for req in (other, {}, {"reasoning_effort": "none"}):
+-            self.assertIs(resolve_vector_effort(req, True), req)
++            self.assertFalse(resolve_vector_effort(req, True)["experimental_speed_projection"])
++            self.assertNotIn("experimental_speed_projection", req)
++            self.assertIs(resolve_vector_effort(req, False), req)
+         self.assertTrue(resolve_vector_effort({"reasoning_effort": "refusal"}, True)["experimental_speed_projection"])
+ 
+     def test_missing(self):

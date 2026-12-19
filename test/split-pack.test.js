@@ -85,7 +85,13 @@ test("a v3 checkpoint imports once with its own vision and both portable files",
   const p = newProfile(m);
   assert.equal(p.context, 1048576);
   assert.equal(presetId(m), undefined);
-  assert.deepEqual(await projectionConfig(m), {});
+  const direction = await projectionConfig(m);
+  assert.equal(direction["cvec-mode"], "add");
+  assert.deepEqual(direction["control-vector-layer-range"], [14, 32]);
+  assert.match(
+    direction["control-vector-scaled"],
+    /deepseek-1214-decode-direction[.]gguf:1[.]375$/,
+  );
   const config = serverConfig({ ...p, residentBudgetGiB: 96 }, 17001, root)
     .models[0];
   assert.equal(config.vision, "dynamic");
@@ -131,6 +137,12 @@ test("the split runtime ships a reproducible patch with a separate identity", as
   );
   const patch = await readFile(new URL("../" + m.patch, import.meta.url));
   assert.equal(sha(patch).toString("hex"), m.patchSha256);
-  assert.equal(patch.toString().split(" ")[1], m.nativeRevision);
+  const messages = [
+    ...patch
+      .toString()
+      .matchAll(/^From ([0-9a-f]{40}) Mon Sep 17 00:00:00 2001$/gm),
+  ];
+  assert.ok(messages.length > 0);
+  assert.equal(messages.at(-1)[1], m.nativeRevision);
   assert.notEqual(m.sourceRevision, m.pickerBaseline.sourceRevision);
 });

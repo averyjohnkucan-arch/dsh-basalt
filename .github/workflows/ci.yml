@@ -22,7 +22,7 @@ jobs:
         run: echo "revision=$(node -p 'require("./engine.json").sourceRevision')" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         with:
-          repository: jesdga95/basalt
+          repository: averyjohnkucan-arch/basalt
           ref: ${{ steps.engine.outputs.revision }}
           path: upstream
           persist-credentials: false
@@ -46,7 +46,7 @@ jobs:
           BASALT_SOURCE: ${{ github.workspace }}/upstream
           BASALT_PYTHON: python
           OPENBLAS_NUM_THREADS: "1"
-      # Only the release build has the two native archives needed for installation.
+      - run: python scripts/release-assets.py
       - run: node --check scripts/smoke-gpu.mjs
       - name: Check restore payload after Python tests
         run: |
@@ -55,6 +55,7 @@ jobs:
           import json, subprocess, sys
           with open(sys.argv[1]) as f:
               files = json.load(f)[0]["files"]
+          assert {"native/runtime.tar.gz", "native/basalt.gz"} <= {f["path"] for f in files}
           actual = {f["path"] for f in files if f["path"].startswith("model-restore/")}
           expected = set(subprocess.check_output(["git", "ls-files", "model-restore"], text=True).splitlines())
           if actual != expected:

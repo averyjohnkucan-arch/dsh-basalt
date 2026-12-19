@@ -105,7 +105,7 @@ var engine_panel_default = '.dsh-engine-panel[class] {\n  box-sizing: border-box
 // package.json
 var package_default = {
   name: "dsh-basalt",
-  version: "0.5.12-rc.1",
+  version: "0.5.12-rc.2",
   description: "Basalt Blackwell model provider for DSH: native model packs, saved profiles, reasoning controls, CPU reservation and shared GPU scheduling.",
   type: "module",
   license: "MIT",
@@ -285,7 +285,7 @@ function Profile({ profile, architectures, busy, act }) {
       {
         type: "number",
         min: "1024",
-        max: architectures[p.model.architecture].context,
+        max: p.model.checkpointName === "NVIDIA-Qwen4-35B-A3B-NVFP4" || p.model.size === 34384266513 && p.model.sections?.includes("dflash2") ? 1048576 : architectures[p.model.architecture].context,
         value: p.context,
         onChange: (e) => edit("context", Number(e.target.value)),
         required: true
