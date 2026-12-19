@@ -1,7 +1,7 @@
 {
-  "version": "0.7.3-dsh.1214.3",
+  "version": "0.7.3-dsh.1214.4",
   "source": "https://github.com/averyjohnkucan-arch/basalt",
-  "sha256": "5cbfb35b00c2a01f22a7c27da8a358f1293538228c5a83b123fe7e56b5f0fc85",
+  "sha256": "5322bab13fcdc9646417526afbd8766f31fd7ee117e5d0c9ddaaa6b2da2210c8",
   "platform": "linux-x64",
   "cuda": "13",
   "computeCapability": "12.0",
@@ -24,15 +24,16 @@
     "split-pack",
     "deepseek-1214-native",
     "deepseek-neutral-prefill",
-    "deepseek-idle-vector-skip"
+    "deepseek-idle-vector-skip",
+    "deepseek-four-slot-kv-cap"
   ],
   "nativeAsset": "native/basalt.gz",
-  "nativeSha256": "5c78f7571510cbfa99cd4b54ea7fd6f36dfe707abeebf1f2d5aa34a22fc7cc60",
-  "nativeArchiveSha256": "33d662450501ecd5998368e35a7efebb000257d12d10f766d127ff421c74c2cb",
+  "nativeSha256": "4fe5116a55e06e7f665d6bab764ac55cf93882531484bd9d01cbfbe9dcb37bd2",
+  "nativeArchiveSha256": "0f56537266ae67f9aa358d20146d0b27bed1416ec31af72a8a1c7b7b5ff5da8f",
   "mergedFrom": "3c5e2ab202a9cfad31502f74b0ee3fde133df532",
-  "nativeRevision": "39c5a6bfbaab2b9734bac513815f6d6bbc94840d",
+  "nativeRevision": "3376af476d55ee7916015ff5a85d656ebbd6dc5e",
   "patch": "patches/basalt-1214-dsh.patch",
-  "patchSha256": "ed23f217ab65cf199091a952b771d70187d69d809a621aa8fcdf5ecc59b5d66f",
+  "patchSha256": "b5b1680c25c4f4e47a8223713c32c053677eaed9f4e1c3ecc2ed732893faee16",
   "runtimeAsset": "native/runtime.tar.gz",
   "requiredRuntimeFiles": [
     "data/flags.toml",

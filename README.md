@@ -2,7 +2,9 @@
 
 ## Managed engine
 
-Installing this GitHub revision includes the compressed Linux x64 SM120 engine and Python server from [the pinned Basalt fork](https://github.com/averyjohnkucan-arch/basalt/commit/39c5a6bfbaab2b9734bac513815f6d6bbc94840d). The first managed launch automatically verifies and extracts both archives and installs Python and CUDA dependencies into an isolated environment. Use Python 3.12 with venv support. Model weights are separate. Explicit custom runtimes remain user-managed.
+This snapshot preserves the deployed 0.7.3-dsh.1214.4 runtime, [four-slot policy](docs/DEEPSEEK-FOUR.md) and [prefix handling](docs/DEEPSEEK-PREFILL.md). The fork also contains a newer 0.10.0 development line. The bundled runtime stays pinned so restoring the profiles reproduces the tested setup.
+
+Installing this GitHub revision includes the compressed Linux x64 SM120 engine and Python server from [the pinned Basalt fork](https://github.com/averyjohnkucan-arch/basalt/commit/3376af476d55ee7916015ff5a85d656ebbd6dc5e). The first managed launch automatically verifies and extracts both archives and installs Python and CUDA dependencies into an isolated environment. Use Python 3.12 with venv support. Model weights are separate. Explicit custom runtimes remain user-managed.
 
 Run `python3 scripts/release-assets.py` to verify the bundled files. Source builds fetch the exact fork commit in `engine.json`. The patch is retained for independent replay against the base revision.
 

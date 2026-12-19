@@ -6465,3 +6465,53 @@ index fcbe5a91f..f7cc61709 100644
          self.assertTrue(resolve_vector_effort({"reasoning_effort": "refusal"}, True)["experimental_speed_projection"])
  
      def test_missing(self):
+From 3376af476d55ee7916015ff5a85d656ebbd6dc5e Mon Sep 17 00:00:00 2001
+From: Codex <codex@localhost>
+Date: Sat, 19 Dec 2026 12:14:45 -0800
+Subject: [PATCH] DeepSeek: cap shared four-slot KV backing when requested by
+ DSH
+
+---
+ src/models/deepseek41/model.cpp | 13 +++++++++++++
+ 1 file changed, 13 insertions(+)
+
+diff --git a/src/models/deepseek41/model.cpp b/src/models/deepseek41/model.cpp
+index 8e63fe687..5f4ac1f25 100644
+--- a/src/models/deepseek41/model.cpp
++++ b/src/models/deepseek41/model.cpp
+@@ -1,5 +1,7 @@
+ // src/models/deepseek41/model.cpp - loads a DeepSeek-V4.1 pack onto the GPU.
+ #include "basalt/models/vram_reserve.hpp"
++#include <cstdlib>
++#include <string_view>
+ #include "basalt/program/flag_rules.hpp"
+ #include "basalt/core/device.hpp"
+ #include "basalt/core/gpu_mem_info.hpp"
+@@ -33,6 +35,7 @@
+ #include <chrono>
+ #include <cstdio>
+ #include <cstdlib>
++#include <string_view>
+ #include <cstring>
+ 
+ namespace basalt::models::deepseek41 {
+@@ -823,6 +826,16 @@ model::Result DsModel::plan(const model::LoadRequest& req, core::LoadPlan& reads
+         const uint64_t took = (uint64_t) (sessions.size() - 1) * slot_buffer_bytes(c);
+         p.set_budget(p.budget() > took ? p.budget() - took : 0);
+     }
++    // Limit the shared backing after charging slot buffers. Leave unused pages available to experts.
++    if (r.ok() && cards() == 1 && sessions.size() == 4) {
++        const char* cap = std::getenv("DSH_DEEPSEEK_KV_2G");
++        if (cap && std::string_view(cap) == "1") {
++            auto& pool = kv_pool_[0].pool;
++            pool.set_budget(std::min<uint64_t>(pool.budget(), uint64_t{2048} << 20));
++            basalt::log::info("basalt deepseek41", "shared KV budget across four slots: %llu MiB",
++                              (unsigned long long) (pool.budget() >> 20));
++        }
++    }
+     if (r.ok() && sessions.size() > 1) check_floors();
+     batch_.set_slots((int) sessions.size());
+     planning_ = nullptr;
+-- 
+2.53.0
+
