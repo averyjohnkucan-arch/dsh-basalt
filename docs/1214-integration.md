@@ -6,7 +6,7 @@ The merge retains the earlier CPU and mixed-weight optimizations, bounded expert
 
 ## Test setup
 
-Build with the release toolchain using `scripts/build-native.sh NEW_DIRECTORY`. The script applies the checksummed patch on the pinned upstream source. Stage the resulting runtime.tar.gz and basalt.gz in native/ and check them with `python3 scripts/release-assets.py` before packaging. Native artifacts are distributed separately from Git source. A local rebuild with a different toolchain may have different hashes.
+Build with the release toolchain using `scripts/build-native.sh NEW_DIRECTORY`. The script fetches the pinned revision of the Basalt fork. The --apply-only mode independently replays its changes against the upstream base. Stage the resulting runtime.tar.gz and basalt.gz in native/ and check them with `python3 scripts/release-assets.py` before packaging. Both native archives are included in Git. A local rebuild with a different toolchain may have different hashes.
 
 Download both files from [the maintainer](https://huggingface.co/jesdga/DeepSeek-V4.1-Flash-1214-Basalt) into the same directory. Verify both checksums, then import the file ending in -01.basalt into a separate test instance. The importer reads the metadata from its owning part and checks the part count, identity, sizes, aligned ranges, and metadata digest. The pack supplies its own Engram, projector, and drafter. Do not reuse a 1017 profile for this checkpoint.
 

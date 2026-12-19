@@ -4,7 +4,7 @@
 
 Use Linux x86-64 with AVX2, a Blackwell GPU with compute capability 12.0, a CUDA 13 compatible driver, Node.js 24.9 or later, curl, taskset and Python 3.12 with pip and venv. The packaged binary needs glibc 2.38 or newer and a system `libstdc++.so.6` that provides `GLIBCXX_3.4.32` and `CXXABI_1.3.15`. Check the supported Harness versions in [package.json](../package.json). Run the commands below as the account that owns the target Harness profile.
 
-Use the complete release `.tgz`. It bundles the merged engine and server. A source checkout lacks both native archives. Model weights, the Python packages and CUDA wheels are separate. Keep enough space for the runtime, the weights and any temporary conversion files. See [model storage and acquisition](../README.md) before starting a large download.
+The GitHub checkout and the release package both include the engine and server. To build the installable archive from a checkout, run `npm pack` in its root. The prepack check verifies both engine archives. Model weights, the Python packages and CUDA wheels are separate. Keep enough space for the runtime, the weights and any temporary conversion files. See [model storage and acquisition](../README.md) before starting a large download.
 
 ## Install on the web profile
 
@@ -13,7 +13,7 @@ Start with the target Harness stopped. Replace the example paths with your own. 
 ```sh
 export DSH_HOME="${DSH_HOME:-$HOME/.dsh}"
 export DSH_BASALT_MODEL_DIR=/path/to/Models
-archive=/path/to/dsh-basalt-0.5.12-rc.1.tgz
+archive=/path/to/dsh-basalt-0.5.12-rc.2.tgz
 sha256sum "$archive"
 ```
 
