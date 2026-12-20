@@ -274,6 +274,12 @@ test("1214 steering is explicitly off for every ordinary effort", async () => {
     embeddingLength: 5120,
   };
   const profile = { model };
+  const description = (maxRunning) =>
+    thinkingInfo({ model, maxRunning }).efforts.find(
+      (e) => e.id === "uncensored",
+    ).description;
+  assert.match(description(1), /neutral prefill/);
+  assert.match(description(4), /separate prompt cache/);
   for (const effort of ["off", "low", "high", "max"]) {
     assert.equal(
       thinkingPayload(profile, effort).experimental_speed_projection,

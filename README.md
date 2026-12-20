@@ -2,9 +2,9 @@
 
 ## Managed engine
 
-This snapshot preserves the deployed 0.7.3-dsh.1214.5 runtime, [four-slot policy](docs/DEEPSEEK-FOUR.md) and [prefix handling](docs/DEEPSEEK-PREFILL.md). The fork also contains a newer 0.10.0 development line. The bundled runtime stays pinned so restoring the profiles reproduces the tested setup.
+This build includes the 0.7.3-dsh.1214.6 runtime, [four-slot policy](docs/DEEPSEEK-FOUR.md) and [prefix handling](docs/DEEPSEEK-PREFILL.md). The fork also contains a newer 0.10.0 development line. The [bundled patch](patches/basalt-1214-dsh.patch) adds DeepSeek checkpoint reuse between slots. The profile export records the earlier runtime used to measure the picker names.
 
-Installing this GitHub revision includes the compressed Linux x64 SM120 engine and Python server built on [the pinned Basalt fork](https://github.com/averyjohnkucan-arch/basalt/commit/3376af476d55ee7916015ff5a85d656ebbd6dc5e). The first managed launch automatically verifies and extracts both archives and installs Python and CUDA dependencies into an isolated environment. Use Python 3.12 with venv support. Model weights are separate. Explicit custom runtimes remain user-managed.
+Installing this GitHub revision includes the compressed Linux x64 SM120 engine and Python server built on [the Basalt fork](https://github.com/averyjohnkucan-arch/basalt/commit/3376af476d55ee7916015ff5a85d656ebbd6dc5e). The first managed launch automatically verifies and extracts both archives and installs Python and CUDA dependencies into an isolated environment. Use Python 3.12 with venv support. Model weights are separate. Explicit custom runtimes remain user-managed.
 
 Run `python3 scripts/release-assets.py` to verify the bundled files. Source builds replay the bundled patches against the base revision in `engine.json` and check the resulting commit. See [NVIDIA Qwen4 CPU placement, stream delivery and steering](docs/NVIDIA-QWEN4.md).
 

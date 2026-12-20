@@ -6546,3 +6546,225 @@ index 0546083d5..5a43bc843 100644
              if (dense_pack) {   // nothing of the expert machinery exists: its options mean nothing
                  o.expert_cache = 0;
                  o.no_pool = true;
+
+From 3792efb31e222ca5d0691a664469f4d631fbb82b Mon Sep 17 00:00:00 2001
+From: Codex <codex@localhost>
+Date: Sat, 19 Dec 2026 23:33:28 -0800
+Subject: [PATCH] deepseek41: copy matching prompt checkpoints between serving
+ slots
+
+Copy complete compressed rows directly between GPU slots. Restore the saved window and compressor state through the session adapter and seed the destination Engram history from the shared prefix. Retain the source mode on a successful restore so the new chain survives a change of destination.
+---
+ docs/models/deepseek41.md                     |  5 ++
+ src/models/deepseek41/layer_ops.hpp           |  2 +
+ src/models/deepseek41/ops_kernels.cpp         | 22 +++++++++
+ .../deepseek41/ops_kernels_internal.hpp       |  1 +
+ src/models/deepseek41/session_internal.hpp    |  4 ++
+ src/models/deepseek41/session_state.cpp       | 27 +++++++++-
+ src/program/serve/request_restore.cpp         |  3 ++
+ tests/program/deepseek_slot_prefix_test.py    | 49 +++++++++++++++++++
+ 8 files changed, 112 insertions(+), 1 deletion(-)
+ create mode 100644 tests/program/deepseek_slot_prefix_test.py
+
+diff --git a/docs/models/deepseek41.md b/docs/models/deepseek41.md
+index 160f44dff..724d2d5f6 100644
+--- a/docs/models/deepseek41.md
++++ b/docs/models/deepseek41.md
+@@ -186,6 +186,11 @@ context, as with one slot. A slot's prompt reads in 4,096-token chunks of the ca
+ them ([continuous batching](../architecture/continuous.md#experts-in-ram)). With experts in RAM a batch's rows reach other experts
+ than one slot's window, so a request's tokens are not the same alone and batched.
+ 
++Slots can reuse a matching prompt checkpoint held by another active or idle slot. The receiving slot copies the
++completed compressed rows on the GPU and restores the checkpoint's attention window, partial compressor groups
++and token history. Each slot continues independently. The prompt tokens, images and control-vector mode must
++match through the checkpoint. A request arriving before the first checkpoint is available may still read its own prompt.
++
+ ## Lossy flags
+ 
+ Off by default. `--route-prior` and `--route-tail-skip` change output, and each is named in one start warning. What they do on
+diff --git a/src/models/deepseek41/layer_ops.hpp b/src/models/deepseek41/layer_ops.hpp
+index 04ff00dc1..32d3cc6f3 100644
+--- a/src/models/deepseek41/layer_ops.hpp
++++ b/src/models/deepseek41/layer_ops.hpp
+@@ -99,6 +99,8 @@ public:
+     virtual uint64_t kv_backing() const { return 0; }
+     /// The compressed caches below `positions`, to and from the host; ensure_positions backs them first.
+     virtual size_t cache_bytes(int64_t positions) const { (void) positions; return 0; }
++    /// Copy the completed compressed rows of another slot on the same card.
++    virtual bool copy_prefix(const LayerOps&, int64_t, void*, void*) { return false; }
+     virtual bool save_cache(void* stream, int64_t positions, std::vector<core::ConversationKv>& kv, std::string& err) { (void) stream; (void) positions; (void) kv; (void) err; return true; }
+     virtual bool restore_cache(void* stream, const std::vector<core::ConversationKv>& kv, std::string& err) { (void) stream; (void) kv; (void) err; return true; }
+     /// The rolling attention state (window rings, compressor partial groups): its bytes and where it lives.
+diff --git a/src/models/deepseek41/ops_kernels.cpp b/src/models/deepseek41/ops_kernels.cpp
+index e213e37eb..aa44912d5 100644
+--- a/src/models/deepseek41/ops_kernels.cpp
++++ b/src/models/deepseek41/ops_kernels.cpp
+@@ -136,6 +136,28 @@ size_t KernelOps::cache_bytes(int64_t positions) const {
+     return total;
+ }
+ 
++// A checkpoint carries the window ring and the unfinished compressor group.
++// Only complete rows belong to the prefix. The spare row in cache_rows may
++// already contain tokens from the source slot's next turn.
++bool KernelOps::copy_prefix(const LayerOps& from, int64_t positions, void* src_stream, void* dst_stream) {
++    const auto* src = dynamic_cast<const KernelOps*>(&from);
++    if (!src || src == this || &src->m_ != &m_ || src->card_ != card_ || positions <= 0 ||
++        positions > src->backed_positions_ || positions > backed_positions_) return false;
++    core::OnDevice here(dev_);
++    if (cudaStreamSynchronize((cudaStream_t) src_stream) != cudaSuccess) return false;
++    const auto st = (cudaStream_t) dst_stream;
++    bool ok = true;
++    for (size_t il = 0; ok && il < pk_.size(); ++il) {
++        if (pk_[il].empty()) continue;
++        const uint64_t rows = (uint64_t) positions / (uint64_t) g_.compress_ratio[il];
++        if (!rows) continue;
++        ok = cudaMemcpyAsync(comp_kv_[il], src->comp_kv_[il], rows * lat_b_, cudaMemcpyDeviceToDevice, st) == cudaSuccess &&
++             cudaMemcpyAsync(comp_ik_[il], src->comp_ik_[il], rows * idx_b_, cudaMemcpyDeviceToDevice, st) == cudaSuccess;
++    }
++    // Drain even a partial copy before either session can run again.
++    return cudaStreamSynchronize(st) == cudaSuccess && ok;
++}
++
+ // Each kv-source layer as a K/V entry: its latents and index keys by row, a row being `ratio` cells, tagged with
+ // the rows' format.
+ bool KernelOps::save_cache(void* stream, int64_t positions, std::vector<core::ConversationKv>& kv, std::string& err) {
+diff --git a/src/models/deepseek41/ops_kernels_internal.hpp b/src/models/deepseek41/ops_kernels_internal.hpp
+index a433a1b87..15614c1a1 100644
+--- a/src/models/deepseek41/ops_kernels_internal.hpp
++++ b/src/models/deepseek41/ops_kernels_internal.hpp
+@@ -205,6 +205,7 @@ public:
+         }
+     }
+     size_t cache_bytes(int64_t positions) const override;
++    bool copy_prefix(const LayerOps& from, int64_t positions, void* src_stream, void* dst_stream) override;
+     bool save_cache(void* stream, int64_t positions, std::vector<core::ConversationKv>& kv, std::string& err) override;
+     bool restore_cache(void* stream, const std::vector<core::ConversationKv>& kv, std::string& err) override;
+     size_t turn_bytes() const override;
+diff --git a/src/models/deepseek41/session_internal.hpp b/src/models/deepseek41/session_internal.hpp
+index 5bd6af2d8..b1d4c49da 100644
+--- a/src/models/deepseek41/session_internal.hpp
++++ b/src/models/deepseek41/session_internal.hpp
+@@ -179,6 +179,10 @@ public:
+     void set_control_vector(bool on) override;
+     std::string info_words() const override;
+     size_t cells_bytes(int64_t positions) const override;
++    bool copies_cells() const override { return m_.sessions() > 1; }
++    bool can_copy_cells_from(const model::ModelSession& from, int64_t positions) const override;
++    model::Result copy_cells_from(model::ModelSession& from, int64_t positions) override;
++    void cells_restored(int64_t positions);
+     model::Result save_cells(std::vector<core::ConversationKv>& kv, int64_t positions) override;
+     model::Result restore_cells(const std::vector<core::ConversationKv>& kv, int64_t positions) override;
+     model::Result set_history(const int32_t* tokens, int64_t n) override;
+diff --git a/src/models/deepseek41/session_state.cpp b/src/models/deepseek41/session_state.cpp
+index bfb7d9d21..8e13baccf 100644
+--- a/src/models/deepseek41/session_state.cpp
++++ b/src/models/deepseek41/session_state.cpp
+@@ -147,13 +147,38 @@ model::Result Session::restore_cells(const std::vector<core::ConversationKv>& kv
+         const std::vector<core::ConversationKv> head_kv(kv.begin() + (ptrdiff_t) at, kv.end());
+         if (!op_[(size_t) head_]->restore_cache(stream_on(head_), head_kv, e)) return {model::Status::Error, e};
+     }
++    cells_restored(positions);
++    return {};
++}
++
++bool Session::can_copy_cells_from(const model::ModelSession& from, int64_t positions) const {
++    const auto* src = dynamic_cast<const Session*>(&from);
++    return src && src != this && &src->m_ == &m_ && copies_cells() && ops_ && src->ops_ &&
++           positions > 0 && positions <= src->kv_valid_ && positions <= (int64_t) src->hist_.size();
++}
++
++model::Result Session::copy_cells_from(model::ModelSession& from, int64_t positions) {
++    if (!can_copy_cells_from(from, positions))
++        return {model::Status::Error, "deepseek41: invalid source for slot checkpoint"};
++    const auto& src = static_cast<const Session&>(from);
++    std::string err;
++    if (!ensure_positions(positions, err)) return {model::Status::Error, err};
++    for (int c = 0; c < nc_; ++c)
++        if (!op_[c]->copy_prefix(*src.op_[c], positions, src.stream_on(c), stream_on(c)))
++            return {model::Status::Error, "deepseek41: copying a slot checkpoint failed"};
++    cells_restored(positions);
++    // Engram needs the same token history as a disk restore. The caller
++    // mounts the checkpoint's running state after the cells are in place.
++    return set_history(src.hist_.data(), positions);
++}
++
++void Session::cells_restored(int64_t positions) {
+     kv_valid_ = positions;
+     feat_n_ = 0;
+     staged_ = false;
+     last_drawn_.drawn = false;
+     has_sampling_ = false;
+     if (drafter_) drafter_->reset(dwin_);
+-    return {};
+ }
+ 
+ model::Result Session::set_history(const int32_t* tokens, int64_t n) {
+diff --git a/src/program/serve/request_restore.cpp b/src/program/serve/request_restore.cpp
+index 7c6b07ee4..90d586874 100644
+--- a/src/program/serve/request_restore.cpp
++++ b/src/program/serve/request_restore.cpp
+@@ -366,6 +366,9 @@ Flow Request::restore() {
+             from_live = false;
+         } else {
+             runtime_.checks.clear();   // the main session's checkpoints were of the conversation it held before
++            // slot_start already matched the source's vector. Keep the copied
++            // checkpoints even if this destination last served another mode.
++            runtime_.cvec_cached = want_cvec;
+             runtime_.conversations->limit_reuse(0);   // its cells now hold the slot's conversation, not the retained buffers'
+             // a read that gave way, the same request again (into its own slot): on with it - its segments and
+             // checkpoints as if it had not stopped
+diff --git a/tests/program/deepseek_slot_prefix_test.py b/tests/program/deepseek_slot_prefix_test.py
+new file mode 100644
+index 000000000..4a21e412d
+--- /dev/null
++++ b/tests/program/deepseek_slot_prefix_test.py
+@@ -0,0 +1,49 @@
++#!/usr/bin/env python3
++"""GPU regression for DeepSeek slot-to-slot prefix copies. Pass ENGINE MODEL.basalt [ENGINE ARGS...]."""
++import sys
++import tempfile
++from pathlib import Path
++
++from batch_stop_test import Engine
++from prompt_yield_test import solo
++
++
++def fixture(name):
++    path = Path(__file__).resolve().parents[2] / "data" / "bench" / "deepseek41" / (name + ".ids")
++    return [int(t) for t in path.read_text().replace(",", " ").split()]
++
++
++def main():
++    engine, model, *extra = sys.argv[1:]
++    # Odd boundary: the partial compressor group must come from the checkpoint,
++    # even when the source has already completed it with a different suffix.
++    root = [t for t in fixture("prefill") if t != 9][:2049]
++    first = root + [9, 12] + fixture("conv") + [9, 13, 5]
++    second = root + [9, 12] + fixture("struct") + [9, 13, 5]
++    with tempfile.TemporaryDirectory() as tmp:
++        log = Path(tmp) / "engine.log"
++        eng = Engine([engine, "--model", model, "--serve", "--max-running", "2", "--prompt-cache", "4",
++                      "--prompt-cache-root", "2048", "--turn-token", "9", "--max-context", "8192",
++                      "--spec", "0", "--no-prompt-skip", *extra], log)
++        try:
++            n, reference = solo(eng, 0, first)
++            assert n == 0 and reference, (n, reference)
++            n, other = solo(eng, 1, second)
++            assert n == len(root) and other, (n, other)
++            n, replay = solo(eng, 0, first)
++            assert n >= len(root) and replay == reference, (n, replay, reference)
++            changed = [8] + first[1:]
++            n, _ = solo(eng, 0, changed)
++            assert n == 0, n
++            n, copied = solo(eng, 0, first)
++            assert n == len(root) and copied == reference, (n, copied, reference)
++            n, replay = solo(eng, 1, second)
++            assert n >= len(root) and replay == other, (n, replay, other)
++            assert "gave back" in log.read_text(errors="replace")
++        finally:
++            eng.stop()
++    print("DeepSeek prefix reuse in both directions and independent greedy continuations passed")
++
++
++if __name__ == "__main__":
++    main()

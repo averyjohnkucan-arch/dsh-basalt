@@ -2,6 +2,12 @@
 
 Local handoff, 2026-12-19. Basalt provider 0.5.12-rc.2-prefix.1. Applies to both quantized and native DeepSeek 1214 chat profiles. Only the 96 GiB IQ1_M profile was timed.
 
+## Parallel DeepSeek chats
+
+Starting with engine 0.7.3-dsh.1214.6, a second DeepSeek slot can copy a matching checkpoint from another active or idle slot. The engine copies complete compressed GPU rows, mounts the saved rolling attention and partial compressor state, and restores the matching token history for Engram. Subsequent writes stay in the receiving slot. This uses the existing KV pool.
+
+The four-slot profiles keep High and Uncensored prefixes separate. The single-slot profiles still use neutral prefill. To check parallel reuse, wait for the first chat to begin generating, then start a new chat on the same loaded profile with the same effort, workspace, tools and system instructions. Look for the engine log entry containing “gave back” and compare reused tokens with the prompt length. The timestamp, new request and reply header still need prefill. A simultaneous cold start before the first checkpoint exists, a different profile, an evicted checkpoint or a changed prefix can still require a full read.
+
 ## Why a greeting took seconds
 
 Basalt can restore the model state for an identical sequence of tokens. In this configuration its shared root checkpoint ends immediately before the first user turn. DSH used to send the greeting first, then the runtime snapshot, skill catalog and clock. Even when the snapshot and catalog were identical, they came after the checkpoint. Their model state depended on the greeting. A new chat had to process all 577 remaining tokens. A 95.6% hit rate hid that cost.
