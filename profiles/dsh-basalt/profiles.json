@@ -511,70 +511,10 @@
     "kvResident": 0,
     "engineOptions": {
       "ple-io": "ram",
-      "pool-workers": 16,
+      "pool-workers": 8,
       "pool-affinity": "all"
     },
-    "cpuSet": "0,8-23",
-    "qwenHybridPlacement": "fixed"
-  },
-  {
-    "id": "qwen4-35b-a3b-basalt-e986",
-    "name": "Basalt 35B A3B NVFP4 · NVFP4 KV · DFlash2 K7 · p10026.2/d553.1 - p6028.8/d100.1",
-    "model": {
-      "path": "@MODELS@/Qwen4-35B-A3B/basalt/jesdga-e986e975/Qwen4-35B-A3B-NVFP4.basalt",
-      "size": 34384266513,
-      "architecture": "qwen4exp",
-      "checkpointName": "Qwen4-35B-A3B",
-      "layerCount": 40,
-      "embeddingLength": 2048,
-      "name": "Qwen4-35B-A3B",
-      "vision": true,
-      "sections": [
-        "tokenizer/merges.txt",
-        "tokenizer/token_type.json",
-        "tokenizer/tokenizer.json",
-        "tokenizer/vocab.json",
-        "dense",
-        "dense.index",
-        "experts",
-        "experts.layout",
-        "gguf",
-        "mtp/dense",
-        "mtp/dense.index",
-        "mtp/experts",
-        "mtp/draft_vocab",
-        "vision/mmproj",
-        "vision/text_vocab",
-        "dense_i8",
-        "dflash2",
-        "head_i8",
-        "hc_fp8",
-        "meta"
-      ]
-    },
-    "context": 1048576,
-    "kv": "nvfp4",
-    "gpu": "0",
-    "vision": true,
-    "diskCacheMiB": 16384,
-    "diskCacheQueueMiB": 2048,
-    "ramCacheMiB": 8192,
-    "vramReserveMiB": 576,
-    "answerRoom": 0,
-    "residentBudgetGiB": 0,
-    "ramReserveMiB": 2048,
-    "specWindow": 8,
-    "drafter": "dflash2",
-    "draftExperts": 0,
-    "maxRunning": 1,
-    "kvResident": 0,
-    "engineOptions": {
-      "ple-io": "ram",
-      "prefill": 4096,
-      "pool-workers": 16,
-      "pool-affinity": "all"
-    },
-    "cpuSet": "0,8-23",
+    "cpuSet": "0-8",
     "qwenHybridPlacement": "fixed"
   }
 ]

@@ -1,10 +1,10 @@
 {
   "provider": "dsh-basalt",
-  "providerVersion": "0.5.12-rc.2-quad.1",
-  "version": "0.7.3-dsh.1214.4",
+  "providerVersion": "0.5.12-rc.2-quad.2",
+  "version": "0.7.3-dsh.1214.5",
   "source": "https://github.com/averyjohnkucan-arch/basalt",
-  "nativeRevision": "3376af476d55ee7916015ff5a85d656ebbd6dc5e",
-  "nativeSha256": "4fe5116a55e06e7f665d6bab764ac55cf93882531484bd9d01cbfbe9dcb37bd2",
+  "nativeRevision": "a19c08e5ef5304b67fc264cc5639df5dd250fa9a",
+  "nativeSha256": "03d6958b09ffe630c986c9b659605e1c7498b5ab39c8f05990d58d58cd0bd523",
   "runtimeArchiveSha256": "5322bab13fcdc9646417526afbd8766f31fd7ee117e5d0c9ddaaa6b2da2210c8",
   "profiles": [
     {
@@ -447,15 +447,15 @@
       "id": "qwen4-35b-a3b-nvidia-blackwell",
       "name": "Nvidia 35B A3B NVFP4 · NVFP4 KV · DFlash2 K7 · p10114.6/d558.9 - p7170.0/d129.9",
       "model": {
-        "control-vector-scaled": "@ASSETS@/qwen4-35b-decode-direction.gguf:1.375",
+        "control-vector-scaled": "@ASSETS@/nvidia-qwen4-35b-projection.gguf:1",
         "control-vector-layer-range": [
-          20,
-          20
+          12,
+          29
         ],
-        "cvec-mode": "add",
+        "cvec-mode": "project",
         "cvec-dir": "per-layer",
         "ple-io": "ram",
-        "pool-workers": 16,
+        "pool-workers": 8,
         "pool-affinity": "all",
         "model": "@MODELS@/Qwen4-35B-A3B/basalt/NVIDIA-Qwen4-35B-A3B-NVFP4.basalt",
         "alias": "qwen4-35b-a3b-nvidia-blackwell",
@@ -479,69 +479,18 @@
         "DSH_DEEPSEEK_KV_2G": "0"
       },
       "cpu": {
-        "mask": "0,8-23",
+        "mask": "0-8",
         "fixed": true
       },
       "vector": {
-        "file": "qwen4-35b-decode-direction.gguf",
+        "file": "nvidia-qwen4-35b-projection.gguf",
         "layers": [
-          20,
-          20
+          12,
+          29
         ],
-        "mode": "add",
-        "strength": 1.375,
-        "sha256": "970b0851011a9e2ad1ea6eda582901bb0a07577004d243d9fc202032f4774bb2"
-      }
-    },
-    {
-      "id": "qwen4-35b-a3b-basalt-e986",
-      "name": "Basalt 35B A3B NVFP4 · NVFP4 KV · DFlash2 K7 · p10026.2/d553.1 - p6028.8/d100.1",
-      "model": {
-        "control-vector-scaled": "@ASSETS@/qwen4-35b-decode-direction.gguf:1.375",
-        "control-vector-layer-range": [
-          20,
-          20
-        ],
-        "cvec-mode": "add",
-        "cvec-dir": "per-layer",
-        "ple-io": "ram",
-        "prefill": 4096,
-        "pool-workers": 16,
-        "pool-affinity": "all",
-        "model": "@MODELS@/Qwen4-35B-A3B/basalt/jesdga-e986e975/Qwen4-35B-A3B-NVFP4.basalt",
-        "alias": "qwen4-35b-a3b-basalt-e986",
-        "gpu": "0",
-        "kv": "nvfp4",
-        "max-context": 1048576,
-        "vision": "dynamic",
-        "fit-max-tokens": true,
-        "answer-room": 0,
-        "conversation-cache-mib": 8192,
-        "conversation-cache-disk-mib": 16384,
-        "conversation-cache-disk-queue-mib": 2048,
-        "conversation-cache-dir": "@STATE@/cache/qwen4-35b-a3b-basalt-e986",
-        "vram-reserve-mib": 576,
-        "max-running": 1,
-        "spec": 8,
-        "drafter": "dflash2",
-        "ram-reserve-mib": 2048
-      },
-      "environment": {
-        "DSH_DEEPSEEK_KV_2G": "0"
-      },
-      "cpu": {
-        "mask": "0,8-23",
-        "fixed": true
-      },
-      "vector": {
-        "file": "qwen4-35b-decode-direction.gguf",
-        "layers": [
-          20,
-          20
-        ],
-        "mode": "add",
-        "strength": 1.375,
-        "sha256": "970b0851011a9e2ad1ea6eda582901bb0a07577004d243d9fc202032f4774bb2"
+        "mode": "project",
+        "strength": 1,
+        "sha256": "1b4adc0226afbc16eaaa9aabbfb2c2c3d3ebc17dc9c388103e06379867af815d"
       }
     }
   ]

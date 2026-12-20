@@ -15,7 +15,8 @@ test("every saved profile has a portable counterpart with the same pack and tuni
   const profiles = await load("profiles.json");
   const launches = await load("engine-settings.json");
   const files = await readdir(new URL("portable/", base));
-  assert.equal(profiles.length, 11);
+  assert.equal(profiles.length, 10);
+  assert(!profiles.some((p) => p.id === "qwen4-35b-a3b-basalt-e986"));
   assert.equal(files.length, profiles.length);
   assert.deepEqual(
     launches.profiles.map((p) => p.id),
@@ -53,5 +54,5 @@ test("every saved profile has a portable counterpart with the same pack and tuni
     assert.equal(actual.expertProfile, undefined);
   }
   assert.equal(remaining.size, 0);
-  assert.equal(paths.size, 7);
+  assert.equal(paths.size, 6);
 });

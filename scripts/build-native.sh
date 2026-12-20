@@ -4,11 +4,10 @@ plugin=$(cd "$(dirname "$0")/.." && pwd)
 manifest_field() {
   node -p 'JSON.parse(require("fs").readFileSync(process.argv[1]))[process.argv[2]]' "$plugin/engine.json" "$1"
 }
-revision=$(manifest_field nativeRevision)
+revision=$(manifest_field sourceRevision)
 patch="$plugin/$(manifest_field patch)"
 echo "$(manifest_field patchSha256)  $patch" | sha256sum --check
 if [[ ${1:-} == --apply-only ]]; then
-  revision=$(manifest_field sourceRevision)
   source_dir=$(cd "${2:?Expected a clean Basalt checkout}" && pwd)
 else
   build_root=${1:?Usage: build-native.sh NEW_BUILD_DIRECTORY}
@@ -21,7 +20,6 @@ else
 fi
 test "$(git -C "$source_dir" rev-parse HEAD)" = "$revision"
 
-if [[ $1 == --apply-only ]]; then
 # Each patch was committed by its author. Preserve that identity and timestamp so a replay has the pinned Git ID.
 mail=$(mktemp -d)
 trap 'rm -rf -- "$mail"' EXIT
@@ -34,8 +32,7 @@ for message in "$mail"/[0-9]*; do
   git -C "$source_dir" am --committer-date-is-author-date "$message"
 done
 test "$(git -C "$source_dir" rev-parse HEAD)" = "$(manifest_field nativeRevision)"
-exit 0
-fi
+if [[ $1 == --apply-only ]]; then exit 0; fi
 cmake -S "$build_root/source" -B "$build_root/build" -G Ninja -DCMAKE_BUILD_TYPE=Release \
   -DBASALT_MODELS=all -DCMAKE_CUDA_ARCHITECTURES=120a -DBUILD_TESTING=ON -DBASALT_PYTHON_ENV=OFF
 cmake --build "$build_root/build" --target basalt cvec_parity expert_tier_test tier_policy_test engram_rows_test conversation_store_test native_expert_parity --parallel "${CMAKE_BUILD_PARALLEL_LEVEL:-4}"

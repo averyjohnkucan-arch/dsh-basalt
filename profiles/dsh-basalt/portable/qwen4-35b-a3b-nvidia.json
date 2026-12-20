@@ -19,10 +19,10 @@
     "draftExperts": 0,
     "maxRunning": 1,
     "kvResident": 0,
-    "cpuSet": "0,8-23",
+    "cpuSet": "0-8",
     "qwenHybridPlacement": "fixed",
     "engineOptions": {
-      "pool-workers": 16,
+      "pool-workers": 8,
       "pool-affinity": "all",
       "ple-io": "ram"
     },

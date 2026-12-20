@@ -6515,3 +6515,34 @@ index 8e63fe687..5f4ac1f25 100644
 -- 
 2.53.0
 
+From a19c08e5ef5304b67fc264cc5639df5dd250fa9a Mon Sep 17 00:00:00 2001
+From: Codex <codex@localhost>
+Date: Sat, 19 Dec 2026 22:01:14 -0800
+Subject: [PATCH] Qwen4 A3B: sleep on CUDA synchronization during single-card
+ serving
+
+---
+ src/models/qwen4exp/load/engine_run.cpp | 10 ++++++++++
+ 1 file changed, 10 insertions(+)
+
+diff --git a/src/models/qwen4exp/load/engine_run.cpp b/src/models/qwen4exp/load/engine_run.cpp
+index 0546083d5..5a43bc843 100644
+--- a/src/models/qwen4exp/load/engine_run.cpp
++++ b/src/models/qwen4exp/load/engine_run.cpp
+@@ -79,6 +79,16 @@ int run_engine(Options& o, std::vector<program::GpuCard>& chosen_cards) {
+                 trunk_profile = "qwen4exp-" + std::to_string(gm.n_layers) + "x" + std::to_string(gm.n_expert);
+             dense_pack = gm.dense();
+             a3b_pack = shape_of(gm) == kA3bShape;
++            // Let a single-card serving host sleep at stream barriers while keeping CUDA's other device flags.
++            if (a3b_pack && o.serve && o.gpus.mode == basalt::program::GpuMode::One && chosen_cards.size() == 1) {
++                unsigned flags = 0;
++                if (cudaGetDeviceFlags(&flags) != cudaSuccess ||
++                    cudaSetDeviceFlags((flags & ~cudaDeviceScheduleMask) | cudaDeviceScheduleBlockingSync) != cudaSuccess ||
++                    cudaGetDeviceFlags(&flags) != cudaSuccess ||
++                    (flags & cudaDeviceScheduleMask) != cudaDeviceScheduleBlockingSync)
++                    return fatal_start_error("could not enable CUDA blocking synchronization");
++                basalt::log::info("basalt serve", "Qwen4 A3B CUDA blocking synchronization enabled");
++            }
+             if (dense_pack) {   // nothing of the expert machinery exists: its options mean nothing
+                 o.expert_cache = 0;
+                 o.no_pool = true;

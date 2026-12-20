@@ -2,15 +2,15 @@
 
 ## Managed engine
 
-This snapshot preserves the deployed 0.7.3-dsh.1214.4 runtime, [four-slot policy](docs/DEEPSEEK-FOUR.md) and [prefix handling](docs/DEEPSEEK-PREFILL.md). The fork also contains a newer 0.10.0 development line. The bundled runtime stays pinned so restoring the profiles reproduces the tested setup.
+This snapshot preserves the deployed 0.7.3-dsh.1214.5 runtime, [four-slot policy](docs/DEEPSEEK-FOUR.md) and [prefix handling](docs/DEEPSEEK-PREFILL.md). The fork also contains a newer 0.10.0 development line. The bundled runtime stays pinned so restoring the profiles reproduces the tested setup.
 
-Installing this GitHub revision includes the compressed Linux x64 SM120 engine and Python server from [the pinned Basalt fork](https://github.com/averyjohnkucan-arch/basalt/commit/3376af476d55ee7916015ff5a85d656ebbd6dc5e). The first managed launch automatically verifies and extracts both archives and installs Python and CUDA dependencies into an isolated environment. Use Python 3.12 with venv support. Model weights are separate. Explicit custom runtimes remain user-managed.
+Installing this GitHub revision includes the compressed Linux x64 SM120 engine and Python server built on [the pinned Basalt fork](https://github.com/averyjohnkucan-arch/basalt/commit/3376af476d55ee7916015ff5a85d656ebbd6dc5e). The first managed launch automatically verifies and extracts both archives and installs Python and CUDA dependencies into an isolated environment. Use Python 3.12 with venv support. Model weights are separate. Explicit custom runtimes remain user-managed.
 
-Run `python3 scripts/release-assets.py` to verify the bundled files. Source builds fetch the exact fork commit in `engine.json`. The patch is retained for independent replay against the base revision.
+Run `python3 scripts/release-assets.py` to verify the bundled files. Source builds replay the bundled patches against the base revision in `engine.json` and check the resulting commit. See [NVIDIA Qwen4 CPU placement, stream delivery and steering](docs/NVIDIA-QWEN4.md).
 
 ## Saved DSH engine profiles
 
-[Browse all 11 profiles and restore instructions](profiles/dsh-basalt/README.md) or [compare the launch settings](profiles/dsh-basalt/engine-settings.json). This optional set includes five DeepSeek 1214 IQ1_M tiers, two 1214 Full tiers, two Qwen 3.8 Flash Next packs and both Qwen4 35B A3B NVFP4 packs. Use **Import config** for an individual entry. The aggregate snapshot preserves the original IDs.
+[Browse all 10 profiles and restore instructions](profiles/dsh-basalt/README.md) or [compare the launch settings](profiles/dsh-basalt/engine-settings.json). This optional set includes five DeepSeek 1214 IQ1_M tiers, two 1214 Full tiers, two Qwen 3.8 Flash Next packs and the NVIDIA Qwen4 35B A3B NVFP4 pack. Use **Import config** for an individual entry. The aggregate snapshot preserves the original IDs.
 
 The [earlier 1214 measurements](profiles/1214/README.md) document the previous 18-worker setup. The saved profiles above carry the current placement and concurrency settings.
 
