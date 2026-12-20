@@ -10,7 +10,7 @@ Run `python3 scripts/release-assets.py` to verify the bundled files. Source buil
 
 ## Saved DSH engine profiles
 
-[Browse all 10 profiles and restore instructions](profiles/dsh-basalt/README.md) or [compare the launch settings](profiles/dsh-basalt/engine-settings.json). This optional set includes five DeepSeek 1214 IQ1_M tiers, two 1214 Full tiers, two Qwen 3.8 Flash Next packs and the NVIDIA Qwen4 35B A3B NVFP4 pack. Use **Import config** for an individual entry. The aggregate snapshot preserves the original IDs.
+[Browse all 11 profiles and restore instructions](profiles/dsh-basalt/README.md) or [compare the launch settings](profiles/dsh-basalt/engine-settings.json). This optional set includes five DeepSeek 1214 IQ1_M tiers, two 1214 Full tiers, two Qwen 3.8 Flash Next packs and two KV formats sharing the NVIDIA Qwen4 35B A3B NVFP4 pack. Use **Import config** for an individual entry. The aggregate snapshot preserves the original IDs.
 
 The [earlier 1214 measurements](profiles/1214/README.md) document the previous 18-worker setup. The saved profiles above carry the current placement and concurrency settings.
 

@@ -1,0 +1,40 @@
+{
+  "format": "dsh-local-model",
+  "version": 1,
+  "engine": "basalt",
+  "name": "Nvidia 35B A3B NVFP4 · INT8 KV · DFlash2 K7 · p9741.0/d610.1 - p6728.7/d68.4",
+  "settings": {
+    "context": 1048576,
+    "kv": "int8",
+    "vision": true,
+    "diskCacheMiB": 16384,
+    "diskCacheQueueMiB": 2048,
+    "ramCacheMiB": 8192,
+    "vramReserveMiB": 512,
+    "answerRoom": 0,
+    "residentBudgetGiB": 0,
+    "ramReserveMiB": 2048,
+    "specWindow": 8,
+    "drafter": "dflash2",
+    "draftExperts": 0,
+    "maxRunning": 1,
+    "kvResident": 0,
+    "cpuSet": "0-8",
+    "qwenHybridPlacement": "fixed",
+    "engineOptions": {
+      "pool-workers": 8,
+      "pool-affinity": "all",
+      "ple-io": "ram"
+    },
+    "profileBudgetsVersion": 1
+  },
+  "files": [
+    {
+      "id": "0",
+      "role": "model",
+      "name": "NVIDIA-Qwen4-35B-A3B-NVFP4.basalt",
+      "size": 44624654348,
+      "md5": "fe83a9f653f98133884d0154829f7c7e"
+    }
+  ]
+}

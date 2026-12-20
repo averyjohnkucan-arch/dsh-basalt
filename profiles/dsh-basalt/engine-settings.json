@@ -469,7 +469,57 @@
         "conversation-cache-disk-mib": 16384,
         "conversation-cache-disk-queue-mib": 2048,
         "conversation-cache-dir": "@STATE@/cache/qwen4-35b-a3b-nvidia-blackwell",
-        "vram-reserve-mib": 768,
+        "vram-reserve-mib": 512,
+        "max-running": 1,
+        "spec": 8,
+        "drafter": "dflash2",
+        "ram-reserve-mib": 2048
+      },
+      "environment": {
+        "DSH_DEEPSEEK_KV_2G": "0"
+      },
+      "cpu": {
+        "mask": "0-8",
+        "fixed": true
+      },
+      "vector": {
+        "file": "nvidia-qwen4-35b-projection.gguf",
+        "layers": [
+          12,
+          29
+        ],
+        "mode": "project",
+        "strength": 1,
+        "sha256": "1b4adc0226afbc16eaaa9aabbfb2c2c3d3ebc17dc9c388103e06379867af815d"
+      }
+    },
+    {
+      "id": "qwen4-35b-a3b-nvidia-blackwell-int8-kv",
+      "name": "Nvidia 35B A3B NVFP4 · INT8 KV · DFlash2 K7 · p9741.0/d610.1 - p6728.7/d68.4",
+      "model": {
+        "control-vector-scaled": "@ASSETS@/nvidia-qwen4-35b-projection.gguf:1",
+        "control-vector-layer-range": [
+          12,
+          29
+        ],
+        "cvec-mode": "project",
+        "cvec-dir": "per-layer",
+        "ple-io": "ram",
+        "pool-workers": 8,
+        "pool-affinity": "all",
+        "model": "@MODELS@/Qwen4-35B-A3B/basalt/NVIDIA-Qwen4-35B-A3B-NVFP4.basalt",
+        "alias": "qwen4-35b-a3b-nvidia-blackwell-int8-kv",
+        "gpu": "0",
+        "kv": "int8",
+        "max-context": 1048576,
+        "vision": "dynamic",
+        "fit-max-tokens": true,
+        "answer-room": 0,
+        "conversation-cache-mib": 8192,
+        "conversation-cache-disk-mib": 16384,
+        "conversation-cache-disk-queue-mib": 2048,
+        "conversation-cache-dir": "@STATE@/cache/qwen4-35b-a3b-nvidia-blackwell-int8-kv",
+        "vram-reserve-mib": 512,
         "max-running": 1,
         "spec": 8,
         "drafter": "dflash2",

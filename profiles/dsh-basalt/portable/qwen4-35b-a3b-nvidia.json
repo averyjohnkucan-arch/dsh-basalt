@@ -10,7 +10,7 @@
     "diskCacheMiB": 16384,
     "diskCacheQueueMiB": 2048,
     "ramCacheMiB": 8192,
-    "vramReserveMiB": 768,
+    "vramReserveMiB": 512,
     "answerRoom": 0,
     "residentBudgetGiB": 0,
     "ramReserveMiB": 2048,

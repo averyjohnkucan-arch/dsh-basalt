@@ -15,7 +15,25 @@ test("every saved profile has a portable counterpart with the same pack and tuni
   const profiles = await load("profiles.json");
   const launches = await load("engine-settings.json");
   const files = await readdir(new URL("portable/", base));
-  assert.equal(profiles.length, 10);
+  assert.equal(profiles.length, 11);
+  const nvidia = profiles.filter((p) =>
+    p.id.startsWith("qwen4-35b-a3b-nvidia-blackwell"),
+  );
+  assert.deepEqual(
+    nvidia.map((p) => p.kv),
+    ["nvfp4", "int8"],
+  );
+  assert.deepEqual(nvidia[1], {
+    ...nvidia[0],
+    id: nvidia[0].id + "-int8-kv",
+    name: nvidia[1].name,
+    kv: "int8",
+  });
+  for (const profile of nvidia) {
+    assert.equal(profile.vision, true);
+    assert.equal(profile.engineOptions["qwen-vision-resident"], undefined);
+    assert.equal(profile.vramReserveMiB, 512);
+  }
   assert(!profiles.some((p) => p.id === "qwen4-35b-a3b-basalt-e986"));
   assert.equal(files.length, profiles.length);
   assert.deepEqual(
