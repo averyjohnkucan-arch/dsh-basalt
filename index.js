@@ -21,7 +21,12 @@ export async function apply(ctx, config) {
       else throw error;
     }
   });
-  await service.init();
+  try {
+    await service.init();
+  } catch (error) {
+    await service.dispose().catch(() => {});
+    throw error;
+  }
   ctx.effect(() => () => service.dispose());
   ctx.effect(() => {
     const owned = ctx.llm.registerAdapter(

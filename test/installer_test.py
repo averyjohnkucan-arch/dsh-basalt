@@ -47,6 +47,20 @@ class ArchiveSafety(unittest.TestCase):
                     installer.prepare(root / "runtime", pack)
             self.assertFalse((root / "runtime").exists())
 
+    def test_failed_replacement_preserves_existing_runtime(self):
+        with tempfile.TemporaryDirectory() as root:
+            root = Path(root)
+            runtime = root / "runtime"
+            runtime.mkdir()
+            (runtime / "sentinel.txt").write_text("keep")
+            pack = root / "bad.tar.gz"
+            pack.write_bytes(b"wrong")
+            with patch.object(installer.shutil, "disk_usage", return_value=SimpleNamespace(free=10**12)):
+                with self.assertRaisesRegex(ValueError, "SHA-256"):
+                    installer.prepare(runtime, pack)
+            self.assertEqual((runtime / "sentinel.txt").read_text(), "keep")
+            self.assertEqual(list(root.glob("runtime.stale-*")), [])
+
     def test_receipt_needs_exact_revision_and_present_binary(self):
         import json
         required = json.loads((Path(__file__).resolve().parents[1] / "engine.json").read_text())["requiredRuntimeFiles"]

@@ -76,14 +76,9 @@ def prepare_locked(destination, archive, python, native, manifest):
                         for lib in ("libcudart.so.13", "libcublas.so.13", "libcublasLt.so.13"))):
                 print("Runtime already prepared at " + str(destination), flush=True)
                 return
-        if marker.is_file() and marker.read_text() == manifest["nativeSha256"]:
-            shutil.rmtree(destination)
-        else:
-            # A stale build is replaced, not fatal: keep it beside the new one for rollback.
-            stale = destination.with_name(destination.name + ".stale-" + time.strftime("%Y%m%dT%H%M%S"))
-            destination.rename(stale)
     if shutil.disk_usage(destination.parent).free < 1536 * 1024 * 1024:
         raise ValueError("Engine preparation needs at least 1.5 GiB of free disk space")
+    stale = None
     with tempfile.TemporaryDirectory(prefix=".basalt-setup-", dir=destination.parent) as temp:
         temp = Path(temp)
         bundled = Path(__file__).resolve().parents[1] / "native"
@@ -116,9 +111,21 @@ def prepare_locked(destination, archive, python, native, manifest):
             if hashlib.file_digest(binary, "sha256").hexdigest() != manifest["nativeSha256"]:
                 raise ValueError("DSH engine SHA-256 mismatch")
         executable.chmod(0o755)
+        # Only displace an existing directory after all archives and checksums are verified.
+        if destination.exists():
+            if marker.is_file() and marker.read_text() == manifest["nativeSha256"]:
+                shutil.rmtree(destination)
+            else:
+                stale = destination.with_name(destination.name + ".stale-" + time.strftime("%Y%m%dT%H%M%S"))
+                destination.rename(stale)
         # A venv contains absolute paths: create it only at its final location.
         (source / marker.name).write_text(manifest["nativeSha256"])
-        source.rename(destination)
+        try:
+            source.rename(destination)
+        except BaseException:
+            if stale is not None and stale.exists() and not destination.exists():
+                stale.rename(destination)
+            raise
     try:
         subprocess.run([python, "-m", "venv", str(destination / ".venv")], check=True)
         subprocess.run([str(destination / ".venv/bin/python"), "-m", "pip", "install", "--no-cache-dir", "--only-binary=:all:", "-r", str(destination / "requirements.txt"), "nvidia-cuda-runtime==13.0.96", "nvidia-cublas==13.0.2.14"], check=True)
@@ -131,7 +138,10 @@ def prepare_locked(destination, archive, python, native, manifest):
         staged.replace(receipt)
         marker.unlink()
     except BaseException:
-        shutil.rmtree(destination)
+        if destination.exists():
+            shutil.rmtree(destination)
+        if stale is not None and stale.exists():
+            stale.rename(destination)
         raise
     print("Prepared " + str(destination) + "; no model or CUDA was started", flush=True)
 

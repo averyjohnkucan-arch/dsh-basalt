@@ -1,7 +1,7 @@
 From 1eed886fe5aa7b459a684d4cbc63d7123f880297 Mon Sep 17 00:00:00 2001
 From: Avery Kucan <averyjohnkucan-arch@users.noreply.github.com>
 Date: Sun, 20 Dec 2026 03:10:36 -0800
-Subject: [PATCH 1/2] dsh-1214: v0.10.0 fork engine, multi-slot NeutralDecode,
+Subject: [PATCH 1/3] dsh-1214: v0.10.0 fork engine, multi-slot NeutralDecode,
  Qwen4 zero-overhead, tail effort
 
 Keep DeepSeek Uncensored at High reasoning (75/100) with decode-only steering;
@@ -9493,7 +9493,7 @@ index fd68723dd..c35945072 100644
 From 73bddcac514c9c253cf5f4e9c70a8ad32be4e120 Mon Sep 17 00:00:00 2001
 From: Avery Kucan <averyjohnkucan-arch@users.noreply.github.com>
 Date: Sun, 20 Dec 2026 19:04:37 -0800
-Subject: [PATCH 2/2] Fix audit findings: Qwen4 graph keying/eviction,
+Subject: [PATCH 2/3] Fix audit findings: Qwen4 graph keying/eviction,
  cvec-decode-only validation, tail effort fallback, and CI lint
 
 ---
@@ -10342,6 +10342,229 @@ index 1abc0e44c..54c80a6a6 100644
 +    }
      return failures != 0;
  }
+-- 
+2.53.0
+
+
+From 150544d7897a76b3e899f3ca71da44a29e45bf2e Mon Sep 17 00:00:00 2001
+From: Avery Kucan <averyjohnkucan-arch@users.noreply.github.com>
+Date: Sun, 20 Dec 2026 22:51:16 -0800
+Subject: [PATCH 3/3] Fix model_layering diagnostic, DeepSeek single-GPU/split
+ guards, and Qwen4 graph cleanup
+
+---
+ docs/fork/README.md                               |  2 +-
+ docs/fork/neutral-prefill.md                      |  8 ++++----
+ include/basalt/models/qwen4exp/decode/session.hpp |  1 +
+ serve/models/deepseek41_encoding.py               |  7 ++++++-
+ src/models/deepseek41/model.hpp                   |  2 ++
+ src/models/deepseek41/session_internal.hpp        |  4 ++--
+ src/models/qwen4exp/decode/session_graphs.cpp     | 14 +++++++++-----
+ src/models/qwen4exp/decode/verify/lifecycle.cpp   |  3 +++
+ src/program/serve/session_engine.cpp              | 12 ++++++++----
+ 9 files changed, 36 insertions(+), 17 deletions(-)
+
+diff --git a/docs/fork/README.md b/docs/fork/README.md
+index ffc509e14..71490bac6 100644
+--- a/docs/fork/README.md
++++ b/docs/fork/README.md
+@@ -38,7 +38,7 @@ Upstream already has Qwen vectors and a request switch. This fork adds DeepSeek
+ 
+ The [request translator](../../serve/reasoning_vector.py) maps the fork's effort alias to high reasoning with optional steering. The [handler](../../serve/handler.py) gates this on dialect and endpoint. An absent vector leaves high reasoning available. The explicit top-level effort wins over nested effort. The translator copies nested request data on the alias path. Keep UI labels and policy in the client for an upstream port.
+ 
+-The [native policy](../../src/program/serve/session_engine.cpp) requires a dedicated additive asset and checks each session's capabilities. Batched neutral prefill is experimental. See the [opt-in and cache rules](neutral-prefill.md) before testing. The related [maintainer PR #3243](https://github.com/jesdga95/basalt/pull/3243) covers DeepSeek control vectors. Review overlap again before proposing an upstream change. This fork binds intent to a request, gates each segment and restores the neutral prefix after a private decode.
++The [native policy](../../src/program/serve/session_engine.cpp) requires a dedicated additive asset (or explicit `--cvec-decode-only`) and checks each session's capabilities. Two-slot and four-slot neutral prefill with cross-slot prefix borrowing are enabled by default on single-GPU non-split runs. See the [neutral prefill and cache rules](neutral-prefill.md) for details. The related [maintainer PR #3243](https://github.com/jesdga95/basalt/pull/3243) covers DeepSeek control vectors. Review overlap again before proposing an upstream change. This fork binds intent to a request, gates each segment and restores the neutral prefix after a private decode.
+ 
+ ## Other model changes
+ 
+diff --git a/docs/fork/neutral-prefill.md b/docs/fork/neutral-prefill.md
+index 056ebec06..4bf1c0b49 100644
+--- a/docs/fork/neutral-prefill.md
++++ b/docs/fork/neutral-prefill.md
+@@ -2,13 +2,13 @@
+ 
+ The fork keeps a reusable unsteered prefix when a request switches between ordinary High and the optional decode direction. It can reuse the text up to the last input token. It reprocesses a previous steered answer as ordinary history. A prompt mismatch, compaction or eviction can still cause a fresh read.
+ 
+-## Scope and opt-in
++## Scope and eligibility
+ 
+-Run an isolated server with the existing DeepSeek 1214 additive asset and set `BASALT_EXPERIMENTAL_BATCH_DECODE_CVEC=1` in its environment to exercise the two-slot or four-slot path. Leave this variable unset in production pending device validation. A single eligible session uses the direct path. Restart the test process after changing the variable. The packaged DSH runtime remains a separate release.
++Single-GPU non-split runs with the DeepSeek 1214 additive asset (`deepseek-1214-decode-direction.gguf`) or explicit `--cvec-decode-only` enable neutral prefill automatically for 1, 2, or 4 slots, including cross-slot prefix borrowing on single-GPU multi-slot runs.
+ 
+-Read the native startup lines before testing. `INFO decode_cvec=1` confirms eligibility. A zero or missing field makes the alias fall back to High with `cvec=0`. The Python warning includes an event and reason without any prompt text. If the new code is paired with an old client, an explicit legacy projection flag retains its own semantics.
++Read the native startup lines before testing. `INFO decode_cvec=1 neutral_prefill=1` confirms eligibility. A zero or missing `decode_cvec` field makes the alias fall back to High with `cvec=0`. The Python warning includes an event and reason without any prompt text. If the new code is paired with an old client, an explicit legacy projection flag retains its own semantics.
+ 
+-Eligibility requires one additive asset with the dedicated filename `deepseek-1214-decode-direction.gguf`, loaded per-session switches, one GPU, independent batch rows, no shared graph capture, no cross-slot cell borrowing and an unfolded prompt tail. A filename cannot authenticate an asset. Verify it at installation. The model adapter supplies the asset and execution checks. The shared server chooses the policy before calculating disk identity.
++Eligibility requires one add/project control vector, loaded per-session switches, one GPU (non-split, non-peer), independent batch rows, no shared graph capture, and an unfolded prompt tail. A filename cannot authenticate an asset. Verify it at installation. The model adapter supplies the asset and execution checks. The shared server chooses the policy before calculating disk identity.
+ 
+ This feature changes no sampling settings, slot count, KV budget, context length or vision placement. A four-slot shared pool can still queue or preempt a request. Host snapshots add one running-state image plus four bytes per saved token, image keys and allocator overhead per active steered request. Peak usage depends on the model and prefix length.
+ 
+diff --git a/include/basalt/models/qwen4exp/decode/session.hpp b/include/basalt/models/qwen4exp/decode/session.hpp
+index 2a07f72f1..b88752128 100644
+--- a/include/basalt/models/qwen4exp/decode/session.hpp
++++ b/include/basalt/models/qwen4exp/decode/session.hpp
+@@ -187,6 +187,7 @@ bool session_token(const WeightTable& tables, const ModelGeometry& g, int64_t po
+ struct SessionGraphs {
+     cudaGraphExec_t* execs = nullptr;   ///< one per layer, in layer order
+     int64_t n = 0;
++    int64_t cap = 0;
+     /// **THE SECOND GRAPH PER LAYER: `moe_finish` + `gr_write`, launched AFTER the host has run the pool.**
+     ///
+     /// Without it the loop has to hand layer `l`'s expert vectors to layer `l+1`, which multiplies them by
+diff --git a/serve/models/deepseek41_encoding.py b/serve/models/deepseek41_encoding.py
+index 38ee78e55..af7d3a326 100644
+--- a/serve/models/deepseek41_encoding.py
++++ b/serve/models/deepseek41_encoding.py
+@@ -797,7 +797,12 @@ def _encode_messages_text(
+     reasoning_effort: Union[str, int, None] = None,
+     tail_effort: bool = False,
+ ) -> str:
+-    """Encode preprocessed (text-only) messages into the V4.1 prompt format."""
++    """Encode preprocessed (text-only) messages into the V4.1 prompt format.
++
++    Note: when ``tail_effort=True`` falls back to head effort (e.g. final reminder,
++    task, or assistant continuation), incremental ``context=`` callers must rebuild
++    the prefix if changing ``reasoning_effort``.
++    """
+     context = context if context else []
+ 
+     full_messages = context + messages
+diff --git a/src/models/deepseek41/model.hpp b/src/models/deepseek41/model.hpp
+index 13fa3e5ea..4f29aeda9 100644
+--- a/src/models/deepseek41/model.hpp
++++ b/src/models/deepseek41/model.hpp
+@@ -155,6 +155,8 @@ public:
+     int device() const { return device_; }
+     /// The cards the run splits its layers over: 1, or 2 with gpu-mode split.
+     int cards() const { return cut_ > 0 ? 2 : 1; }
++    /// True only on a single-GPU non-split, non-peer run.
++    bool single_gpu() const { return cut_ == 0 && gpus_.mode == program::GpuMode::One && gpus_.cards.size() <= 1; }
+     /// The card that runs layer `l` and owns its caches (0 with one card).
+     int card_of(int l) const { return cut_ > 0 && l >= cut_ ? 1 : 0; }
+     /// The CUDA device card `card` runs on (the main device with one card, and with --diag-gpu-same for both).
+diff --git a/src/models/deepseek41/session_internal.hpp b/src/models/deepseek41/session_internal.hpp
+index 45981b369..71e4810ae 100644
+--- a/src/models/deepseek41/session_internal.hpp
++++ b/src/models/deepseek41/session_internal.hpp
+@@ -184,12 +184,12 @@ public:
+         return has_control_vector() && path.ends_with("/deepseek-1214-decode-direction.gguf");
+     }
+     bool independent_decode_vector() const override {
+-        return nc_ == 1 && !split_ && has_control_vector() && !batch_captured() && prompt_fold_window() == 1;
++        return m_.single_gpu() && has_control_vector() && !batch_captured() && prompt_fold_window() == 1;
+     }
+     model::Result drain_decode_vector() override;
+     std::string info_words() const override;
+     size_t cells_bytes(int64_t positions) const override;
+-    bool copies_cells() const override { return nc_ == 1 && !split_ && m_.sessions() > 1; }
++    bool copies_cells() const override { return m_.single_gpu() && m_.sessions() > 1; }
+     bool can_copy_cells_from(const model::ModelSession& from, int64_t positions) const override;
+     model::Result copy_cells_from(model::ModelSession& from, int64_t positions) override;
+     void cells_restored(int64_t positions);
+diff --git a/src/models/qwen4exp/decode/session_graphs.cpp b/src/models/qwen4exp/decode/session_graphs.cpp
+index c7de25652..6c7b9ab56 100644
+--- a/src/models/qwen4exp/decode/session_graphs.cpp
++++ b/src/models/qwen4exp/decode/session_graphs.cpp
+@@ -50,6 +50,7 @@ bool session_capture(const WeightTable& tables, const ModelGeometry& g, SessionS
+     }
+     gr.split_captured = split;
+     gr.n = 0;
++    gr.cap = g.n_layers;
+ 
+     int64_t qsa_index = s.qsa_ord0;
+     for (int64_t l = layer_lo; l < layer_hi; ++l) {
+@@ -340,29 +341,30 @@ bool session_replay_stage_prefixes(const ModelGeometry& g, int64_t pos, int32_t
+ }
+ 
+ void session_graphs_free(SessionGraphs& gr) {
++    const int64_t lim = gr.cap > 0 ? gr.cap : gr.n;
+     if (gr.execs) {
+-        for (int64_t i = 0; i < gr.n; ++i)
++        for (int64_t i = 0; i < lim; ++i)
+             if (gr.execs[i] != nullptr) cudaGraphExecDestroy(gr.execs[i]);
+         delete[] gr.execs;
+     }
+     if (gr.posts) {
+-        for (int64_t i = 0; i < gr.n; ++i)
++        for (int64_t i = 0; i < lim; ++i)
+             if (gr.posts[i] != nullptr) cudaGraphExecDestroy(gr.posts[i]);
+         delete[] gr.posts;
+     }
+     if (gr.preA) {
+-        for (int64_t i = 0; i < gr.n; ++i)
++        for (int64_t i = 0; i < lim; ++i)
+             if (gr.preA[i] != nullptr) cudaGraphExecDestroy(gr.preA[i]);
+         delete[] gr.preA;
+     }
+     if (gr.preB) {
+-        for (int64_t i = 0; i < gr.n; ++i)
++        for (int64_t i = 0; i < lim; ++i)
+             if (gr.preB[i] != nullptr) cudaGraphExecDestroy(gr.preB[i]);
+         delete[] gr.preB;
+     }
+     for (int k = 0; k < 5; ++k) {
+         if (gr.preP[k] == nullptr) continue;
+-        for (int64_t i = 0; i < gr.n; ++i)
++        for (int64_t i = 0; i < lim; ++i)
+             if (gr.preP[k][i] != nullptr) cudaGraphExecDestroy(gr.preP[k][i]);
+         delete[] gr.preP[k];
+         gr.preP[k] = nullptr;
+@@ -373,6 +375,8 @@ void session_graphs_free(SessionGraphs& gr) {
+     gr.posts = nullptr;
+     gr.execs = nullptr;
+     gr.parts_dev = nullptr;
++    gr.cap = 0;
++    gr.captured_cvec = false;
+     gr.n = 0;
+     gr.captured = false;
+ }
+diff --git a/src/models/qwen4exp/decode/verify/lifecycle.cpp b/src/models/qwen4exp/decode/verify/lifecycle.cpp
+index 1d3dd64d2..d3bcfebfd 100644
+--- a/src/models/qwen4exp/decode/verify/lifecycle.cpp
++++ b/src/models/qwen4exp/decode/verify/lifecycle.cpp
+@@ -215,8 +215,11 @@ void Verifier::give_back() {
+         if (kv.second) cudaGraphExecDestroy(kv.second);
+     for (auto& kv : commit_bm_)
+         if (kv.second) cudaGraphExecDestroy(kv.second);
++    for (auto& kv : commit_gm_)
++        if (kv.second) cudaGraphExecDestroy(kv.second);
+     exec_bm_.clear();
+     commit_bm_.clear();
++    commit_gm_.clear();
+     bm_used_.clear();
+     if (arena_b_) { cudaFree(arena_b_); arena_b_ = nullptr; }
+     if (arena_) { cudaFree(arena_); arena_ = nullptr; }
+diff --git a/src/program/serve/session_engine.cpp b/src/program/serve/session_engine.cpp
+index fd2effada..21936cb9e 100644
+--- a/src/program/serve/session_engine.cpp
++++ b/src/program/serve/session_engine.cpp
+@@ -11,18 +11,22 @@ int SessionRuntime::init_before_input() {
+     }
+     // Resolve once before selecting the disk identity, after the model has granted its actual slots.
+     const auto& vector = o.control_vector;
++    const bool single_gpu = o.gpus.mode == basalt::program::GpuMode::One && o.gpus.cards.size() <= 1;
++    const bool dedicated_asset = vector.files.size() == 1 &&
++                                 session().dedicated_decode_vector(model_.desc(), vector.files.front().first);
+     const bool dedicated = vector.files.size() == 1 &&
+                            ((o.cvec_decode_only && (vector.mode == 0 || vector.mode == 1)) ||
+-                            (vector.mode == 1 && session().dedicated_decode_vector(model_.desc(), vector.files.front().first)));
++                            (vector.mode == 1 && dedicated_asset));
+     private_direction = dedicated &&
+                         (o.batch <= 1 || o.batch == 2 || o.batch == 4) &&
+                         std::all_of(sessions_.begin(), sessions_.end(), [](const auto& s) { return s->independent_decode_vector(); });
+-    neutral_prefix = private_direction || (dedicated && o.batch <= 1);
++    // Legacy single-slot neutral prefill applies only on single-GPU runs without a dedicated per-session decode vector.
++    const bool legacy_neutral = dedicated && o.batch <= 1 && single_gpu && !dedicated_asset;
++    neutral_prefix = private_direction || legacy_neutral;
+     if (o.cvec_decode_only && !neutral_prefix) {
+         basalt::log::error(
+             "basalt serve",
+-            "--cvec-decode-only requires a single add/project control vector in a configuration that supports neutral prefill "
+-            "(Qwen4: --max-running 1; DeepSeek: single-GPU non-split with --max-running 1, 2 or 4)");
++            "--cvec-decode-only requires a single add/project control vector in a single-GPU configuration that supports neutral prefill");
+         return 2;
+     }
+     if (o.batch == 1 && neutral_prefix) o.batch = 0;
 -- 
 2.53.0
 

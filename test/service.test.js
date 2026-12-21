@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import { BasaltService } from "../lib/service.js";
+import { execute } from "../lib/process.js";
 import { temporary, modelFile } from "./helpers.js";
 
 test("activation, discovery, import, save and restart persist profiles without starting a process", async (t) => {
@@ -136,4 +137,62 @@ test("stopAll continues unloading remaining profiles when one fails and dispose 
   service.unload = async () => {};
   await service.dispose();
   assert.equal(process.listenerCount("exit"), beforeListeners);
+});
+
+test("unload still runs stopLocal when scheduler.unload rejects", async (t) => {
+  const root = await temporary(t);
+  const service = new BasaltService({ dataDir: root });
+  let localStopped = false;
+  service.scheduler = {
+    unload: async () => {
+      throw new Error("scheduler down");
+    },
+  };
+  service.stopLocal = async () => {
+    localStopped = true;
+  };
+  await assert.rejects(service.unload("a"), /scheduler down/);
+  assert.equal(localStopped, true);
+  await service.dispose();
+});
+
+test("execute escalates SIGKILL to surviving group worker when leader exits early on SIGTERM", async () => {
+  if (process.platform === "win32") return;
+  const script = `
+    const { spawn } = require("node:child_process");
+    const child = spawn(process.execPath, ["-e", "process.on('SIGTERM', () => {}); setInterval(() => {}, 1000);"], { stdio: "ignore" });
+    console.log(child.pid);
+    process.on("SIGTERM", () => process.exit(0));
+    setInterval(() => {}, 1000);
+  `;
+  let workerPid = 0;
+  const ac = new AbortController();
+  const promise = execute(process.execPath, ["-e", script], {
+    signal: ac.signal,
+    timeout: 0,
+    onData: (chunk) => {
+      const m = String(chunk).match(/\d+/);
+      if (m && !workerPid) {
+        workerPid = Number(m[0]);
+        ac.abort();
+      }
+    },
+  });
+  await assert.rejects(promise, /Cancelled/);
+  assert.ok(workerPid > 0);
+  const deadline = Date.now() + 4000;
+  let alive = true;
+  while (Date.now() < deadline) {
+    try {
+      process.kill(workerPid, 0);
+      await new Promise((r) => setTimeout(r, 100));
+    } catch (e) {
+      if (e.code === "ESRCH") {
+        alive = false;
+        break;
+      }
+      throw e;
+    }
+  }
+  assert.equal(alive, false, "surviving group worker should be SIGKILLed");
 });

@@ -2,7 +2,7 @@
 
 Saved on 2026-12-19 from a single-GPU Blackwell laptop with 24 GiB VRAM, eight performance cores and sixteen efficiency cores. This set contains all twelve saved entries, in picker order. It is an optional export. Installing the plugin leaves existing profiles in place.
 
-This snapshot was exported on 1214.5. The bundled 0.10.0-dsh.1214.2 engine adds shared neutral prompt checkpoints and decode-only steering across DeepSeek slots. See the [NVIDIA Qwen4 changes](../../docs/NVIDIA-QWEN4.md). The picker names retain earlier speed measurements. Speeds vary with power limits, context and concurrent activity.
+This snapshot was exported on 1214.5. The bundled 0.10.0-dsh.1214.4 engine adds shared neutral prompt checkpoints and decode-only steering across DeepSeek slots. See the [NVIDIA Qwen4 changes](../../docs/NVIDIA-QWEN4.md). The picker names retain earlier speed measurements. Speeds vary with power limits, context and concurrent activity.
 
 ## Import one profile
 

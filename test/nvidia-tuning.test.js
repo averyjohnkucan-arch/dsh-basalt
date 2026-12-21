@@ -223,6 +223,31 @@ test("validateProfile enforces cvec-decode-only concurrency limits", () => {
       }),
     /cvec-decode-only on Qwen4 requires maxRunning <= 1/,
   );
+  // Legacy saved profiles remain loadable/editable offline on upgrade.
+  assert.doesNotThrow(() =>
+    validateProfile(
+      {
+        ...qwen,
+        maxRunning: 2,
+        engineOptions: { "cvec-decode-only": true },
+      },
+      { allowOffline: true },
+    ),
+  );
+  // Unsupported architectures reject cvec-decode-only.
+  const qwen35 = newProfile({
+    architecture: "qwen35",
+    path: "/q35.basalt",
+    name: "Qwen35",
+  });
+  assert.throws(
+    () =>
+      validateProfile({
+        ...qwen35,
+        engineOptions: { "cvec-decode-only": true },
+      }),
+    /Unsupported native engine option: cvec-decode-only/,
+  );
   const ds = newProfile({
     architecture: "deepseek41",
     path: "/ds.basalt",

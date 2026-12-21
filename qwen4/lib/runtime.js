@@ -62,6 +62,15 @@ function childProcess(command, args, env, onLog) {
       if (error.code !== 'ESRCH') throw error;
     }
   }
+  function groupAlive() {
+    if (process.platform === 'win32' || !child.pid) return false;
+    try {
+      process.kill(-child.pid, 0);
+      return true;
+    } catch (error) {
+      return error.code !== 'ESRCH';
+    }
+  }
   return {
     child,
     exit,
@@ -70,11 +79,21 @@ function childProcess(command, args, env, onLog) {
       return closed;
     },
     async stop() {
+      const deadline = Date.now() + 7000;
       kill('SIGTERM');
-      const timer = setTimeout(() => kill('SIGKILL'), 7000);
+      const timer = setTimeout(() => {
+        try {
+          kill('SIGKILL');
+        } catch {
+          /* Avoid uncaught exception from escalation timer. */
+        }
+      }, 7000);
       timer.unref();
       try {
         await exit;
+        while (groupAlive() && Date.now() < deadline) await delay(50);
+        if (groupAlive()) kill('SIGKILL');
+        for (let i = 0; i < 40 && groupAlive(); i++) await delay(50);
       } finally {
         clearTimeout(timer);
       }

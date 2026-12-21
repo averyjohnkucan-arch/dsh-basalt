@@ -1,14 +1,14 @@
 # Engine
 
-The merged Basalt 0.7.3 runtime in dsh-basalt 0.5.12-rc.1 serves DeepSeek V4.1 Flash, Qwen 3.8 Flash Next and Qwen4-35B-A3B.
+The merged Basalt 0.10.0-dsh.1214.4 runtime in dsh-basalt 0.5.12-rc.6 serves DeepSeek V4.1 Flash, Qwen 3.8 Flash Next and Qwen4-35B-A3B.
 
 ## Source and verification
 
 | Item | Value |
 | --- | --- |
-| [Upstream](https://github.com/jesdga95/basalt/commit/e26fa1a5c0d0be8f45979a79dd5426b8b32ccedc) | `e26fa1a5c0d0be8f45979a79dd5426b8b32ccedc` (0.7.3) |
-| [Merged features](https://github.com/averyjohnkucan-arch/basalt/commit/27fab8d14f0c8385fac9de6776d10aca430fbd84) | `27fab8d14f0c8385fac9de6776d10aca430fbd84` |
-| Local source after [applying the patch](../patches/basalt-0.7.3-dsh.patch) | [`nativeRevision`](../engine.json) |
+| Upstream base | [`sourceRevision`](../engine.json) (v0.10.0) |
+| Merged features | [`mergedFrom`](../engine.json) |
+| Local source after [applying the patch](../patches/basalt-1214-dsh.patch) | [`nativeRevision`](../engine.json) |
 | Package checksums | [engine.json](../engine.json) |
 
 ## DeepSeek tiers

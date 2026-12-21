@@ -13,7 +13,7 @@ Start with the target Harness stopped. Replace the example paths with your own. 
 ```sh
 export DSH_HOME="${DSH_HOME:-$HOME/.dsh}"
 export DSH_BASALT_MODEL_DIR=/path/to/Models
-archive=/path/to/dsh-basalt-0.5.12-rc.2.tgz
+archive=/path/to/dsh-basalt-0.5.12-rc.6.tgz
 sha256sum "$archive"
 ```
 

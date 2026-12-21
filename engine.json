@@ -1,7 +1,7 @@
 {
-  "version": "0.10.0-dsh.1214.3",
+  "version": "0.10.0-dsh.1214.4",
   "source": "https://github.com/averyjohnkucan-arch/basalt",
-  "sha256": "e00cba9374bc33728f9fca7ea42efd4e6b2ab2126f1145bbb8830a04613d8357",
+  "sha256": "29cb3cb89a9887cabb39e6742b66b236324046830fd497da0afdd38634db7b8e",
   "platform": "linux-x64",
   "cuda": "13",
   "computeCapability": "12.0",
@@ -32,12 +32,12 @@
     "cvec-decode-only"
   ],
   "nativeAsset": "native/basalt.gz",
-  "nativeSha256": "181269dd10198abfeea9b86a50c36f96f81f5e4184710bfe1bfe511f63f15beb",
-  "nativeArchiveSha256": "d8d831d3b97ed86da6e49cca50bb22a7d9cd3e72b4e56ab87f9c3e4b9773945b",
-  "mergedFrom": "7c38d077090c4e7c8055c74e35b12e99fc2db777",
-  "nativeRevision": "73bddcac514c9c253cf5f4e9c70a8ad32be4e120",
+  "nativeSha256": "3607ccc6dc31ebb2f2b148635227754146b4af6e56439c55b54a230325065cb0",
+  "nativeArchiveSha256": "03a13378a7dd48de8681a2af5767f8960b20928ce7ea99be45100abbb0a3993e",
+  "mergedFrom": "9b3d6ac3ae66318126af4dd2258c701a8f8a335d",
+  "nativeRevision": "150544d7897a76b3e899f3ca71da44a29e45bf2e",
   "patch": "patches/basalt-1214-dsh.patch",
-  "patchSha256": "e2a3c65285494353d547351bdcd8d40bc7bd31ec44e046a9ccbc9820f03437b9",
+  "patchSha256": "1bc9d11633c850594a4dba24375c85de7d81b5f827e3fab3e90e2b8d985d9883",
   "runtimeAsset": "native/runtime.tar.gz",
   "requiredRuntimeFiles": [
     "data/draft-vocab/inkling2-dflash2.txt",
@@ -184,7 +184,9 @@
     "serve/web/salty.png",
     "serve/web/share.js",
     "serve/web/shell.js",
-    "serve/web/topbar.js"
+    "serve/web/topbar.js",
+    "tools/model_file.py",
+    "tools/tokenizer.py"
   ],
   "runtimeFileHashes": {
     "data/profiles/deepseek41-40x384.prof": "4acb3b1defb9a2fc791b7e6a0a86fbec69577903b7df76bcca36e9375bce87c4",

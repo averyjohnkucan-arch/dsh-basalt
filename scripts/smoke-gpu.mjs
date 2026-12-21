@@ -8,6 +8,7 @@ import { BasaltService } from "../lib/service.js";
 import { BasaltAdapter } from "../lib/adapter.js";
 import { isQwen4 } from "../lib/qwen4.js";
 import { presetId, presetOptions } from "../lib/presets.js";
+import { projectionFor } from "../lib/projection.js";
 
 const { values } = parseArgs({
   options: {
@@ -53,9 +54,8 @@ try {
   const requested = new Set(values.model);
   const targets = service.profiles.filter((p) => {
     const key = presetId(p.model, p.kv);
-    return (
-      key && (!requested.size || requested.has(key) || requested.has(p.id))
-    );
+    if (requested.size) return requested.has(p.id) || (key && requested.has(key));
+    return Boolean(key);
   });
   for (const p of targets) {
     requested.delete(p.id);
@@ -65,7 +65,7 @@ try {
     throw new Error("Unknown preset or profile: " + [...requested].join(", "));
   if (!targets.length) throw new Error("No matching registered preset");
   for (const p of targets) {
-    const id = presetId(p.model, p.kv);
+    const id = presetId(p.model, p.kv) ?? p.id;
     console.error("Loading " + id + " (" + p.name + ")");
     const model = await adapter.resolveModel("basalt", p.id);
     assert.equal(model.reasoning.defaultEffort, "medium");
@@ -124,16 +124,15 @@ try {
       });
       assert.ok(metrics.ok);
       layers = findCvec(await metrics.json());
-      assert.equal(
-        layers,
-        p.model.architecture === "deepseek41" ? "project:1-32" : "project:4-44",
-      );
-      if (p.model.architecture === "deepseek41")
+      const proj = projectionFor(p.model);
+      if (proj) {
+        const mode = proj.mode === "project" ? "project" : "add";
+        assert.equal(layers, `${mode}:${proj.layers[0]}-${proj.layers[1]}`);
+      }
+      const engram = presetOptions(p, service.modelRoot)["deepseek-engram-gguf"];
+      if (p.model.architecture === "deepseek41" && engram)
         assert.ok(
-          await holdsSideTable(
-            lease.state.child.pid,
-            presetOptions(p, service.modelRoot)["deepseek-engram-gguf"],
-          ),
+          await holdsSideTable(lease.state.child.pid, engram),
           "Native process must open the exact external Engram",
         );
       const museumPrompts = [

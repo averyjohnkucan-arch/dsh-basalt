@@ -47,6 +47,7 @@ jobs:
           BASALT_PYTHON: python
           OPENBLAS_NUM_THREADS: "1"
       - run: python scripts/release-assets.py
+      - run: (cd profiles/dsh-basalt && sha256sum -c SHA256SUMS.txt)
       - run: node --check scripts/smoke-gpu.mjs
       - name: Check restore payload after Python tests
         run: |

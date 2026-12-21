@@ -92,5 +92,10 @@ test("every saved profile has a portable counterpart with the same pack and tuni
       `@STATE@/cache/${entry.id}`,
       entry.id,
     );
+    if (entry.id.startsWith("deepseek-"))
+      assert.equal(entry.model["tail-role-token"], 128799, entry.id);
+    else if (entry.id.includes("nvidia-blackwell"))
+      assert.equal(entry.model["tail-role-token"], 8678, entry.id);
+    else assert.equal(entry.model["tail-role-token"], undefined, entry.id);
   }
 });
