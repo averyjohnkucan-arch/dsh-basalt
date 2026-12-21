@@ -15,7 +15,7 @@ test("every saved profile has a portable counterpart with the same pack and tuni
   const profiles = await load("profiles.json");
   const launches = await load("engine-settings.json");
   const files = await readdir(new URL("portable/", base));
-  assert.equal(profiles.length, 11);
+  assert.equal(profiles.length, 12);
   const nvidia = profiles.filter((p) =>
     p.id.startsWith("qwen4-35b-a3b-nvidia-blackwell"),
   );

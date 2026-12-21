@@ -13,7 +13,7 @@ def pack(source, binary, destination, version):
     prefix = "basalt-v" + version + "-linux-x64"
     destination.mkdir(parents=True, exist_ok=True)
     with (destination / "basalt.gz").open("wb") as f, gzip.GzipFile(
-        filename="", fileobj=f, mode="wb", compresslevel=6, mtime=0
+        filename="", fileobj=f, mode="wb", compresslevel=9, mtime=0
     ) as gz, binary.open("rb") as src:
         shutil.copyfileobj(src, gz)
     paths = ["LICENSE", "THIRD_PARTY_LICENSES", "README.md", "serve", "tools", "data", "docs", "pyproject.toml", "uv.lock"]

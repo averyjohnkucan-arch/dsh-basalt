@@ -1,8 +1,8 @@
 # Basalt profiles for DeepSeek Harness
 
-Saved on 2026-12-19 from a single-GPU Blackwell laptop with 24 GiB VRAM, eight performance cores and sixteen efficiency cores. This set contains all eleven saved entries, in picker order. It is an optional export. Installing the plugin leaves existing profiles in place.
+Saved on 2026-12-19 from a single-GPU Blackwell laptop with 24 GiB VRAM, eight performance cores and sixteen efficiency cores. This set contains all twelve saved entries, in picker order. It is an optional export. Installing the plugin leaves existing profiles in place.
 
-This snapshot was exported on 1214.5. The bundled 1214.6 engine adds shared prompt checkpoints across DeepSeek slots. See the [NVIDIA Qwen4 changes](../../docs/NVIDIA-QWEN4.md). The picker names retain earlier speed measurements. Speeds vary with power limits, context and concurrent activity.
+This snapshot was exported on 1214.5. The bundled 0.10.0-dsh.1214.2 engine adds shared neutral prompt checkpoints and decode-only steering across DeepSeek slots. See the [NVIDIA Qwen4 changes](../../docs/NVIDIA-QWEN4.md). The picker names retain earlier speed measurements. Speeds vary with power limits, context and concurrent activity.
 
 ## Import one profile
 
@@ -21,19 +21,20 @@ Use the provider revision containing this export. Earlier versions can ignore CP
 | Qwen 3.8 Flash Next · Hybrid | 262,144 | FP16 | Default | [Import](portable/qwen38-flash-next-fp16.json) |
 | NVIDIA Qwen4 35B A3B · NVFP4 | 1,048,576 | NVFP4 | 1 | [Import](portable/qwen4-35b-a3b-nvidia.json) |
 | NVIDIA Qwen4 35B A3B · NVFP4 | 1,048,576 | INT8 | 1 | [Import](portable/qwen4-35b-a3b-nvidia-int8-kv.json) |
+| NeutralDecode · NVIDIA Qwen4 35B A3B · NVFP4 | 1,048,576 | NVFP4 | 1 | [Import](portable/neutraldecode-qwen4-35b-a3b-nvidia.json) |
 
 ## What the engine receives
 
 [Engine settings](engine-settings.json) records the resolved options, CPU mask, per-model KV environment setting and vector asset identity. This file is a reference. DSH supplies the port, authentication and runtime paths when starting the server.
 
 - DeepSeek uses DSpark K5 with a six-token verification window, dynamic vision and 16 workers. Quantized entries share a dynamic 2 GiB KV ceiling across four slots. Full entries run singly. The model IDs retain their historical 18w suffix for compatibility.
-- Both NVIDIA Qwen4 entries share the same NVFP4 weights. They use DFlash2 K7, on-demand GPU vision, a 512 MiB VRAM reserve and separate conversation caches. INT8 KV consumes more VRAM per token, so it displaces experts earlier than NVFP4 KV. Flash Next inherits its preset defaults, including its eight-token window and 14 workers. Its saved vision setting is off.
+- The three NVIDIA Qwen4 entries share the same NVFP4 weights. They use DFlash2 K7, on-demand GPU vision, a 512 MiB VRAM reserve and separate conversation caches. INT8 KV consumes more VRAM per token, so it displaces experts earlier than NVFP4 KV. NeutralDecode adds `cvec-decode-only: true`, keeping prefill neutral and applying the layer projection only during decode. Flash Next inherits its preset defaults, including its eight-token window and 14 workers. Its saved vision setting is off.
 - DeepSeek fixed placement maps the host to CPU 0 and workers to CPUs 8–23. NVIDIA Qwen4 places its host on CPU 8 and workers on CPUs 0–7. On a different topology, remove both the CPU set and its hybrid placement field before import or adjust them for that host. Worker counts and RAM budgets can also be constrained by the host.
-- The engine uses the bundled vectors and leaves OS power and charging policies alone. NVIDIA Qwen4 projects a direction across layers 12–29 during prefill and decode only when Uncensored is selected. Each mode can restore its own prefix from disk.
+- The engine uses the bundled vectors and leaves OS power and charging policies alone. NVIDIA Qwen4 projects a direction across layers 12–29 during prefill and decode only when Uncensored is selected. NeutralDecode keeps prefill neutral and applies the projection only during decode. Each mode can restore its own prefix from disk.
 
 ## Restore the picker with its original IDs
 
-[profiles.json](profiles.json) retains the eleven saved entries, both shard paths and their IDs. [settings.json](settings.json) retains the provider defaults, CPU reservation and preset versions. The files use path markers so they can be staged for a different installation. The launch reference also uses `@ASSETS@` for the plugin assets and `@STATE@` for the provider data directory.
+[profiles.json](profiles.json) retains the twelve saved entries, both shard paths and their IDs. [settings.json](settings.json) retains the provider defaults, CPU reservation and preset versions. The files use path markers so they can be staged for a different installation. The launch reference also uses `@ASSETS@` for the plugin assets and `@STATE@` for the provider data directory.
 
 Run the following from this directory. Supply the model root, the directory containing the prepared engine, the Python executable and a new staging directory. Use the same relative pack layout or use individual imports to locate moved files.
 

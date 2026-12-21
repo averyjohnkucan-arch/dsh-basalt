@@ -1,15 +1,15 @@
 {
   "provider": "dsh-basalt",
-  "providerVersion": "0.5.12-rc.2-quad.2",
-  "version": "0.7.3-dsh.1214.5",
+  "providerVersion": "0.5.12-rc.4",
+  "version": "0.10.0-dsh.1214.2",
   "source": "https://github.com/averyjohnkucan-arch/basalt",
-  "nativeRevision": "a19c08e5ef5304b67fc264cc5639df5dd250fa9a",
-  "nativeSha256": "03d6958b09ffe630c986c9b659605e1c7498b5ab39c8f05990d58d58cd0bd523",
-  "runtimeArchiveSha256": "5322bab13fcdc9646417526afbd8766f31fd7ee117e5d0c9ddaaa6b2da2210c8",
+  "nativeRevision": "db10cf7608f237ba166c7ff874c13cd944a44199",
+  "nativeSha256": "2be9fd66ef138a773643516e3381e202bd761ef91816dec47370bd24d2883894",
+  "runtimeArchiveSha256": "a75384893c4187c8f31851a532e1e023572bc3d76c88df03c22385d085081949",
   "profiles": [
     {
       "id": "deepseek-v41-flash-1214-96g-18w",
-      "name": "DeepSeek V4.1 Flash 1214 - Quant - 96 GiB - p1675.5/d36.7 - p1727.9/d14.1 · 16E+1P",
+      "name": "DeepSeek V4.1 Flash 1214 - Quant - 96 GiB - p1675.5/d36.7 - p1727.9/d14.1 \u00b7 16E+1P",
       "model": {
         "control-vector-scaled": "@ASSETS@/deepseek-1214-decode-direction.gguf:1.375",
         "control-vector-layer-range": [
@@ -58,7 +58,7 @@
     },
     {
       "id": "deepseek-v41-flash-1214-64g-18w",
-      "name": "DeepSeek V4.1 Flash 1214 - Quant - 64 GiB - p1592.1/d35.5 - p1800.3/d13.6 · 16E+1P",
+      "name": "DeepSeek V4.1 Flash 1214 - Quant - 64 GiB - p1592.1/d35.5 - p1800.3/d13.6 \u00b7 16E+1P",
       "model": {
         "control-vector-scaled": "@ASSETS@/deepseek-1214-decode-direction.gguf:1.375",
         "control-vector-layer-range": [
@@ -107,7 +107,7 @@
     },
     {
       "id": "deepseek-v41-flash-1214-48g-18w",
-      "name": "DeepSeek V4.1 Flash 1214 - Quant - 48 GiB - p1421.1/d36.3 - p1756.4/d12.3 · 16E+1P",
+      "name": "DeepSeek V4.1 Flash 1214 - Quant - 48 GiB - p1421.1/d36.3 - p1756.4/d12.3 \u00b7 16E+1P",
       "model": {
         "control-vector-scaled": "@ASSETS@/deepseek-1214-decode-direction.gguf:1.375",
         "control-vector-layer-range": [
@@ -156,7 +156,7 @@
     },
     {
       "id": "deepseek-v41-flash-1214-32g-18w",
-      "name": "DeepSeek V4.1 Flash 1214 - Quant - 32 GiB - p1329.0/d32.3 - p1706.9/d10.3 · 16E+1P",
+      "name": "DeepSeek V4.1 Flash 1214 - Quant - 32 GiB - p1329.0/d32.3 - p1706.9/d10.3 \u00b7 16E+1P",
       "model": {
         "control-vector-scaled": "@ASSETS@/deepseek-1214-decode-direction.gguf:1.375",
         "control-vector-layer-range": [
@@ -205,7 +205,7 @@
     },
     {
       "id": "deepseek-v41-flash-1214-80g-18w",
-      "name": "DeepSeek V4.1 Flash 1214 - Quant - 80 GiB - p1694.7/d36.2 - p1822.7/d14.3 · 16E+1P",
+      "name": "DeepSeek V4.1 Flash 1214 - Quant - 80 GiB - p1694.7/d36.2 - p1822.7/d14.3 \u00b7 16E+1P",
       "model": {
         "control-vector-scaled": "@ASSETS@/deepseek-1214-decode-direction.gguf:1.375",
         "control-vector-layer-range": [
@@ -254,7 +254,7 @@
     },
     {
       "id": "deepseek-v41-flash-1214-full-96g-18w",
-      "name": "DeepSeek V4.1 Flash 1214 - Full - 96 GiB - p398.9/d21.8 - p370.7/d8.5 · 16E+1P",
+      "name": "DeepSeek V4.1 Flash 1214 - Full - 96 GiB - p398.9/d21.8 - p370.7/d8.5 \u00b7 16E+1P",
       "model": {
         "control-vector-scaled": "@ASSETS@/deepseek-1214-decode-direction.gguf:1.375",
         "control-vector-layer-range": [
@@ -302,7 +302,7 @@
     },
     {
       "id": "deepseek-v41-flash-1214-full-80g-18w",
-      "name": "DeepSeek V4.1 Flash 1214 - Full - 80 GiB - p392.0/d21.9 - p314.0/d6.0 · 16E+1P",
+      "name": "DeepSeek V4.1 Flash 1214 - Full - 80 GiB - p392.0/d21.9 - p314.0/d6.0 \u00b7 16E+1P",
       "model": {
         "control-vector-scaled": "@ASSETS@/deepseek-1214-decode-direction.gguf:1.375",
         "control-vector-layer-range": [
@@ -350,7 +350,7 @@
     },
     {
       "id": "e0fe13e1-e446-4e80-9406-c28be4beebdf",
-      "name": "Qwen 3.8 Flash Next · GPTQ · INT8 KV · K7 · p2764.9/d242.4 - p2820.0/d56.4",
+      "name": "Qwen 3.8 Flash Next \u00b7 GPTQ \u00b7 INT8 KV \u00b7 K7 \u00b7 p2764.9/d242.4 - p2820.0/d56.4",
       "model": {
         "spec": 8,
         "pool-workers": 14,
@@ -397,7 +397,7 @@
     },
     {
       "id": "67a78e05-eb06-49a6-bb3a-204a4fec0f6d",
-      "name": "Qwen 3.8 Flash Next · Hybrid · FP16 KV · K7 · p1410.3/d92.9 - p2280.8/d31.7",
+      "name": "Qwen 3.8 Flash Next \u00b7 Hybrid \u00b7 FP16 KV \u00b7 K7 \u00b7 p1410.3/d92.9 - p2280.8/d31.7",
       "model": {
         "spec": 8,
         "pool-workers": 14,
@@ -445,7 +445,7 @@
     },
     {
       "id": "qwen4-35b-a3b-nvidia-blackwell",
-      "name": "Nvidia 35B A3B NVFP4 · NVFP4 KV · DFlash2 K7 · p10114.6/d558.9 - p7170.0/d129.9",
+      "name": "Nvidia 35B A3B NVFP4 \u00b7 NVFP4 KV \u00b7 DFlash2 K7 \u00b7 p10114.6/d558.9 - p7170.0/d129.9",
       "model": {
         "control-vector-scaled": "@ASSETS@/nvidia-qwen4-35b-projection.gguf:1",
         "control-vector-layer-range": [
@@ -495,7 +495,7 @@
     },
     {
       "id": "qwen4-35b-a3b-nvidia-blackwell-int8-kv",
-      "name": "Nvidia 35B A3B NVFP4 · INT8 KV · DFlash2 K7 · p9741.0/d610.1 - p6728.7/d68.4",
+      "name": "Nvidia 35B A3B NVFP4 \u00b7 INT8 KV \u00b7 DFlash2 K7 \u00b7 p9741.0/d610.1 - p6728.7/d68.4",
       "model": {
         "control-vector-scaled": "@ASSETS@/nvidia-qwen4-35b-projection.gguf:1",
         "control-vector-layer-range": [
@@ -519,6 +519,57 @@
         "conversation-cache-disk-mib": 16384,
         "conversation-cache-disk-queue-mib": 2048,
         "conversation-cache-dir": "@STATE@/cache/qwen4-35b-a3b-nvidia-blackwell-int8-kv",
+        "vram-reserve-mib": 512,
+        "max-running": 1,
+        "spec": 8,
+        "drafter": "dflash2",
+        "ram-reserve-mib": 2048
+      },
+      "environment": {
+        "DSH_DEEPSEEK_KV_2G": "0"
+      },
+      "cpu": {
+        "mask": "0-8",
+        "fixed": true
+      },
+      "vector": {
+        "file": "nvidia-qwen4-35b-projection.gguf",
+        "layers": [
+          12,
+          29
+        ],
+        "mode": "project",
+        "strength": 1,
+        "sha256": "1b4adc0226afbc16eaaa9aabbfb2c2c3d3ebc17dc9c388103e06379867af815d"
+      }
+    },
+    {
+      "id": "neutraldecode-qwen4-35b-a3b-nvidia-blackwell",
+      "name": "NeutralDecode - Nvidia 35B A3B NVFP4 \u00b7 NVFP4 KV \u00b7 DFlash2 K7 \u00b7 p10114.6/d558.9 - p7170.0/d129.9",
+      "model": {
+        "control-vector-scaled": "@ASSETS@/nvidia-qwen4-35b-projection.gguf:1",
+        "control-vector-layer-range": [
+          12,
+          29
+        ],
+        "cvec-mode": "project",
+        "cvec-dir": "per-layer",
+        "ple-io": "ram",
+        "pool-workers": 8,
+        "pool-affinity": "all",
+        "cvec-decode-only": true,
+        "model": "@MODELS@/Qwen4-35B-A3B/basalt/NVIDIA-Qwen4-35B-A3B-NVFP4.basalt",
+        "alias": "neutraldecode-qwen4-35b-a3b-nvidia-blackwell",
+        "gpu": "0",
+        "kv": "nvfp4",
+        "max-context": 1048576,
+        "vision": "dynamic",
+        "fit-max-tokens": true,
+        "answer-room": 0,
+        "conversation-cache-mib": 8192,
+        "conversation-cache-disk-mib": 16384,
+        "conversation-cache-disk-queue-mib": 2048,
+        "conversation-cache-dir": "@STATE@/cache/qwen4-35b-a3b-nvidia-blackwell",
         "vram-reserve-mib": 512,
         "max-running": 1,
         "spec": 8,

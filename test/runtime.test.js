@@ -19,7 +19,7 @@ test("an incomplete server fails readiness before launching a model", async (t) 
     ),
   );
   for (const file of [
-    "serve/config.py",
+    "serve/server.py",
     "serve/engine/process.py",
     "data/flags.toml",
     ...Object.keys(manifest.runtimeFileHashes),

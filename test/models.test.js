@@ -189,7 +189,7 @@ test("Qwen defaults to Medium, all models expose Off, and native effort payloads
   for (const arch of ["qwen4exp", "qwen35", "deepseek41"]) {
     const p = { model: { architecture: arch } },
       info = thinkingInfo(p);
-    assert.equal(info.defaultEffort, arch === "deepseek41" ? "high" : "medium");
+    assert.equal(info.defaultEffort, "medium");
     assert.ok(info.efforts.some((e) => e.id === "off"));
     assert.equal(thinkingPayload(p, "off").enable_thinking, false);
     assert.equal(
@@ -279,7 +279,7 @@ test("1214 steering is explicitly off for every ordinary effort", async () => {
       (e) => e.id === "uncensored",
     ).description;
   assert.match(description(1), /neutral prefill/);
-  assert.match(description(4), /separate prompt cache/);
+  assert.match(description(4), /neutral prefill/);
   for (const effort of ["off", "low", "high", "max"]) {
     assert.equal(
       thinkingPayload(profile, effort).experimental_speed_projection,
@@ -289,6 +289,7 @@ test("1214 steering is explicitly off for every ordinary effort", async () => {
   assert.deepEqual(thinkingPayload(profile, "uncensored"), {
     reasoning_effort: "refusal",
     enable_thinking: true,
+    chat_template_kwargs: { dsh_neutral: true },
   });
   assert.equal(
     thinkingPayload(profile, "high").experimental_speed_projection,

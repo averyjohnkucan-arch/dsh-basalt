@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { projectionConfig, projectionFor } from "../lib/projection.js";
 import { thinkingInfo, thinkingPayload } from "../lib/thinking.js";
 import { newProfile, serverConfig } from "../lib/models.js";
+import { arrangePrefix } from "../lib/prompt-prefix.js";
 import { withTurnEffort } from "../lib/qwen4-effort.js";
 const nvidia = {
   architecture: "qwen4exp",
@@ -86,6 +87,80 @@ test("only the constant effort gets a new system role and other checkpoints are 
     undefined,
   );
   assert.equal(withTurnEffort({ architecture: "deepseek41" }, body), body);
+
+  // Leading contiguous system turns (e.g. arrangePrefix snapshots) stay system;
+  // late system/developer turns and any non-initial developer turn become user.
+  const leadingSystem = withTurnEffort(nvidia, {
+    messages: [
+      { role: "system", content: "base" },
+      { role: "system", content: "snapshot" },
+      { role: "user", content: "Current time: 2026-12-19T23:00:00Z" },
+      { role: "user", content: "Hello" },
+      { role: "system", content: "late-sys" },
+      { role: "developer", content: "late-dev" },
+    ],
+    reasoning_effort: "high",
+  });
+  assert.deepEqual(
+    leadingSystem.messages.map((m) => m.role),
+    ["system", "system", "user", "user", "user", "user", "system"],
+  );
+  const leadingDev = withTurnEffort(nvidia, {
+    messages: [
+      { role: "system", content: "base" },
+      { role: "developer", content: "dev" },
+      { role: "user", content: "Hello" },
+    ],
+    reasoning_effort: "high",
+  });
+  assert.deepEqual(
+    leadingDev.messages.map((m) => m.role),
+    ["system", "user", "user", "system"],
+  );
+});
+
+test("arrangePrefix promotes stable DSH snapshots ahead of the first user turn on NVIDIA Qwen4", () => {
+  const profile = { model: nvidia };
+  const stamp =
+    "Time sampled while preparing turn 1, step 1: 2026-12-19T23:00:00-08:00[America/Los_Angeles]\nBrowser time zone for this request: America/Los_Angeles. Interpret otherwise-unqualified dates and times in this zone.\nElapsed since the preceding model-visible message: unavailable.";
+  const options = {
+    purpose: "chat",
+    messages: [
+      {
+        role: "user",
+        source: { kind: "user" },
+        content: [{ type: "text", text: "Hello" }],
+      },
+      {
+        role: "user",
+        source: { kind: "runtime-context", form: "snapshot" },
+        content: [{ type: "text", text: "os=linux" }],
+      },
+      {
+        role: "user",
+        source: { kind: "skill-catalog", form: "catalog" },
+        content: [{ type: "text", text: "skills=[]" }],
+      },
+      {
+        role: "user",
+        source: { kind: "time-context", form: "snapshot" },
+        content: [{ type: "text", text: stamp }],
+      },
+    ],
+  };
+  const arranged = arrangePrefix(profile, options);
+  assert.deepEqual(
+    arranged.messages.map((m) => m.role),
+    ["system", "user", "user"],
+  );
+  assert.match(arranged.messages[0].content[0].text, /"runtime":"os=linux"/);
+  assert.equal(
+    arranged.messages[1].content[0].text,
+    "Current time: 2026-12-19T23:00:00-08:00[America/Los_Angeles]",
+  );
+  assert.equal(arranged.messages[2].content[0].text, "Hello");
+  const titleOptions = { ...options, purpose: "title" };
+  assert.equal(arrangePrefix(profile, titleOptions), titleOptions);
 });
 test("NVIDIA vector is a checked per-layer projection in both phases", async () => {
   const conf = await projectionConfig(nvidia);

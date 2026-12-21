@@ -309,14 +309,14 @@ test("DeepSeek reconnected before model resolution or during acquisition preserv
     const call = await adapter.prepareCall("basalt", p.id);
     assert.equal(p.model, pack);
     const info = call.model.reasoning;
-    assert.equal(info.defaultEffort, online ? "medium" : "high");
+    assert.equal(info.defaultEffort, "medium");
     assert.equal(
       info.efforts.some((e) => e.id === "medium"),
-      online,
+      true,
     );
     // Harness fills in the advertised default before entering the stream.
     await Array.fromAsync(call.stream({ reasoningEffort: info.defaultEffort }));
-    assert.equal(wire.reasoning_effort, online ? "medium" : "high");
+    assert.equal(wire.reasoning_effort, "medium");
     await Array.fromAsync(
       call.stream({ reasoningEffort: online ? "high" : "max" }),
     );
