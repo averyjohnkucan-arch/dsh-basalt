@@ -1,7 +1,7 @@
 {
-  "version": "0.10.0-dsh.1214.2",
+  "version": "0.10.0-dsh.1214.3",
   "source": "https://github.com/averyjohnkucan-arch/basalt",
-  "sha256": "a3ae38f3ee96cac3be6a96d0258976ae1313d03718458a2ff15249667e3fee4d",
+  "sha256": "e00cba9374bc33728f9fca7ea42efd4e6b2ab2126f1145bbb8830a04613d8357",
   "platform": "linux-x64",
   "cuda": "13",
   "computeCapability": "12.0",
@@ -32,12 +32,12 @@
     "cvec-decode-only"
   ],
   "nativeAsset": "native/basalt.gz",
-  "nativeSha256": "2be9fd66ef138a773643516e3381e202bd761ef91816dec47370bd24d2883894",
-  "nativeArchiveSha256": "e1c6d8756049bff573ffcfe48c0d10aa6a1f1d1285d98d9e78ae0d234fbea2ff",
-  "mergedFrom": "3d79b8b212ce99ab91dd248daa2b742013bf225d",
-  "nativeRevision": "1eed886fe5aa7b459a684d4cbc63d7123f880297",
+  "nativeSha256": "181269dd10198abfeea9b86a50c36f96f81f5e4184710bfe1bfe511f63f15beb",
+  "nativeArchiveSha256": "d8d831d3b97ed86da6e49cca50bb22a7d9cd3e72b4e56ab87f9c3e4b9773945b",
+  "mergedFrom": "7c38d077090c4e7c8055c74e35b12e99fc2db777",
+  "nativeRevision": "73bddcac514c9c253cf5f4e9c70a8ad32be4e120",
   "patch": "patches/basalt-1214-dsh.patch",
-  "patchSha256": "b437dcd079a8c94a2725c81656159fd6920248fca5e49b9c7c08624d72dd96ae",
+  "patchSha256": "e2a3c65285494353d547351bdcd8d40bc7bd31ec44e046a9ccbc9820f03437b9",
   "runtimeAsset": "native/runtime.tar.gz",
   "requiredRuntimeFiles": [
     "data/draft-vocab/inkling2-dflash2.txt",
@@ -193,7 +193,7 @@
     "data/profiles/qwen4exp-48x512.prof": "c31d790ae2274ad370e5181e680dd6b65c404bf393a3f6d7d8d5f05afd1feb50",
     "serve/reasoning_vector.py": "3bbb3e4f6450a42969a6a6581cf5b938a643d7d1d9aec63e78a926a59776cb21",
     "serve/handler.py": "22e85ea42c0a92ba0e8f6a6fc66c48721b187ca015b8865017c066ce1ffb7d74",
-    "serve/engine/process.py": "cb30c8118c5751fdad6826cd0bc2b2d1dae9a79dd536874d5acecf107e3371c4",
+    "serve/engine/process.py": "d39933d617b10a7279b1cbe404838e8acb499b701797f83ca592b32ac0b50066",
     "serve/models/deepseek41.py": "2ea76b1f237c17f96ede20ef4e4789166efd6fcbd327fef40f5c501577c3f254"
   },
   "pickerBaseline": {

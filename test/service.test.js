@@ -119,3 +119,21 @@ test("setup is explicit, reports failure and never falls through to GPU loading"
   assert.equal(service.servers.size, 0);
   await service.dispose();
 });
+
+test("stopAll continues unloading remaining profiles when one fails and dispose detaches exit hook", async (t) => {
+  const root = await temporary(t);
+  const beforeListeners = process.listenerCount("exit");
+  const service = new BasaltService({ dataDir: root });
+  assert.equal(process.listenerCount("exit"), beforeListeners + 1);
+  const seen = [];
+  service.profiles = [{ id: "a" }, { id: "b" }, { id: "c" }];
+  service.unload = async (id) => {
+    seen.push(id);
+    if (id === "a") throw new Error("a stuck");
+  };
+  await assert.rejects(service.stopAll(), /a stuck/);
+  assert.deepEqual(seen.sort(), ["a", "b", "c"]);
+  service.unload = async () => {};
+  await service.dispose();
+  assert.equal(process.listenerCount("exit"), beforeListeners);
+});

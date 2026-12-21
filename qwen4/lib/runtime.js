@@ -54,7 +54,8 @@ function childProcess(command, args, env, onLog) {
   child.stdout.on('data', onLog);
   child.stderr.on('data', onLog);
   function kill(signal) {
-    if (closed || !child.pid) return;
+    if (!child.pid) return;
+    if (closed && signal !== 'SIGKILL') return;
     try {
       process.kill(-child.pid, signal);
     } catch (error) {
@@ -64,6 +65,7 @@ function childProcess(command, args, env, onLog) {
   return {
     child,
     exit,
+    kill,
     get closed() {
       return closed;
     },

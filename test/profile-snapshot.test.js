@@ -73,4 +73,24 @@ test("every saved profile has a portable counterpart with the same pack and tuni
   }
   assert.equal(remaining.size, 0);
   assert.equal(paths.size, 6);
+
+  // Verify engine-settings.json matches engine.json, package.json, per-id cache dirs, and tail-role-token.
+  const engine = JSON.parse(
+    await readFile(new URL("../engine.json", import.meta.url), "utf8"),
+  );
+  const pkg = JSON.parse(
+    await readFile(new URL("../package.json", import.meta.url), "utf8"),
+  );
+  assert.equal(launches.providerVersion, pkg.version);
+  assert.equal(launches.version, engine.version);
+  assert.equal(launches.nativeRevision, engine.nativeRevision);
+  assert.equal(launches.nativeSha256, engine.nativeSha256);
+  assert.equal(launches.runtimeArchiveSha256, engine.sha256);
+  for (const entry of launches.profiles) {
+    assert.equal(
+      entry.model["conversation-cache-dir"],
+      `@STATE@/cache/${entry.id}`,
+      entry.id,
+    );
+  }
 });

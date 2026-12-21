@@ -67,6 +67,13 @@ test("portable Basalt config verifies the entire pack and creates an independent
   const config = exported.result;
   assert.equal(config.settings.profileBudgetsVersion, 1);
   assert.equal(config.settings.diskCacheQueueMiB, 6144);
+  assert.equal(
+    importedProfile(p.model, {
+      name: "Effort test",
+      settings: { defaultEffort: "high" },
+    }).defaultEffort,
+    "high",
+  );
   assert.ok(!JSON.stringify(config).includes(root));
   assert.equal(config.files.length, 1);
   config.settings.gpu = "7";

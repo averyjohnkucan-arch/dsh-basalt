@@ -1,6 +1,6 @@
 # Releasing and restoring this Basalt provider
 
-Version 0.5.12-rc.1 supports DSH 0.3.0-rc.1, 0.2.2-rc.5 and 0.2.2-rc.4. All nine profiles use the merged Basalt 0.7.3 engine. See [engine.json](engine.json) for the exact revision and [engine notes](docs/ENGINE.md) for the changes. The three Qwen4-35B-A3B profiles acquire model files through their own setup script. Two profiles share the NVFP4 pack and one uses Q8. [Installation](README.md#install-and-restore)
+Version 0.5.12-rc.5 supports DSH 0.2.2-rc.4+, 0.3.0-rc.* and 0.3.x (<1.0.0). All profiles use the merged Basalt 0.10.0-dsh.1214.3 engine. See [engine.json](engine.json) for the exact revision and [engine notes](docs/ENGINE.md) for the changes. The three Qwen4-35B-A3B profiles acquire model files through their own setup script. Two profiles share the NVFP4 pack and one uses Q8. [Installation](README.md#install-and-restore)
 
 ## What needs to survive a wipe
 

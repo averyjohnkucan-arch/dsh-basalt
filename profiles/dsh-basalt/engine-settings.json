@@ -1,11 +1,11 @@
 {
   "provider": "dsh-basalt",
-  "providerVersion": "0.5.12-rc.4",
-  "version": "0.10.0-dsh.1214.2",
+  "providerVersion": "0.5.12-rc.5",
+  "version": "0.10.0-dsh.1214.3",
   "source": "https://github.com/averyjohnkucan-arch/basalt",
-  "nativeRevision": "db10cf7608f237ba166c7ff874c13cd944a44199",
-  "nativeSha256": "2be9fd66ef138a773643516e3381e202bd761ef91816dec47370bd24d2883894",
-  "runtimeArchiveSha256": "a75384893c4187c8f31851a532e1e023572bc3d76c88df03c22385d085081949",
+  "nativeRevision": "73bddcac514c9c253cf5f4e9c70a8ad32be4e120",
+  "nativeSha256": "181269dd10198abfeea9b86a50c36f96f81f5e4184710bfe1bfe511f63f15beb",
+  "runtimeArchiveSha256": "e00cba9374bc33728f9fca7ea42efd4e6b2ab2126f1145bbb8830a04613d8357",
   "profiles": [
     {
       "id": "deepseek-v41-flash-1214-96g-18w",
@@ -21,6 +21,7 @@
         "pool-workers": 16,
         "kv-pool": true,
         "resident-budget-gib": 96,
+        "tail-role-token": 128799,
         "model": "@MODELS@/DeepSeek-V4.1-Flash-1214/basalt/jesdga/DeepSeek-V4.1-Flash-1214-UD-IQ1_M.basalt",
         "alias": "deepseek-v41-flash-1214-96g-18w",
         "gpu": "0",
@@ -70,6 +71,7 @@
         "pool-workers": 16,
         "kv-pool": true,
         "resident-budget-gib": 64,
+        "tail-role-token": 128799,
         "model": "@MODELS@/DeepSeek-V4.1-Flash-1214/basalt/jesdga/DeepSeek-V4.1-Flash-1214-UD-IQ1_M.basalt",
         "alias": "deepseek-v41-flash-1214-64g-18w",
         "gpu": "0",
@@ -119,6 +121,7 @@
         "pool-workers": 16,
         "kv-pool": true,
         "resident-budget-gib": 48,
+        "tail-role-token": 128799,
         "model": "@MODELS@/DeepSeek-V4.1-Flash-1214/basalt/jesdga/DeepSeek-V4.1-Flash-1214-UD-IQ1_M.basalt",
         "alias": "deepseek-v41-flash-1214-48g-18w",
         "gpu": "0",
@@ -168,6 +171,7 @@
         "pool-workers": 16,
         "kv-pool": true,
         "resident-budget-gib": 32,
+        "tail-role-token": 128799,
         "model": "@MODELS@/DeepSeek-V4.1-Flash-1214/basalt/jesdga/DeepSeek-V4.1-Flash-1214-UD-IQ1_M.basalt",
         "alias": "deepseek-v41-flash-1214-32g-18w",
         "gpu": "0",
@@ -217,6 +221,7 @@
         "pool-workers": 16,
         "kv-pool": true,
         "resident-budget-gib": 80,
+        "tail-role-token": 128799,
         "model": "@MODELS@/DeepSeek-V4.1-Flash-1214/basalt/jesdga/DeepSeek-V4.1-Flash-1214-UD-IQ1_M.basalt",
         "alias": "deepseek-v41-flash-1214-80g-18w",
         "gpu": "0",
@@ -265,6 +270,7 @@
         "cvec-dir": "per-layer",
         "pool-workers": 16,
         "resident-budget-gib": 96,
+        "tail-role-token": 128799,
         "model": "@MODELS@/DeepSeek-V4.1-Flash-1214/basalt/jesdga/DeepSeek-V4.1-Flash-1214-01.basalt",
         "alias": "deepseek-v41-flash-1214-full-96g-18w",
         "gpu": "0",
@@ -313,6 +319,7 @@
         "cvec-dir": "per-layer",
         "pool-workers": 16,
         "resident-budget-gib": 80,
+        "tail-role-token": 128799,
         "model": "@MODELS@/DeepSeek-V4.1-Flash-1214/basalt/jesdga/DeepSeek-V4.1-Flash-1214-01.basalt",
         "alias": "deepseek-v41-flash-1214-full-80g-18w",
         "gpu": "0",
@@ -381,18 +388,16 @@
       "environment": {
         "DSH_DEEPSEEK_KV_2G": "0"
       },
-      "cpu": {
-        "mask": "0-21"
-      },
+      "cpu": {},
       "vector": {
         "file": "flash-next-decode-direction.gguf",
+        "sha256": "ef0724c5b79297e481017be85769832bc26eb220c984ecba2b0e1b0c8426312b",
         "layers": [
           24,
           24
         ],
         "mode": "add",
-        "strength": 1.375,
-        "sha256": "ef0724c5b79297e481017be85769832bc26eb220c984ecba2b0e1b0c8426312b"
+        "strength": 1.375
       }
     },
     {
@@ -429,18 +434,16 @@
       "environment": {
         "DSH_DEEPSEEK_KV_2G": "0"
       },
-      "cpu": {
-        "mask": "0-21"
-      },
+      "cpu": {},
       "vector": {
         "file": "flash-next-decode-direction.gguf",
+        "sha256": "ef0724c5b79297e481017be85769832bc26eb220c984ecba2b0e1b0c8426312b",
         "layers": [
           24,
           24
         ],
         "mode": "add",
-        "strength": 1.375,
-        "sha256": "ef0724c5b79297e481017be85769832bc26eb220c984ecba2b0e1b0c8426312b"
+        "strength": 1.375
       }
     },
     {
@@ -457,6 +460,7 @@
         "ple-io": "ram",
         "pool-workers": 8,
         "pool-affinity": "all",
+        "tail-role-token": 8678,
         "model": "@MODELS@/Qwen4-35B-A3B/basalt/NVIDIA-Qwen4-35B-A3B-NVFP4.basalt",
         "alias": "qwen4-35b-a3b-nvidia-blackwell",
         "gpu": "0",
@@ -484,13 +488,13 @@
       },
       "vector": {
         "file": "nvidia-qwen4-35b-projection.gguf",
+        "sha256": "1b4adc0226afbc16eaaa9aabbfb2c2c3d3ebc17dc9c388103e06379867af815d",
         "layers": [
           12,
           29
         ],
         "mode": "project",
-        "strength": 1,
-        "sha256": "1b4adc0226afbc16eaaa9aabbfb2c2c3d3ebc17dc9c388103e06379867af815d"
+        "strength": 1
       }
     },
     {
@@ -507,6 +511,7 @@
         "ple-io": "ram",
         "pool-workers": 8,
         "pool-affinity": "all",
+        "tail-role-token": 8678,
         "model": "@MODELS@/Qwen4-35B-A3B/basalt/NVIDIA-Qwen4-35B-A3B-NVFP4.basalt",
         "alias": "qwen4-35b-a3b-nvidia-blackwell-int8-kv",
         "gpu": "0",
@@ -534,13 +539,13 @@
       },
       "vector": {
         "file": "nvidia-qwen4-35b-projection.gguf",
+        "sha256": "1b4adc0226afbc16eaaa9aabbfb2c2c3d3ebc17dc9c388103e06379867af815d",
         "layers": [
           12,
           29
         ],
         "mode": "project",
-        "strength": 1,
-        "sha256": "1b4adc0226afbc16eaaa9aabbfb2c2c3d3ebc17dc9c388103e06379867af815d"
+        "strength": 1
       }
     },
     {
@@ -558,6 +563,7 @@
         "pool-workers": 8,
         "pool-affinity": "all",
         "cvec-decode-only": true,
+        "tail-role-token": 8678,
         "model": "@MODELS@/Qwen4-35B-A3B/basalt/NVIDIA-Qwen4-35B-A3B-NVFP4.basalt",
         "alias": "neutraldecode-qwen4-35b-a3b-nvidia-blackwell",
         "gpu": "0",
@@ -569,7 +575,7 @@
         "conversation-cache-mib": 8192,
         "conversation-cache-disk-mib": 16384,
         "conversation-cache-disk-queue-mib": 2048,
-        "conversation-cache-dir": "@STATE@/cache/qwen4-35b-a3b-nvidia-blackwell",
+        "conversation-cache-dir": "@STATE@/cache/neutraldecode-qwen4-35b-a3b-nvidia-blackwell",
         "vram-reserve-mib": 512,
         "max-running": 1,
         "spec": 8,
@@ -585,13 +591,13 @@
       },
       "vector": {
         "file": "nvidia-qwen4-35b-projection.gguf",
+        "sha256": "1b4adc0226afbc16eaaa9aabbfb2c2c3d3ebc17dc9c388103e06379867af815d",
         "layers": [
           12,
           29
         ],
         "mode": "project",
-        "strength": 1,
-        "sha256": "1b4adc0226afbc16eaaa9aabbfb2c2c3d3ebc17dc9c388103e06379867af815d"
+        "strength": 1
       }
     }
   ]

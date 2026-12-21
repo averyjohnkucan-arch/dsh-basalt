@@ -2,9 +2,9 @@
 
 ## Managed engine
 
-This build includes the 0.10.0-dsh.1214.2 runtime from the fork's v0.10.0 line, with the [four-slot policy](docs/DEEPSEEK-FOUR.md) and [prefix handling](docs/DEEPSEEK-PREFILL.md). The [bundled patch](patches/basalt-1214-dsh.patch) adds DeepSeek checkpoint reuse, neutral-prefill decode steering across slots and Qwen4 tail-role effort handling. The profile export records the earlier runtime used to measure the picker names.
+This build includes the 0.10.0-dsh.1214.3 runtime from the fork's v0.10.0 line, with the [four-slot policy](docs/DEEPSEEK-FOUR.md) and [prefix handling](docs/DEEPSEEK-PREFILL.md). The [bundled patch](patches/basalt-1214-dsh.patch) adds DeepSeek checkpoint reuse, neutral-prefill decode steering across slots and Qwen4 tail-role effort handling. The profile export records the earlier runtime used to measure the picker names.
 
-Installing this GitHub revision includes the compressed Linux x64 SM120 engine and Python server built on [the Basalt fork](https://github.com/averyjohnkucan-arch/basalt/commit/3376af476d55ee7916015ff5a85d656ebbd6dc5e). The first managed launch automatically verifies and extracts both archives and installs Python and CUDA dependencies into an isolated environment. Use Python 3.12 with venv support. Model weights are separate. Explicit custom runtimes remain user-managed.
+Installing this GitHub revision includes the compressed Linux x64 SM120 engine and Python server built on [the Basalt fork](https://github.com/averyjohnkucan-arch/basalt/commit/7c38d077090c4e7c8055c74e35b12e99fc2db777). The first managed launch automatically verifies and extracts both archives and installs Python and CUDA dependencies into an isolated environment. Use Python 3.12 with venv support. Model weights are separate. Explicit custom runtimes remain user-managed.
 
 Run `python3 scripts/release-assets.py` to verify the bundled files. Source builds replay the bundled patches against the base revision in `engine.json` and check the resulting commit. See [NVIDIA Qwen4 CPU placement, stream delivery and steering](docs/NVIDIA-QWEN4.md).
 
@@ -38,10 +38,10 @@ Each historical timing used 943,718 uncached input tokens and 1,024 generated to
 
 ## Install and restore
 
-Use DeepSeek Harness **0.2.2-rc.4 or newer** (tested on 0.2.2-rc.4), Node **24.9+**, Linux x86-64 with AVX2, curl, taskset, a Blackwell sm_120 GPU, an NVIDIA driver compatible with CUDA 13, and Python **3.12** with `venv` and `pip`. The packaged binary needs glibc 2.38 or newer and a system `libstdc++.so.6` that provides `GLIBCXX_3.4.32` and `CXXABI_1.3.15`. The plugin installs its own CUDA runtime. [Harness release](https://www.npmjs.com/package/@deepseek-ai/dsh/v/0.2.2-rc.4) · [Basalt build details](docs/ENGINE.md)
+Use DeepSeek Harness **0.2.2-rc.4+ or 0.3.0-rc.\*** (tested on 0.2.2-rc.4 and targeting 0.3.0-rc.4), Node **24.9+**, Linux x86-64 with AVX2, curl, taskset, a Blackwell sm_120 GPU, an NVIDIA driver compatible with CUDA 13, and Python **3.12** with `venv` and `pip`. The packaged binary needs glibc 2.38 or newer and a system `libstdc++.so.6` that provides `GLIBCXX_3.4.32` and `CXXABI_1.3.15`. The plugin installs its own CUDA runtime. [Harness release](https://www.npmjs.com/package/@deepseek-ai/dsh/v/0.2.2-rc.4) · [Basalt build details](docs/ENGINE.md)
 
 1. Point `DSH_BASALT_MODEL_DIR` at the model drive **before starting Harness**. This is the parent of the manifest's relative paths. The three DeepSeek and Flash Next packs also need temporary disk space if you restore them from source. Keep the model drive mounted whenever you run the provider.
-2. Install the local package with `dsh plugin --profile web add /path/to/dsh-basalt-0.5.12-rc.4.tgz`. Enable the plugin in the profile. The archive contains the merged native engine and the matching server and data files.
+2. Install the local package with `dsh plugin --profile web add /path/to/dsh-basalt-0.5.12-rc.5.tgz`. Enable the plugin in the profile. The archive contains the merged native engine and the matching server and data files.
 3. Open the composer and select a Basalt model. A fresh registry shows all nine profiles. The first chat prepares the pinned engine, acquires that model's files, verifies their hashes and loads the model. Opening the picker is offline. On a fresh empty drive this can take hours.
 
 For an unattended restore of the complete set, run the installed command with the same DSH home and model root as the web profile.

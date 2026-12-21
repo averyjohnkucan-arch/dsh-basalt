@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { projectionConfig, projectionFor } from "../lib/projection.js";
 import { thinkingInfo, thinkingPayload } from "../lib/thinking.js";
-import { newProfile, serverConfig } from "../lib/models.js";
+import { newProfile, serverConfig, validateProfile } from "../lib/models.js";
 import { arrangePrefix } from "../lib/prompt-prefix.js";
 import { withTurnEffort } from "../lib/qwen4-effort.js";
 const nvidia = {
@@ -203,4 +203,49 @@ test("preserve older packs and do not apply NVIDIA direction to an unknown check
     projectionFor({ ...nvidia, checkpointName: "Unrecognized" }),
     undefined,
   );
+});
+
+test("validateProfile enforces cvec-decode-only concurrency limits", () => {
+  const qwen = newProfile({ ...nvidia, path: "/model.basalt", name: "NVIDIA" });
+  assert.doesNotThrow(() =>
+    validateProfile({
+      ...qwen,
+      maxRunning: 1,
+      engineOptions: { "cvec-decode-only": true },
+    }),
+  );
+  assert.throws(
+    () =>
+      validateProfile({
+        ...qwen,
+        maxRunning: 2,
+        engineOptions: { "cvec-decode-only": true },
+      }),
+    /cvec-decode-only on Qwen4 requires maxRunning <= 1/,
+  );
+  const ds = newProfile({
+    architecture: "deepseek41",
+    path: "/ds.basalt",
+    name: "DeepSeek",
+  });
+  for (const maxRunning of [1, 2, 4]) {
+    assert.doesNotThrow(() =>
+      validateProfile({
+        ...ds,
+        maxRunning,
+        engineOptions: { "cvec-decode-only": true },
+      }),
+    );
+  }
+  for (const maxRunning of [3, 5]) {
+    assert.throws(
+      () =>
+        validateProfile({
+          ...ds,
+          maxRunning,
+          engineOptions: { "cvec-decode-only": true },
+        }),
+      /cvec-decode-only on DeepSeek requires maxRunning 1, 2 or 4/,
+    );
+  }
 });

@@ -1,7 +1,7 @@
 From 1eed886fe5aa7b459a684d4cbc63d7123f880297 Mon Sep 17 00:00:00 2001
 From: Avery Kucan <averyjohnkucan-arch@users.noreply.github.com>
 Date: Sun, 20 Dec 2026 03:10:36 -0800
-Subject: [PATCH] dsh-1214: v0.10.0 fork engine, multi-slot NeutralDecode,
+Subject: [PATCH 1/2] dsh-1214: v0.10.0 fork engine, multi-slot NeutralDecode,
  Qwen4 zero-overhead, tail effort
 
 Keep DeepSeek Uncensored at High reasoning (75/100) with decode-only steering;
@@ -9486,6 +9486,862 @@ index fd68723dd..c35945072 100644
  }
  #endif
  
+-- 
+2.53.0
+
+
+From 73bddcac514c9c253cf5f4e9c70a8ad32be4e120 Mon Sep 17 00:00:00 2001
+From: Avery Kucan <averyjohnkucan-arch@users.noreply.github.com>
+Date: Sun, 20 Dec 2026 19:04:37 -0800
+Subject: [PATCH 2/2] Fix audit findings: Qwen4 graph keying/eviction,
+ cvec-decode-only validation, tail effort fallback, and CI lint
+
+---
+ data/flags.toml                               |  1 +
+ docs/configuration/basalt_config.schema.json  |  2 +-
+ docs/configuration/index.md                   |  1 +
+ include/basalt/model/flag_table.inc           |  2 +-
+ .../models/qwen4exp/decode/batch_key.hpp      | 16 +++++++
+ .../basalt/models/qwen4exp/decode/session.hpp |  2 +
+ .../basalt/models/qwen4exp/decode/verify.hpp  | 19 ++++----
+ serve/engine/process.py                       |  2 +-
+ serve/models/deepseek41_encoding.py           | 20 ++++++--
+ serve/tests/test_deepseek41_dialect.py        | 30 ++++++++++++
+ src/models/deepseek41/ops_kernels.cpp         |  6 ++-
+ src/models/deepseek41/session.cpp             |  4 +-
+ src/models/deepseek41/session_internal.hpp    |  2 +-
+ src/models/deepseek41/session_state.cpp       |  5 +-
+ src/models/qwen4exp/decode/session_graphs.cpp |  6 ++-
+ src/models/qwen4exp/decode/session_loop.cpp   |  6 ++-
+ .../qwen4exp/decode/verify/batch_capture.cpp  | 22 +++++----
+ .../qwen4exp/decode/verify/batch_sessions.cpp | 36 +++++++-------
+ src/models/qwen4exp/decode/verify/capture.cpp |  9 ++--
+ .../qwen4exp/decode/verify/execution.cpp      |  3 +-
+ .../qwen4exp/decode/verify/expert_plan.cpp    |  4 +-
+ .../qwen4exp/decode/verify/lifecycle.cpp      | 32 ++++++++-----
+ src/models/qwen4exp/load/engine_run.cpp       | 18 +++++--
+ src/program/cli/startup.cpp                   |  4 ++
+ src/program/serve/session_engine.cpp          |  9 +++-
+ src/program/serve/session_write.cpp           |  1 +
+ tests/core/expert_tier_spill.hpp              | 48 +++++++++++++++++++
+ tests/core/expert_tier_test.cpp               | 47 +-----------------
+ tests/model/neutral_decode_test.cpp           | 12 +++++
+ 29 files changed, 247 insertions(+), 122 deletions(-)
+ create mode 100644 include/basalt/models/qwen4exp/decode/batch_key.hpp
+
+diff --git a/data/flags.toml b/data/flags.toml
+index 05237581e..50e1cd15a 100644
+--- a/data/flags.toml
++++ b/data/flags.toml
+@@ -316,6 +316,7 @@ cvec-dir.help = "each layer's own direction (default) or layer L's everywhere (p
+ cvec-dir.doc = {type = "`per-layer`, `single:L`", default = "`per-layer`", text = "Flash-Next and DeepSeek V4.1. Each layer's own direction, or layer L's everywhere."}
+ cvec-decode-only.flag = {models = ["qwen4exp", "deepseek41"]}
+ cvec-decode-only.help = "--serve: apply the loaded control vector only during decode so prompt prefill stays neutral"
++cvec-decode-only.doc = {type = "switch", default = "off", text = "`--serve` only. Apply the loaded add/project control vector only during decode so prompt prefill stays neutral (Qwen4: `--max-running 1`; DeepSeek V4.1: single-GPU non-split with `--max-running 1`, `2`, or `4`)."}
+ prefill.flag = {value = "CHUNK", type = "custom", default = "auto", models = ["qwen4exp"]}
+ prefill.help = "batched prompt processing in chunks of CHUNK tokens (default auto); auto = the fewest\nequal chunks of at most 16384 tokens (32768 for packs whose expert blobs\nexceed 1.5 MiB, such as NVFP4), within\nwhat the expert cache can lend (with --resident-experts the lent slots the\nRAM copy backs, else 8192); auto:N (8192, 16384, 32768 or 65536; another N is\nrounded down to one of them, at least 8192) sets the ceiling"
+ prefill.doc = {type = "`auto`, `auto:N` (N = 8192, 16384, 32768 or 65536; another N rounds down to one of them, at least 8192), or tokens", default = "`auto`", text = "Flash-Next only. Prompt chunk size."}
+diff --git a/docs/configuration/basalt_config.schema.json b/docs/configuration/basalt_config.schema.json
+index 62b99e735..d327d3f43 100644
+--- a/docs/configuration/basalt_config.schema.json
++++ b/docs/configuration/basalt_config.schema.json
+@@ -195,7 +195,7 @@
+     "control-vector-layer-range": {"type": "array", "items": {"type": ["string", "number"]}, "minItems": 2, "maxItems": 2, "description": "Flash-Next and DeepSeek V4.1. Layers it applies to, inclusive."},
+     "cvec-mode": {"enum": ["project", "add"], "description": "Flash-Next and DeepSeek V4.1. `add`: h += s v. `project`: h -= s (h.v) v."},
+     "cvec-dir": {"type": ["string", "number"], "description": "Flash-Next and DeepSeek V4.1. Each layer's own direction, or layer L's everywhere."},
+-    "cvec-decode-only": {"type": "boolean", "description": "--serve: apply the loaded control vector only during decode so prompt prefill stays neutral"},
++    "cvec-decode-only": {"type": "boolean", "description": "`--serve` only. Apply the loaded add/project control vector only during decode so prompt prefill stays neutral (Qwen4: `--max-running 1`; DeepSeek V4.1: single-GPU non-split with `--max-running 1`, `2`, or `4`)."},
+     "prefill": {"type": ["string", "number"], "description": "Flash-Next only. Prompt chunk size."},
+     "no-pool": {"type": "boolean", "description": "Skip the CPU expert pool: the GPU-only floor."},
+     "dump-mixed": {"type": ["string", "number"], "description": "Write residual or head inputs as f32, for bisecting."},
+diff --git a/docs/configuration/index.md b/docs/configuration/index.md
+index e77a1608c..ca4a20a38 100644
+--- a/docs/configuration/index.md
++++ b/docs/configuration/index.md
+@@ -295,6 +295,7 @@ A split or a peer's prompt stage keeps it on every card: each stage applies the
+ | `control-vector-layer-range` | entry or engine | `A B` | 1 to last layer | Flash-Next and DeepSeek V4.1. Layers it applies to, inclusive. |
+ | `cvec-mode` | entry or engine | `add`, `project` | `add` | Flash-Next and DeepSeek V4.1. `add`: h += s v. `project`: h -= s (h.v) v. |
+ | `cvec-dir` | entry or engine | `per-layer`, `single:L` | `per-layer` | Flash-Next and DeepSeek V4.1. Each layer's own direction, or layer L's everywhere. |
++| `cvec-decode-only` | entry or engine | switch | off | `--serve` only. Apply the loaded add/project control vector only during decode so prompt prefill stays neutral (Qwen4: `--max-running 1`; DeepSeek V4.1: single-GPU non-split with `--max-running 1`, `2`, or `4`). |
+ 
+ ## Thinking in Responses output
+ 
+diff --git a/include/basalt/model/flag_table.inc b/include/basalt/model/flag_table.inc
+index 8029c6c98..d3947660c 100644
+--- a/include/basalt/model/flag_table.inc
++++ b/include/basalt/model/flag_table.inc
+@@ -1,5 +1,5 @@
+ // Written by tools/flags/gen.py from data/flags.toml: edit the table and run it again.
+-// table sha256 52fb0908a739855a41800d532f71ff863df88df4e4ee88c73a3bba515f6f4969
++// table sha256 eeeaf4ba52f85493ab1a0828444c5d22e0d6e1e4bb8132473dec6eb872d0d37a
+ // models sha256 8da994fe0592292e7c7495e7cb43c620003b2486c91f23dd4f61484972a11b07
+ //
+ // BASALT_FLAG(id, name, kind, common, eq, models, min_models, min, choices, error, area)
+diff --git a/include/basalt/models/qwen4exp/decode/batch_key.hpp b/include/basalt/models/qwen4exp/decode/batch_key.hpp
+new file mode 100644
+index 000000000..666bafeaa
+--- /dev/null
++++ b/include/basalt/models/qwen4exp/decode/batch_key.hpp
+@@ -0,0 +1,16 @@
++// Pure host-side key encoding for Qwen4 batch verify CUDA graphs.
++#pragma once
++
++#include <cstdint>
++
++namespace basalt::core {
++
++constexpr uint64_t qwen4_bkey_encode(int rows, bool ar_off, bool cvec_on) {
++    return ((uint64_t) rows << 32) | (ar_off ? (1ull << 63) : 0ull) | (cvec_on ? (1ull << 62) : 0ull);
++}
++
++constexpr int qwen4_bkey_rows(uint64_t key) {
++    return (int) ((key >> 32) & 0x3fffffffu);
++}
++
++}  // namespace basalt::core
+diff --git a/include/basalt/models/qwen4exp/decode/session.hpp b/include/basalt/models/qwen4exp/decode/session.hpp
+index 09f7a2cb2..2a07f72f1 100644
+--- a/include/basalt/models/qwen4exp/decode/session.hpp
++++ b/include/basalt/models/qwen4exp/decode/session.hpp
+@@ -199,6 +199,7 @@ struct SessionGraphs {
+     /// why the CPU term is answered by Phase 3's VRAM cache and not by this pipeline.
+     cudaGraphExec_t* posts = nullptr;
+     bool captured = false;
++    bool captured_cvec = false;
+     /// THE DEVICE ADDRESS THE GRAPHS WERE CAPTURED WITH.  The host loop copies each layer's expert outputs
+     /// here before launching the next layer, and a graph bakes the POINTER, so it has to be this one.
+     float* parts_dev = nullptr;
+@@ -428,6 +429,7 @@ bool session_loop(const ModelGeometry& g, int64_t pos, int32_t pos_base, Session
+ struct TokenGraph {
+     cudaGraphExec_t exec = nullptr;
+     bool captured = false;
++    bool captured_cvec = false;
+     int64_t n_layers = 0;
+     const float* y_src = nullptr;    ///< the pinned host staging the graph's H2D copies read (baked in)
+     size_t parts_bytes = 0;
+diff --git a/include/basalt/models/qwen4exp/decode/verify.hpp b/include/basalt/models/qwen4exp/decode/verify.hpp
+index db585f7c9..ab9aea1a2 100644
+--- a/include/basalt/models/qwen4exp/decode/verify.hpp
++++ b/include/basalt/models/qwen4exp/decode/verify.hpp
+@@ -30,6 +30,7 @@
+ #include "basalt/models/qwen4exp/decode/layer.hpp"
+ #include "basalt/models/qwen4exp/decode/native_head.hpp"
+ #include "basalt/models/qwen4exp/decode/phase_sampler.hpp"
++#include "basalt/models/qwen4exp/decode/batch_key.hpp"
+ #include "basalt/models/qwen4exp/decode/session.hpp"
+ #include "basalt/kernels/sampler.hpp"
+ #include "basalt/models/qwen4exp/kernels/ple_dev.hpp"
+@@ -457,7 +458,8 @@ public:
+     bool warm_session(SessionState* s, std::string& err, bool fresh = false);
+     /// Whether session `s` holds a set of solo graphs (bound now, or kept for it).
+     bool has_solo_set(SessionState* s) const {
+-        return s == ss_ ? exec_[1] != nullptr || commit_exec_[0] != nullptr || commit_exec_[1] != nullptr : solo_sets_.count(s) > 0;
++        return s == ss_ ? exec_[0][1] != nullptr || exec_[1][1] != nullptr || commit_exec_[0] != nullptr || commit_exec_[1] != nullptr
++                        : solo_sets_.count(s) > 0;
+     }
+     /// The sets of solo graphs held for sessions other than init's.
+     int solo_set_count() const;
+@@ -598,8 +600,9 @@ private:
+     int last_nseg_ = 0, last_seg_slot_[basalt::kernels::kVerifyMaxT] = {}, last_seg_len_[basalt::kernels::kVerifyMaxT] = {};   ///< its segments
+     std::chrono::steady_clock::time_point commit_t0_;   ///< commit_slots_begin
+     std::vector<int> commit_next_keep_;                 ///< its counts, for the next stage
++    static int cvec_slot() { return basalt::kernels::cvec_enabled() ? 1 : 0; }
+     uint64_t bkey(int S) const {
+-        return (uint64_t) S << 32 | (ar_off_ ? (1ull << 63) : 0ull) | (basalt::kernels::cvec_enabled() ? (1ull << 62) : 0ull);
++        return qwen4_bkey_encode(S, ar_off_, basalt::kernels::cvec_enabled());
+     }
+     /// Instantiates a finished batch capture as the executable of a new key.
+     bool instantiate_batch(cudaGraphExec_t& ex, cudaGraph_t graph, std::string& err, bool priority = false);
+@@ -732,13 +735,12 @@ private:
+     cudaStream_t ple_s2_ = nullptr;  // the value projection's, beside the key's
+     cudaEvent_t ev_ple_fork_ = nullptr, ev_ple_join_ = nullptr, ev_ple_val_ = nullptr;
+     bool ple_side_[2] = {};          // the window's graph computes them there (the host raises h_flag_[8] with the rows), per graph variant (exec_, exec_nr_)
+-    cudaGraphExec_t exec_[9] = {};
+-    cudaGraphExec_t exec_nr_[9] = {};   // the doorbell variant of a stage that is all-resident otherwise
++    cudaGraphExec_t exec_[2][9] = {};
++    cudaGraphExec_t exec_nr_[2][9] = {};   // the doorbell variant of a stage that is all-resident otherwise
+     cudaGraphExec_t commit_exec_[2] = {};   // the commit by its form: every GDN layer, or the first with the later ones lazy (lazy_on)
+     struct SoloGraphs {
+-        cudaGraphExec_t exec[9] = {}, exec_nr[9] = {}, commit[2] = {};
+-        bool stale[9] = {}, stale_nr[9] = {}, stale_commit[2] = {};   // still pointed at an earlier session
+-        bool exec_cvec[9] = {}, exec_nr_cvec[9] = {};
++        cudaGraphExec_t exec[2][9] = {}, exec_nr[2][9] = {}, commit[2] = {};
++        bool stale[2][9] = {}, stale_nr[2][9] = {}, stale_commit[2] = {};   // still pointed at an earlier session
+         uint64_t bound = 0;   // when its session was last bound (bind_tick_)
+     };
+     uint64_t bind_tick_ = 0;
+@@ -747,8 +749,7 @@ private:
+     // captured); a session bound without one and not given a new one takes the least recently bound slot's set, and each
+     // graph is pointed at it on its next capture (cudaGraphExecUpdate of the same work, no new memory).
+     SessionState* home_ss_ = nullptr;
+-    bool stale_[9] = {}, stale_nr_[9] = {}, stale_commit_[2] = {};
+-    bool exec_cvec_[9] = {}, exec_nr_cvec_[9] = {};
++    bool stale_[2][9] = {}, stale_nr_[2][9] = {}, stale_commit_[2] = {};
+     /// `graph` into `ex`: an update of a graph that points at another session's state, else a new instance.
+     bool place_graph(cudaGraphExec_t& ex, bool& stale, cudaGraph_t graph, unsigned long long flags);
+ 
+diff --git a/serve/engine/process.py b/serve/engine/process.py
+index 30387818d..0f36c443d 100644
+--- a/serve/engine/process.py
++++ b/serve/engine/process.py
+@@ -634,7 +634,7 @@ class ProcessEngine(EngineControl, EngineSlots, EngineBatch, EngineSolo):
+ 
+     def _restart(self, tries):
+         # A solo start omits batch_slots and a full grant omits the reason for a reduction.
+-        info = {k: v for k, v in self.info.copy().items() if not k.startswith("batch_slots") and k != "decode_cvec"}
++        info = {k: v for k, v in self.info.copy().items() if not k.startswith("batch_slots") and k not in ("decode_cvec", "neutral_prefill")}
+         with self.slot_cv:
+             self.starting = True                 # prepare() answers 503 meanwhile
+         self.loading, self.load_status = True, {}
+diff --git a/serve/models/deepseek41_encoding.py b/serve/models/deepseek41_encoding.py
+index bb070851a..38ee78e55 100644
+--- a/serve/models/deepseek41_encoding.py
++++ b/serve/models/deepseek41_encoding.py
+@@ -584,6 +584,16 @@ def find_last_user_index(messages: List[Dict[str, Any]]) -> int:
+     return last_user_index
+ 
+ 
++def _can_emit_tail_effort(messages: List[Dict[str, Any]], thinking_mode: str, tail_effort: bool) -> bool:
++    if not tail_effort or thinking_mode != "thinking" or not messages:
++        return False
++    last = messages[-1]
++    if last.get("task") is not None:
++        return False
++    role = last.get("role")
++    return role == "user" or (role == "system" and len(messages) > 1)
++
++
+ def render_message(
+     index: int,
+     messages: List[Dict[str, Any]],
+@@ -616,8 +626,9 @@ def render_message(
+     if tool_calls:
+         tool_calls = tool_calls_from_openai_format(tool_calls)
+ 
+-    # Reasoning effort prefix (thinking mode, index 0 only; moved to tail when tail_effort=True)
+-    reasoning_effort_prompt = "" if tail_effort else render_reasoning_effort(index, thinking_mode, reasoning_effort)
++    # Reasoning effort prefix (thinking mode, index 0 only; moved to tail when tail_effort=True and tail can emit)
++    effective_tail_effort = _can_emit_tail_effort(messages, thinking_mode, tail_effort)
++    reasoning_effort_prompt = "" if effective_tail_effort else render_reasoning_effort(index, thinking_mode, reasoning_effort)
+     # System token leads the conversation when there is a reasoning effort prompt
+     # or the first message is a system message.
+     prompt = SYSTEM_SP_TOKEN if index == 0 and (reasoning_effort_prompt or role == "system") else ""
+@@ -737,7 +748,7 @@ def render_message(
+     elif role == "user" or (role == "system" and index > 0):
+         # Normal generation: append Assistant + thinking token
+         # (mid-conversation system messages also trigger the assistant header)
+-        if tail_effort and index == len(messages) - 1 and thinking_mode == "thinking":
++        if effective_tail_effort and index == len(messages) - 1 and thinking_mode == "thinking":
+             tail_prompt = render_reasoning_effort(0, thinking_mode, reasoning_effort)
+             if tail_prompt:
+                 prompt += SYSTEM_SP_TOKEN + tail_prompt.rstrip("\n")
+@@ -806,6 +817,7 @@ def _encode_messages_text(
+         num_to_render = len(messages)
+         context_len = len(context)
+ 
++    effective_tail_effort = _can_emit_tail_effort(full_messages, thinking_mode, tail_effort)
+     for idx in range(num_to_render):
+         prompt += render_message(
+             idx + context_len,
+@@ -813,7 +825,7 @@ def _encode_messages_text(
+             thinking_mode=thinking_mode,
+             drop_thinking=effective_drop_thinking,
+             reasoning_effort=reasoning_effort,
+-            tail_effort=tail_effort,
++            tail_effort=effective_tail_effort,
+         )
+ 
+     return prompt
+diff --git a/serve/tests/test_deepseek41_dialect.py b/serve/tests/test_deepseek41_dialect.py
+index 5c42410a5..476521a24 100644
+--- a/serve/tests/test_deepseek41_dialect.py
++++ b/serve/tests/test_deepseek41_dialect.py
+@@ -78,6 +78,36 @@ class Render(unittest.TestCase):
+         self.assertEqual(DeepSeek41().effort_level("high"), "high")
+         self.assertEqual(DeepSeek41().effort_level(30), 30)
+ 
++    def test_tail_effort_emits_on_user_and_late_system_and_falls_back_otherwise(self):
++        user_tail = self.t.render([{"role": "system", "content": "sys"}, {"role": "user", "content": "hi"}],
++                                  reasoning_effort="low", dsh_neutral=True)
++        self.assertIn(f"hi<｜System｜>Reasoning Effort: 50 ", user_tail)
++        self.assertEqual(user_tail.count("Reasoning Effort: 50 "), 1)
++
++        late_sys = self.t.render([{"role": "user", "content": "hi"}, {"role": "system", "content": "note"}],
++                                 reasoning_effort="low", dsh_neutral=True)
++        self.assertIn("note<｜System｜>Reasoning Effort: 50 ", late_sys)
++        self.assertEqual(late_sys.count("Reasoning Effort: 50 "), 1)
++
++        # Fallback to head effort when the final message cannot emit a tail effort.
++        reminder = enc.encode_messages(
++            [{"role": "user", "content": "hi"}, {"role": "latest_reminder", "content": "check"}],
++            thinking_mode="thinking", reasoning_effort="low", tail_effort=True)
++        self.assertTrue(reminder.startswith(f"{BOS}<｜System｜>Reasoning Effort: 50 "))
++        self.assertEqual(reminder.count("Reasoning Effort: 50 "), 1)
++
++        task_msg = enc.encode_messages(
++            [{"role": "user", "content": "hi", "task": "action"}],
++            thinking_mode="thinking", reasoning_effort="low", tail_effort=True)
++        self.assertTrue(task_msg.startswith(f"{BOS}<｜System｜>Reasoning Effort: 50 "))
++        self.assertEqual(task_msg.count("Reasoning Effort: 50 "), 1)
++
++        continuation = enc.encode_messages(
++            [{"role": "user", "content": "hi"}, {"role": "assistant", "content": "partial", "wo_eos": True}],
++            thinking_mode="thinking", reasoning_effort="low", tail_effort=True)
++        self.assertTrue(continuation.startswith(f"{BOS}<｜System｜>Reasoning Effort: 50 "))
++        self.assertEqual(continuation.count("Reasoning Effort: 50 "), 1)
++
+     def test_effort_is_not_written_without_thinking(self):
+         out = self.t.render([{"role": "user", "content": "hi"}], enable_thinking=False, reasoning_effort="low")
+         self.assertNotIn("Reasoning Effort", out)
+diff --git a/src/models/deepseek41/ops_kernels.cpp b/src/models/deepseek41/ops_kernels.cpp
+index aa44912d5..e4515d582 100644
+--- a/src/models/deepseek41/ops_kernels.cpp
++++ b/src/models/deepseek41/ops_kernels.cpp
+@@ -137,8 +137,10 @@ size_t KernelOps::cache_bytes(int64_t positions) const {
+ }
+ 
+ // A checkpoint carries the window ring and the unfinished compressor group.
+-// Only complete rows belong to the prefix. The spare row in cache_rows may
+-// already contain tokens from the source slot's next turn.
++// Only complete rows below `positions` belong to the prefix (the spare row in
++// cache_rows may already contain tokens from the source slot's next turn).
++// Ordering: `src_stream` is synchronized before copying and `dst_stream` is
++// drained before returning so neither slot races on the copied rows.
+ bool KernelOps::copy_prefix(const LayerOps& from, int64_t positions, void* src_stream, void* dst_stream) {
+     const auto* src = dynamic_cast<const KernelOps*>(&from);
+     if (!src || src == this || &src->m_ != &m_ || src->card_ != card_ || positions <= 0 ||
+diff --git a/src/models/deepseek41/session.cpp b/src/models/deepseek41/session.cpp
+index 030653981..e878b6f62 100644
+--- a/src/models/deepseek41/session.cpp
++++ b/src/models/deepseek41/session.cpp
+@@ -158,9 +158,9 @@ bool Session::init_card(int card, std::string& err) {
+     }
+     if (!m_.control_vector().empty()) {
+         if (!kernels::cvec_replicate(err)) return false;
+-        const int one = 1;
++        static constexpr int kOne = 1;
+         if (!buf(direction_enabled_[card], 1) ||
+-            cudaMemcpyAsync(direction_enabled_[card], &one, sizeof(int), cudaMemcpyHostToDevice, stream_) != cudaSuccess) {
++            cudaMemcpyAsync(direction_enabled_[card], &kOne, sizeof(int), cudaMemcpyHostToDevice, stream_) != cudaSuccess) {
+             err = "cannot initialize the session control-vector switch";
+             return false;
+         }
+diff --git a/src/models/deepseek41/session_internal.hpp b/src/models/deepseek41/session_internal.hpp
+index 1ce87afd5..45981b369 100644
+--- a/src/models/deepseek41/session_internal.hpp
++++ b/src/models/deepseek41/session_internal.hpp
+@@ -189,7 +189,7 @@ public:
+     model::Result drain_decode_vector() override;
+     std::string info_words() const override;
+     size_t cells_bytes(int64_t positions) const override;
+-    bool copies_cells() const override { return m_.sessions() > 1; }
++    bool copies_cells() const override { return nc_ == 1 && !split_ && m_.sessions() > 1; }
+     bool can_copy_cells_from(const model::ModelSession& from, int64_t positions) const override;
+     model::Result copy_cells_from(model::ModelSession& from, int64_t positions) override;
+     void cells_restored(int64_t positions);
+diff --git a/src/models/deepseek41/session_state.cpp b/src/models/deepseek41/session_state.cpp
+index 5f88bf949..f6d669b57 100644
+--- a/src/models/deepseek41/session_state.cpp
++++ b/src/models/deepseek41/session_state.cpp
+@@ -119,11 +119,12 @@ model::Result Session::drain_decode_vector() {
+ 
+ model::Result Session::set_control_vector(bool on) {
+     if (!has_control_vector() || on == direction_on_) return {};
+-    const int val = on ? 1 : 0;
++    static constexpr int kVals[2] = {0, 1};
++    const int* val = &kVals[on ? 1 : 0];
+     for (int c = 0; c < nc_; ++c) {
+         core::OnDevice here(m_.card_device(c));
+         const auto st = stream_on(c);
+-        if (cudaMemcpyAsync(direction_enabled_[c], &val, sizeof(int), cudaMemcpyHostToDevice, st) != cudaSuccess ||
++        if (cudaMemcpyAsync(direction_enabled_[c], val, sizeof(int), cudaMemcpyHostToDevice, st) != cudaSuccess ||
+             cudaStreamSynchronize(st) != cudaSuccess)
+             return {model::Status::Error, "cannot switch the session control vector"};
+     }
+diff --git a/src/models/qwen4exp/decode/session_graphs.cpp b/src/models/qwen4exp/decode/session_graphs.cpp
+index c7424c0f9..c7de25652 100644
+--- a/src/models/qwen4exp/decode/session_graphs.cpp
++++ b/src/models/qwen4exp/decode/session_graphs.cpp
+@@ -1,5 +1,6 @@
+ // src/models/qwen4exp/decode/session_graphs.cpp - the session's captured graphs and their replay.
+ #include "basalt/models/qwen4exp/decode/session.hpp"
++#include "basalt/kernels/cvec.hpp"
+ #include "session_internal.hpp"
+ #include "basalt/models/qwen4exp/kernels/mrope.hpp"
+ #include "basalt/core/progress.hpp"
+@@ -29,7 +30,10 @@ namespace basalt::core {
+ 
+ bool session_capture(const WeightTable& tables, const ModelGeometry& g, SessionState& s, const float* parts,
+                      SessionGraphs& gr, std::string& err, bool split, int64_t layer_lo, int64_t layer_hi) {
+-    if (gr.captured) return true;
++    const bool cvec_now = basalt::kernels::cvec_enabled();
++    if (gr.captured && gr.captured_cvec == cvec_now) return true;
++    if (gr.captured) session_graphs_free(gr);
++    gr.captured_cvec = cvec_now;
+     if (layer_hi < 0 || layer_hi > g.n_layers) layer_hi = g.n_layers;
+     if (layer_lo < 0) layer_lo = 0;
+     gr.execs = new cudaGraphExec_t[(size_t) g.n_layers]();
+diff --git a/src/models/qwen4exp/decode/session_loop.cpp b/src/models/qwen4exp/decode/session_loop.cpp
+index 517548bc3..e4d8fbeb9 100644
+--- a/src/models/qwen4exp/decode/session_loop.cpp
++++ b/src/models/qwen4exp/decode/session_loop.cpp
+@@ -1,5 +1,6 @@
+ // src/models/qwen4exp/decode/session_loop.cpp - the session's token loop and the single-token graph.
+ #include "basalt/models/qwen4exp/decode/session.hpp"
++#include "basalt/kernels/cvec.hpp"
+ #include "session_internal.hpp"
+ #include "basalt/models/qwen4exp/kernels/mrope.hpp"
+ #include "basalt/core/progress.hpp"
+@@ -305,7 +306,10 @@ bool session_capture_token(const WeightTable& tables, const ModelGeometry& g, Se
+                            const float* y_miss_host, size_t parts_bytes, TokenGraph& tg, std::string& err,
+                            const TokenHits* hits) {
+     if (hits != nullptr && !hits->on()) { err = "session_capture_token: incomplete hit configuration"; return false; }
+-    if (tg.captured) return true;
++    const bool cvec_now = basalt::kernels::cvec_enabled();
++    if (tg.captured && tg.captured_cvec == cvec_now) return true;
++    if (tg.captured) token_graph_free(tg);
++    tg.captured_cvec = cvec_now;
+     if (s.db == nullptr || s.db->d_flag == nullptr || s.db->d_seq == nullptr) {
+         err = "session_capture_token: the doorbell has no flag";
+         return false;
+diff --git a/src/models/qwen4exp/decode/verify/batch_capture.cpp b/src/models/qwen4exp/decode/verify/batch_capture.cpp
+index 8d7787c82..815115b82 100644
+--- a/src/models/qwen4exp/decode/verify/batch_capture.cpp
++++ b/src/models/qwen4exp/decode/verify/batch_capture.cpp
+@@ -177,23 +177,29 @@ bool Verifier::capture_commit_gdn_batch(int R, std::string& err) {
+ 
+ bool Verifier::evict_batch_graph(int keep) {
+     int victim = -1;
++    uint64_t victim_key = 0;
+     uint64_t at = UINT64_MAX;
+     for (const auto& kv : exec_bm_) {
+-        const int r = (int) ((kv.first >> 32) & 0x7fffffffu);
++        const int r = qwen4_bkey_rows(kv.first);
+         if (kv.second == nullptr || r == keep || r == last_cap_ || r == last_t_) continue;
+         const auto u = bm_used_.find(r);
+         const uint64_t used = u == bm_used_.end() ? 0 : u->second;
+-        if (used < at) { at = used; victim = r; }
++        if (used < at) { at = used; victim = r; victim_key = kv.first; }
+     }
+     if (victim < 0) return false;
+     (void) cudaDeviceSynchronize();
+-    auto x = exec_bm_.find(bkey(victim));
++    auto x = exec_bm_.find(victim_key);
+     if (x != exec_bm_.end()) { if (x->second != nullptr) cudaGraphExecDestroy(x->second); exec_bm_.erase(x); }
+-    auto gc = commit_gm_.find(victim);
+-    if (gc != commit_gm_.end()) { if (gc->second != nullptr) cudaGraphExecDestroy(gc->second); commit_gm_.erase(gc); }
+-    auto c = commit_bm_.find(victim);
+-    if (c != commit_bm_.end()) { if (c->second != nullptr) cudaGraphExecDestroy(c->second); commit_bm_.erase(c); }
+-    bm_used_.erase(victim);
++    const bool row_still_held = std::any_of(exec_bm_.begin(), exec_bm_.end(), [victim](const auto& kv) {
++        return kv.second != nullptr && qwen4_bkey_rows(kv.first) == victim;
++    });
++    if (!row_still_held) {
++        auto gc = commit_gm_.find(victim);
++        if (gc != commit_gm_.end()) { if (gc->second != nullptr) cudaGraphExecDestroy(gc->second); commit_gm_.erase(gc); }
++        auto c = commit_bm_.find(victim);
++        if (c != commit_bm_.end()) { if (c->second != nullptr) cudaGraphExecDestroy(c->second); commit_bm_.erase(c); }
++        bm_used_.erase(victim);
++    }
+     basalt::log::info("basalt verify", "the device is full: the %d-row batch window's graphs are given up for the %d-row one's", victim, keep);
+     return true;
+ }
+diff --git a/src/models/qwen4exp/decode/verify/batch_sessions.cpp b/src/models/qwen4exp/decode/verify/batch_sessions.cpp
+index b6f77cab6..24877aa0e 100644
+--- a/src/models/qwen4exp/decode/verify/batch_sessions.cpp
++++ b/src/models/qwen4exp/decode/verify/batch_sessions.cpp
+@@ -180,18 +180,20 @@ bool Verifier::bind_session(SessionState* s, std::string& err, bool fresh) {
+     if (s == ss_) return true;
+     if (!wait_commit(err)) return false;   // the last commit still works on the old session's state
+     SoloGraphs cur;
+-    std::copy(std::begin(exec_), std::end(exec_), std::begin(cur.exec));
+-    std::copy(std::begin(exec_nr_), std::end(exec_nr_), std::begin(cur.exec_nr));
++    bool has_any = std::any_of(std::begin(commit_exec_), std::end(commit_exec_), [](cudaGraphExec_t e) { return e != nullptr; });
++    for (int cv = 0; cv < 2; ++cv) {
++        for (int t = 0; t < 9; ++t) {
++            cur.exec[cv][t] = exec_[cv][t];
++            cur.exec_nr[cv][t] = exec_nr_[cv][t];
++            cur.stale[cv][t] = stale_[cv][t];
++            cur.stale_nr[cv][t] = stale_nr_[cv][t];
++            if (cur.exec[cv][t] != nullptr || cur.exec_nr[cv][t] != nullptr) has_any = true;
++        }
++    }
+     std::copy(std::begin(commit_exec_), std::end(commit_exec_), std::begin(cur.commit));
+-    std::copy(std::begin(stale_), std::end(stale_), std::begin(cur.stale));
+-    std::copy(std::begin(stale_nr_), std::end(stale_nr_), std::begin(cur.stale_nr));
+-    std::copy(std::begin(exec_cvec_), std::end(exec_cvec_), std::begin(cur.exec_cvec));
+-    std::copy(std::begin(exec_nr_cvec_), std::end(exec_nr_cvec_), std::begin(cur.exec_nr_cvec));
+     std::copy(std::begin(stale_commit_), std::end(stale_commit_), std::begin(cur.stale_commit));
+     cur.bound = ++bind_tick_;
+-    if (std::any_of(std::begin(cur.commit), std::end(cur.commit), [](cudaGraphExec_t e) { return e != nullptr; }) ||
+-        std::any_of(std::begin(cur.exec), std::end(cur.exec), [](cudaGraphExec_t e) { return e != nullptr; }) ||
+-        std::any_of(std::begin(cur.exec_nr), std::end(cur.exec_nr), [](cudaGraphExec_t e) { return e != nullptr; }))
++    if (has_any)
+         solo_sets_[ss_] = cur;   // (a session that captured nothing keeps no set)
+     SoloGraphs nx;
+     bool other = false;   // the set is another session's: each graph is pointed at `s` before it runs
+@@ -204,15 +206,15 @@ bool Verifier::bind_session(SessionState* s, std::string& err, bool fresh) {
+         nx = it->second;
+         solo_sets_.erase(it);
+     }
+-    std::copy(std::begin(nx.exec), std::end(nx.exec), std::begin(exec_));
+-    std::copy(std::begin(nx.exec_nr), std::end(nx.exec_nr), std::begin(exec_nr_));
+-    std::copy(std::begin(nx.exec_cvec), std::end(nx.exec_cvec), std::begin(exec_cvec_));
+-    std::copy(std::begin(nx.exec_nr_cvec), std::end(nx.exec_nr_cvec), std::begin(exec_nr_cvec_));
+-    std::copy(std::begin(nx.commit), std::end(nx.commit), std::begin(commit_exec_));
+-    for (int t = 0; t < 9; ++t) {
+-        stale_[t] = (other || nx.stale[t]) && exec_[t] != nullptr;
+-        stale_nr_[t] = (other || nx.stale_nr[t]) && exec_nr_[t] != nullptr;
++    for (int cv = 0; cv < 2; ++cv) {
++        for (int t = 0; t < 9; ++t) {
++            exec_[cv][t] = nx.exec[cv][t];
++            exec_nr_[cv][t] = nx.exec_nr[cv][t];
++            stale_[cv][t] = (other || nx.stale[cv][t]) && exec_[cv][t] != nullptr;
++            stale_nr_[cv][t] = (other || nx.stale_nr[cv][t]) && exec_nr_[cv][t] != nullptr;
++        }
+     }
++    std::copy(std::begin(nx.commit), std::end(nx.commit), std::begin(commit_exec_));
+     for (int f = 0; f < 2; ++f) stale_commit_[f] = (other || nx.stale_commit[f]) && commit_exec_[f] != nullptr;
+     ss_ = s;
+     return true;
+diff --git a/src/models/qwen4exp/decode/verify/capture.cpp b/src/models/qwen4exp/decode/verify/capture.cpp
+index 00ddf87ed..1907aa293 100644
+--- a/src/models/qwen4exp/decode/verify/capture.cpp
++++ b/src/models/qwen4exp/decode/verify/capture.cpp
+@@ -44,11 +44,9 @@ void Verifier::pick_ple_dev() {
+ 
+ bool Verifier::capture(int T, std::string& err) {
+     pick_ple_dev();
+-    cudaGraphExec_t& exec_t = ar_off_ ? exec_nr_[T] : exec_[T];
+-    bool& stale_t = ar_off_ ? stale_nr_[T] : stale_[T];
+-    bool& cvec_t = ar_off_ ? exec_nr_cvec_[T] : exec_cvec_[T];
+-    const bool cvec_now = basalt::kernels::cvec_enabled();
+-    if (exec_t != nullptr && cvec_t != cvec_now) stale_t = true;
++    const int cv = cvec_slot();
++    cudaGraphExec_t& exec_t = ar_off_ ? exec_nr_[cv][T] : exec_[cv][T];
++    bool& stale_t = ar_off_ ? stale_nr_[cv][T] : stale_[cv][T];
+     if (exec_t != nullptr && !stale_t) return true;
+     const bool pdl_try = basalt::kernels::pdl_requested() && !pdl_off_;
+     // a window that does not capture or instantiate with programmatic dependent launch is captured again without it
+@@ -93,7 +91,6 @@ bool Verifier::capture(int T, std::string& err) {
+         err = std::string("verify: instantiate: ") + cudaGetErrorString(ie);
+         return false;
+     }
+-    cvec_t = cvec_now;
+     const cudaError_t ue = cudaGraphUpload(exec_t, cs_);
+     const cudaError_t us = cudaStreamSynchronize(cs_);
+     if (updated) return true;   // (a graph pointed at another session: no new capture to report)
+diff --git a/src/models/qwen4exp/decode/verify/execution.cpp b/src/models/qwen4exp/decode/verify/execution.cpp
+index feedea11f..3d42c735d 100644
+--- a/src/models/qwen4exp/decode/verify/execution.cpp
++++ b/src/models/qwen4exp/decode/verify/execution.cpp
+@@ -194,7 +194,8 @@ bool Verifier::run_begin(int T, const int32_t* tokens, int64_t pos0, std::string
+         if (tail) { release_gpu_waits(5000); (void) peer_released(); }
+         return false;
+     }
+-    const cudaError_t le = cudaGraphLaunch(ar_off_ ? exec_nr_[T] : exec_[T], cs_);
++    const int cv = cvec_slot();
++    const cudaError_t le = cudaGraphLaunch(ar_off_ ? exec_nr_[cv][T] : exec_[cv][T], cs_);
+     for (int i = 0; le == cudaSuccess && i < fill; ++i) (void) cudaMemsetAsync(fill_word, 0, 4, cs_);
+     in_place_run_ = T == 1 ? (ar_off_ ? 1 : 0) : -1;
+     if (next_ == nullptr) dev.record(DecodeEvents::kVerifyPost, cs_);
+diff --git a/src/models/qwen4exp/decode/verify/expert_plan.cpp b/src/models/qwen4exp/decode/verify/expert_plan.cpp
+index 32b1bf6c8..d4ee7d152 100644
+--- a/src/models/qwen4exp/decode/verify/expert_plan.cpp
++++ b/src/models/qwen4exp/decode/verify/expert_plan.cpp
+@@ -205,9 +205,9 @@ unsigned int* Verifier::landed_words() const { return dm_ != nullptr && dm_->lan
+ 
+ bool Verifier::landed_ok() const {
+     if (landed_words() == nullptr || !landed_glue_ || !tail_on()) return false;
++    const int cv = cvec_slot();
+     for (int t = 1; t <= solo_max_t(); ++t)
+-        if ((ar_off_ ? exec_nr_[t] : exec_[t]) == nullptr || (ar_off_ ? stale_nr_[t] : stale_[t]) ||
+-            (ar_off_ ? exec_nr_cvec_[t] : exec_cvec_[t]) != basalt::kernels::cvec_enabled())
++        if ((ar_off_ ? exec_nr_[cv][t] : exec_[cv][t]) == nullptr || (ar_off_ ? stale_nr_[cv][t] : stale_[cv][t]))
+             return false;
+     if (device_ < 0 || device_ >= 64) return false;
+     static std::atomic<int> cap[64];
+diff --git a/src/models/qwen4exp/decode/verify/lifecycle.cpp b/src/models/qwen4exp/decode/verify/lifecycle.cpp
+index e6e0d4634..1d3dd64d2 100644
+--- a/src/models/qwen4exp/decode/verify/lifecycle.cpp
++++ b/src/models/qwen4exp/decode/verify/lifecycle.cpp
+@@ -120,17 +120,21 @@ Verifier::~Verifier() {
+     for (cudaStream_t q : qs_)
+         if (q) cudaStreamSynchronize(q);
+     dm_free();
+-    for (auto& e : exec_)
+-        if (e) cudaGraphExecDestroy(e);
+-    for (auto& e : exec_nr_)
+-        if (e) cudaGraphExecDestroy(e);
++    for (auto& row : exec_)
++        for (auto& e : row)
++            if (e) cudaGraphExecDestroy(e);
++    for (auto& row : exec_nr_)
++        for (auto& e : row)
++            if (e) cudaGraphExecDestroy(e);
+     for (auto& e : commit_exec_)
+         if (e) cudaGraphExecDestroy(e);
+     for (auto& kv : solo_sets_) {
+-        for (auto& e : kv.second.exec)
+-            if (e) cudaGraphExecDestroy(e);
+-        for (auto& e : kv.second.exec_nr)
+-            if (e) cudaGraphExecDestroy(e);
++        for (auto& row : kv.second.exec)
++            for (auto& e : row)
++                if (e) cudaGraphExecDestroy(e);
++        for (auto& row : kv.second.exec_nr)
++            for (auto& e : row)
++                if (e) cudaGraphExecDestroy(e);
+         for (auto& e : kv.second.commit)
+             if (e) cudaGraphExecDestroy(e);
+     }
+@@ -197,10 +201,14 @@ void Verifier::give_back() {
+     const OnDevice on_device(device_);
+     if (cs_) cudaStreamSynchronize(cs_);
+     if (cm_) cudaStreamSynchronize(cm_);
+-    for (auto& e : exec_)
+-        if (e) { cudaGraphExecDestroy(e); e = nullptr; }
+-    for (auto& e : exec_nr_)
+-        if (e) { cudaGraphExecDestroy(e); e = nullptr; }
++    for (int cv = 0; cv < 2; ++cv) {
++        for (int t = 0; t < 9; ++t) {
++            if (exec_[cv][t]) { cudaGraphExecDestroy(exec_[cv][t]); exec_[cv][t] = nullptr; }
++            if (exec_nr_[cv][t]) { cudaGraphExecDestroy(exec_nr_[cv][t]); exec_nr_[cv][t] = nullptr; }
++            stale_[cv][t] = false;
++            stale_nr_[cv][t] = false;
++        }
++    }
+     for (auto& e : commit_exec_)
+         if (e) { cudaGraphExecDestroy(e); e = nullptr; }
+     for (auto& kv : exec_bm_)
+diff --git a/src/models/qwen4exp/load/engine_run.cpp b/src/models/qwen4exp/load/engine_run.cpp
+index 811006fa0..737b52feb 100644
+--- a/src/models/qwen4exp/load/engine_run.cpp
++++ b/src/models/qwen4exp/load/engine_run.cpp
+@@ -95,14 +95,22 @@ int run_engine(Options& o, std::vector<program::GpuCard>& chosen_cards) {
+                                   (unsigned long long) (srcs.mtp_draft_vocab.size() / 4), o.draft_vocab.c_str());
+             }
+             // Let a single-card serving host sleep at stream barriers while keeping CUDA's other device flags.
+-            if (a3b_pack && o.serve && o.gpus.mode == basalt::program::GpuMode::One && chosen_cards.size() == 1) {
++            if (a3b_pack && o.serve && o.gpus.mode == basalt::program::GpuMode::One && chosen_cards.size() == 1 &&
++                basalt::core::exp_flag("a3b_blocking_sync", 1) != 0) {
++                const int dev = o.gpus.cards.empty() ? 0 : o.gpus.cards[0].device;
+                 unsigned flags = 0;
+-                if (cudaGetDeviceFlags(&flags) != cudaSuccess ||
++                if (cudaSetDevice(dev) != cudaSuccess ||
++                    cudaGetDeviceFlags(&flags) != cudaSuccess ||
+                     cudaSetDeviceFlags((flags & ~cudaDeviceScheduleMask) | cudaDeviceScheduleBlockingSync) != cudaSuccess ||
+                     cudaGetDeviceFlags(&flags) != cudaSuccess ||
+-                    (flags & cudaDeviceScheduleMask) != cudaDeviceScheduleBlockingSync)
+-                    return fatal_start_error("could not enable CUDA blocking synchronization");
+-                basalt::log::info("basalt serve", "Qwen4 A3B CUDA blocking synchronization enabled");
++                    (flags & cudaDeviceScheduleMask) != cudaDeviceScheduleBlockingSync) {
++                    const cudaError_t err = cudaGetLastError();
++                    basalt::log::warn("basalt serve",
++                                      "could not enable Qwen4 A3B CUDA blocking synchronization on device %d (%s); continuing with default sync",
++                                      dev, cudaGetErrorString(err));
++                } else {
++                    basalt::log::info("basalt serve", "Qwen4 A3B CUDA blocking synchronization enabled on device %d", dev);
++                }
+             }
+             if (dense_pack) {   // nothing of the expert machinery exists: its options mean nothing
+                 o.expert_cache = 0;
+diff --git a/src/program/cli/startup.cpp b/src/program/cli/startup.cpp
+index b066a96c2..571ae2140 100644
+--- a/src/program/cli/startup.cpp
++++ b/src/program/cli/startup.cpp
+@@ -161,6 +161,10 @@ std::optional<int> start(int argc, char** argv, std::unique_ptr<CommonOptions>&
+         if (const auto code = parse_options(argc, argv, *out, adapter)) return *code;
+     }
+     CommonOptions& o = *out;
++    if (o.cvec_decode_only && !o.serve) {
++        basalt::log::error("basalt", "--cvec-decode-only requires --serve");
++        return 2;
++    }
+     // the dry run (--gpu-plan) generates nothing: no token ids and no grammar forms
+     if (adapter != nullptr && o.gpu_plan) {
+         o.plan_spec = adapter->planned_spec(o);
+diff --git a/src/program/serve/session_engine.cpp b/src/program/serve/session_engine.cpp
+index 6dbf12878..fd2effada 100644
+--- a/src/program/serve/session_engine.cpp
++++ b/src/program/serve/session_engine.cpp
+@@ -18,6 +18,13 @@ int SessionRuntime::init_before_input() {
+                         (o.batch <= 1 || o.batch == 2 || o.batch == 4) &&
+                         std::all_of(sessions_.begin(), sessions_.end(), [](const auto& s) { return s->independent_decode_vector(); });
+     neutral_prefix = private_direction || (dedicated && o.batch <= 1);
++    if (o.cvec_decode_only && !neutral_prefix) {
++        basalt::log::error(
++            "basalt serve",
++            "--cvec-decode-only requires a single add/project control vector in a configuration that supports neutral prefill "
++            "(Qwen4: --max-running 1; DeepSeek: single-GPU non-split with --max-running 1, 2 or 4)");
++        return 2;
++    }
+     if (o.batch == 1 && neutral_prefix) o.batch = 0;
+     // one policy for the solo windows and one for the batch windows, whose rounds cost differently; --reproducible
+     // prices the windows by the prior shape alone, so the picks follow the drafts' outcomes
+@@ -157,7 +164,7 @@ int SessionRuntime::init_after_input() {
+ }
+ 
+ void SessionRuntime::print_info() {
+-    std::printf("INFO decode_cvec=%d\n", private_direction ? 1 : 0);
++    std::printf("INFO decode_cvec=%d neutral_prefill=%d\n", private_direction ? 1 : 0, neutral_prefix ? 1 : 0);
+     // continuous: the slots are state slots over a KV pool; every request runs in a slot, a lone one too (its window is
+     // the solo window), so no request moves between the solo session and a slot
+     const bool continuous = o.batch > 0 && !sessions_[0]->kv_pool_line().empty();
+diff --git a/src/program/serve/session_write.cpp b/src/program/serve/session_write.cpp
+index f6d8fbe14..2e496268e 100644
+--- a/src/program/serve/session_write.cpp
++++ b/src/program/serve/session_write.cpp
+@@ -455,6 +455,7 @@ bool SessionRuntime::copy_from_slot(int b, const ConvCheckpoint* at, std::string
+     const int64_t pos = (int64_t) at->ids.size();
+     basalt::model::Result r = session().copy_cells_from(*sessions_[(size_t) b], pos);
+     if (r.ok()) r = restore_running_from(at->state_a, pos);
++    if (r.ok()) r = session().set_history(at->ids.data(), pos);
+     if (!r.ok()) { e = r.message; return false; }
+     return true;
+ }
+diff --git a/tests/core/expert_tier_spill.hpp b/tests/core/expert_tier_spill.hpp
+index cd1150024..c3795da11 100644
+--- a/tests/core/expert_tier_spill.hpp
++++ b/tests/core/expert_tier_spill.hpp
+@@ -78,3 +78,51 @@ static int check_spill(const std::string& path, int fd, const std::vector<uint8_
+     }
+     return 0;
+ }
++
++inline void test_split_mode_card_attribution(const std::string& path, int fd, const std::vector<uint8_t>& data,
++                                             uint64_t blob, int kLayers, int kExperts, int kSlots, int kDim,
++                                             int kQ4K, float* h_rows) {
++    auto make_split_spec = [&](int dev) {
++        core::ExpertTierSpec sp;
++        sp.area = "basalt test";
++        sp.name = "split-card-test";
++        sp.n_layers = kLayers;
++        sp.n_expert = kExperts;
++        sp.top_k = 1;
++        sp.n_embd = kDim;
++        sp.n_ff = kDim;
++        for (int l = 0; l < kLayers; ++l)
++            sp.layers.push_back({kQ4K, kQ4K, (uint64_t) l * kExperts * blob, blob, 0.f});
++        sp.path = path;
++        sp.fd = fd;
++        sp.range = core::FileRange(path, 0, data.size());
++        sp.diag_tier_ram = kExperts;
++        sp.diag_tier_vram = kSlots;
++        sp.diag_tier_frozen = true;
++        sp.gpus.mode = program::GpuMode::One;
++        sp.gpus.cards.push_back({});
++        sp.gpus.cards.back().device = dev;
++        return sp;
++    };
++    core::ExpertTier t0(make_split_spec(0)), t1(make_split_spec(1));
++    core::LoadPlan pl0, pl1;
++    core::ExpertTier::Reserve r0, r1;
++    std::string e0, e1;
++    CHECK(cudaSetDevice(0) == cudaSuccess);
++    bool ok0 = t0.open(r0, h_rows, pl0, e0);
++    if (ok0) { core::Loader ld; ok0 = ld.run(pl0, e0) && t0.attach(e0); }
++    CHECK(cudaSetDevice(1) == cudaSuccess);
++    bool ok1 = t1.open(r1, h_rows, pl1, e1);
++    if (ok1) { core::Loader ld; ok1 = ld.run(pl1, e1) && t1.attach(e1); }
++    CHECK(ok0 && ok1);
++    if (ok0 && ok1) {
++        for (int active : {0, 1}) {
++            CHECK(cudaSetDevice(active) == cudaSuccess);
++            const auto c0 = t0.slots_by_card();
++            const auto c1 = t1.slots_by_card();
++            CHECK(c0.size() == 1 && c0[0].device == 0 && c0[0].slots > 0 && c0[0].bytes > 0);
++            CHECK(c1.size() == 1 && c1[0].device == 1 && c1[0].slots > 0 && c1[0].bytes > 0);
++        }
++    }
++    CHECK(cudaSetDevice(0) == cudaSuccess);
++}
+diff --git a/tests/core/expert_tier_test.cpp b/tests/core/expert_tier_test.cpp
+index 3d4f14253..1669ad08d 100644
+--- a/tests/core/expert_tier_test.cpp
++++ b/tests/core/expert_tier_test.cpp
+@@ -949,51 +949,8 @@ int main() {
+             }
+             // Split-mode card attribution (issue #2632): each tier opened on its own GPU must report that device
+             // from slots_by_card() regardless of which CUDA device is current when the metrics are polled.
+-            if (n_dev >= 2) {
+-                auto make_split_spec = [&](int dev) {
+-                    core::ExpertTierSpec sp;
+-                    sp.area = "basalt test";
+-                    sp.name = "split-card-test";
+-                    sp.n_layers = kLayers;
+-                    sp.n_expert = kExperts;
+-                    sp.top_k = 1;
+-                    sp.n_embd = kDim;
+-                    sp.n_ff = kDim;
+-                    for (int l = 0; l < kLayers; ++l)
+-                        sp.layers.push_back({kQ4K, kQ4K, (uint64_t) l * kExperts * blob, blob, 0.f});
+-                    sp.path = path;
+-                    sp.fd = fd;
+-                    sp.range = core::FileRange(path, 0, data.size());
+-                    sp.diag_tier_ram = kExperts;
+-                    sp.diag_tier_vram = kSlots;
+-                    sp.diag_tier_frozen = true;
+-                    sp.gpus.mode = program::GpuMode::One;
+-                    sp.gpus.cards.push_back({});
+-                    sp.gpus.cards.back().device = dev;
+-                    return sp;
+-                };
+-                core::ExpertTier t0(make_split_spec(0)), t1(make_split_spec(1));
+-                core::LoadPlan pl0, pl1;
+-                core::ExpertTier::Reserve r0, r1;
+-                std::string e0, e1;
+-                CHECK(cudaSetDevice(0) == cudaSuccess);
+-                bool ok0 = t0.open(r0, h_rows, pl0, e0);
+-                if (ok0) { core::Loader ld; ok0 = ld.run(pl0, e0) && t0.attach(e0); }
+-                CHECK(cudaSetDevice(1) == cudaSuccess);
+-                bool ok1 = t1.open(r1, h_rows, pl1, e1);
+-                if (ok1) { core::Loader ld; ok1 = ld.run(pl1, e1) && t1.attach(e1); }
+-                CHECK(ok0 && ok1);
+-                if (ok0 && ok1) {
+-                    for (int active : {0, 1}) {
+-                        CHECK(cudaSetDevice(active) == cudaSuccess);
+-                        const auto c0 = t0.slots_by_card();
+-                        const auto c1 = t1.slots_by_card();
+-                        CHECK(c0.size() == 1 && c0[0].device == 0 && c0[0].slots > 0 && c0[0].bytes > 0);
+-                        CHECK(c1.size() == 1 && c1[0].device == 1 && c1[0].slots > 0 && c1[0].bytes > 0);
+-                    }
+-                }
+-                CHECK(cudaSetDevice(0) == cudaSuccess);
+-            }
++            if (n_dev >= 2)
++                test_split_mode_card_attribution(path, fd, data, blob, kLayers, kExperts, kSlots, kDim, kQ4K, h_rows);
+             cudaFreeHost(h_rows);
+             platform::close_fd(v8_fd);
+         }
+diff --git a/tests/model/neutral_decode_test.cpp b/tests/model/neutral_decode_test.cpp
+index 1abc0e44c..54c80a6a6 100644
+--- a/tests/model/neutral_decode_test.cpp
++++ b/tests/model/neutral_decode_test.cpp
+@@ -1,5 +1,6 @@
+ // The solo and continuous server's direction lifecycle, without a device.
+ #include "program/serve/neutral_decode.hpp"
++#include "basalt/models/qwen4exp/decode/batch_key.hpp"
+ 
+ #include <cstdio>
+ #include <utility>
+@@ -116,5 +117,16 @@ int main() {
+         CHECK(s.events.ends_with(swapped ? "-d" : s.wrong_size ? "-drt" : "-dt"));
+         CHECK(checks.empty() && ids.empty() && imgs.empty());
+     }
++    for (int rows : {1, 2, 4, 8, 16, 64}) {
++        const uint64_t k00 = core::qwen4_bkey_encode(rows, false, false);
++        const uint64_t k01 = core::qwen4_bkey_encode(rows, false, true);
++        const uint64_t k10 = core::qwen4_bkey_encode(rows, true, false);
++        const uint64_t k11 = core::qwen4_bkey_encode(rows, true, true);
++        CHECK(core::qwen4_bkey_rows(k00) == rows);
++        CHECK(core::qwen4_bkey_rows(k01) == rows);
++        CHECK(core::qwen4_bkey_rows(k10) == rows);
++        CHECK(core::qwen4_bkey_rows(k11) == rows);
++        CHECK(k00 != k01 && k00 != k10 && k00 != k11 && k01 != k10 && k01 != k11 && k10 != k11);
++    }
+     return failures != 0;
+ }
 -- 
 2.53.0
 

@@ -105,13 +105,13 @@ var engine_panel_default = '.dsh-engine-panel[class] {\n  box-sizing: border-box
 // package.json
 var package_default = {
   name: "dsh-basalt",
-  version: "0.5.12-rc.4",
+  version: "0.5.12-rc.5",
   description: "Basalt Blackwell model provider for DSH: native model packs, saved profiles, reasoning controls, CPU reservation and shared GPU scheduling.",
   type: "module",
   license: "MIT",
   engines: {
     node: ">=24.9.0",
-    dsh: ">=0.2.2-rc.4 <1.0.0"
+    dsh: ">=0.2.2-rc.4 <0.2.3-0 || >=0.3.0-rc.1 <0.3.1-0 || >=0.3.0 <1.0.0"
   },
   repository: {
     type: "git",
@@ -176,8 +176,8 @@ var package_default = {
   },
   peerDependencies: {
     "@deepseek-ai/schemastery": ">=3.19.0 <4.0.0",
-    "@deepseek-ai/dsh-llm": ">=0.2.2-rc.4 <1.0.0",
-    "@deepseek-ai/dsh-llm-pi-ai": ">=0.2.2-rc.4 <1.0.0",
+    "@deepseek-ai/dsh-llm": ">=0.2.2-rc.4 <0.2.3-0 || >=0.3.0-rc.1 <0.3.1-0 || >=0.3.0 <1.0.0",
+    "@deepseek-ai/dsh-llm-pi-ai": ">=0.2.2-rc.4 <0.2.3-0 || >=0.3.0-rc.1 <0.3.1-0 || >=0.3.0 <1.0.0",
     "@earendil-works/pi-ai": "^1.3.0"
   },
   devDependencies: {
