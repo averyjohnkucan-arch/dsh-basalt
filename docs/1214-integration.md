@@ -14,9 +14,9 @@ Compare native defaults and dynamic vision on a free GPU before selecting reside
 
 ## 18-worker profiles
 
-Five registry profile definitions for this checkpoint are in
-[profiles/1214](../profiles/1214/README.md): 96, 64, 48, 32 and 80 GiB, all at
-18 workers. They share one tuned configuration and differ only in
+Current tuned portable profile packages for this checkpoint are in
+[profiles/](../profiles/README.md): 96, 80, 64, 48 and 32 GiB Quant tiers plus
+96 and 80 GiB Full tiers. They share one tuned configuration and differ only in
 `residentBudgetGiB`. All use 1M context, FP8 KV, K5, dynamic vision, 13,312 MiB
 disk cache, and no explicit sampling override beyond the engine defaults.
 No 1017 external Engram, ranking, or control vector is applied to this v3 pack.

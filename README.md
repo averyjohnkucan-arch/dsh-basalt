@@ -8,11 +8,26 @@ Installing this GitHub revision includes the compressed Linux x64 SM120 engine a
 
 Run `python3 scripts/release-assets.py` to verify the bundled files. Source builds replay the bundled patches against the base revision in `engine.json` and check the resulting commit. See [NVIDIA Qwen4 CPU placement, stream delivery and steering](docs/NVIDIA-QWEN4.md).
 
-## Saved DSH engine profiles
+## Tuned DSH Basalt model profile packages (`.zip`)
 
-[Browse all 12 profiles and restore instructions](profiles/dsh-basalt/README.md) or [compare the launch settings](profiles/dsh-basalt/engine-settings.json). This optional set includes five DeepSeek 1214 IQ1_M tiers, two 1214 Full tiers, two Qwen 3.8 Flash Next packs and three NVIDIA Qwen4 35B A3B profiles sharing the NVFP4 pack (NVFP4 KV, INT8 KV and NeutralDecode). Use **Import config** for an individual entry. The aggregate snapshot preserves the original IDs.
+Each Basalt profile is exported as a self-contained `.zip` package under [`profiles/`](profiles/README.md) containing the DSH-importable portable JSON manifest (verified pack sizes & MD5s), a model-specific `README.md` with 5% & 95% benchmarks and flag explanations, the resolved `engine-launch.json`, and optional ThinkPad P16 Gen 3 shared-TDP OS power/memlock tuning scripts (`os-tuning/`). Unzip a package and use **DSH → Basalt → Import config** to import its `.json`.
 
-The [earlier 1214 measurements](profiles/1214/README.md) document the previous 18-worker setup. The saved profiles above carry the current placement and concurrency settings.
+| Model Profile | Context | KV | CPU Set | Package |
+| :--- | ---: | :---: | :---: | :--- |
+| **DeepSeek V4.1 Flash 1214 · Quant · 96 GiB** | 1,048,576 | FP8 | `0,8-23` (`16E+1P`) | [`deepseek-v41-flash-1214-quant-96g.zip`](profiles/deepseek-v41-flash-1214-quant-96g.zip) |
+| **DeepSeek V4.1 Flash 1214 · Quant · 80 GiB** | 1,048,576 | FP8 | `0,8-23` (`16E+1P`) | [`deepseek-v41-flash-1214-quant-80g.zip`](profiles/deepseek-v41-flash-1214-quant-80g.zip) |
+| **DeepSeek V4.1 Flash 1214 · Quant · 64 GiB** | 1,048,576 | FP8 | `0,8-23` (`16E+1P`) | [`deepseek-v41-flash-1214-quant-64g.zip`](profiles/deepseek-v41-flash-1214-quant-64g.zip) |
+| **DeepSeek V4.1 Flash 1214 · Quant · 48 GiB** | 1,048,576 | FP8 | `0,8-23` (`16E+1P`) | [`deepseek-v41-flash-1214-quant-48g.zip`](profiles/deepseek-v41-flash-1214-quant-48g.zip) |
+| **DeepSeek V4.1 Flash 1214 · Quant · 32 GiB** | 1,048,576 | FP8 | `0,8-23` (`16E+1P`) | [`deepseek-v41-flash-1214-quant-32g.zip`](profiles/deepseek-v41-flash-1214-quant-32g.zip) |
+| **DeepSeek V4.1 Flash 1214 · Full · 96 GiB** | 1,048,576 | FP8 | `0,8-23` (`16E+1P`) | [`deepseek-v41-flash-1214-full-96g.zip`](profiles/deepseek-v41-flash-1214-full-96g.zip) |
+| **DeepSeek V4.1 Flash 1214 · Full · 80 GiB** | 1,048,576 | FP8 | `0,8-23` (`16E+1P`) | [`deepseek-v41-flash-1214-full-80g.zip`](profiles/deepseek-v41-flash-1214-full-80g.zip) |
+| **Qwen 3.8 Flash Next · Hybrid** | 262,144 | FP16 | `8-23` (`15E+1E`) | [`qwen38-flash-next-hybrid-fp16.zip`](profiles/qwen38-flash-next-hybrid-fp16.zip) |
+| **Qwen 3.8 Flash Next · GPTQ** | 262,144 | INT8 | `8-23` (`15E+1E`) | [`qwen38-flash-next-gptq-int8.zip`](profiles/qwen38-flash-next-gptq-int8.zip) |
+| **NVIDIA Qwen4 35B A3B · NVFP4** | 1,048,576 | NVFP4 | `0-8` (`8P+1E`) | [`nvidia-qwen4-35b-a3b-nvfp4.zip`](profiles/nvidia-qwen4-35b-a3b-nvfp4.zip) |
+| **NVIDIA Qwen4 35B A3B · INT8 KV** | 1,048,576 | INT8 | `0-8` (`8P+1E`) | [`nvidia-qwen4-35b-a3b-int8-kv.zip`](profiles/nvidia-qwen4-35b-a3b-int8-kv.zip) |
+| **NeutralDecode · NVIDIA Qwen4 35B A3B** | 1,048,576 | NVFP4 | `0-8` (`8P+1E`) | [`neutraldecode-nvidia-qwen4-35b-a3b-nvfp4.zip`](profiles/neutraldecode-nvidia-qwen4-35b-a3b-nvfp4.zip) |
+
+See [`profiles/README.md`](profiles/README.md) for the full benchmark comparison, hardware shared-TDP analysis, and storage findings.
 
 ## Choose a model from the installation defaults
 

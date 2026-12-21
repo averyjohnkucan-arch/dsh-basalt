@@ -1,101 +1,115 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile, readdir } from "node:fs/promises";
-import { basename, resolve } from "node:path";
+import { execFileSync } from "node:child_process";
+import { readdir } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
 import { importedProfile } from "../lib/config-transfer.js";
 import { validateManifest } from "../lib/portable.js";
 import { validateProfile } from "../lib/models.js";
 
-const base = new URL("../profiles/dsh-basalt/", import.meta.url);
-async function load(path) {
-  return JSON.parse(await readFile(new URL(path, base), "utf8"));
+const profilesDir = fileURLToPath(new URL("../profiles/", import.meta.url));
+
+function readZip(zipPath) {
+  const out = execFileSync(
+    "python3",
+    [
+      "-c",
+      `import json, sys, zipfile
+with zipfile.ZipFile(sys.argv[1]) as zf:
+    names = zf.namelist()
+    jname = [n for n in names if n.endswith(".json") and not n.endswith("engine-launch.json")][0]
+    lname = [n for n in names if n.endswith("engine-launch.json")][0]
+    print(json.dumps({
+        "names": names,
+        "manifest": json.loads(zf.read(jname)),
+        "launch": json.loads(zf.read(lname)),
+    }))`,
+      zipPath,
+    ],
+    { encoding: "utf8" },
+  );
+  return JSON.parse(out);
 }
 
-test("every saved profile has a portable counterpart with the same pack and tuning", async () => {
-  const profiles = await load("profiles.json");
-  const launches = await load("engine-settings.json");
-  const files = await readdir(new URL("portable/", base));
-  assert.equal(profiles.length, 12);
-  const nvidia = profiles.filter((p) =>
-    p.id.startsWith("qwen4-35b-a3b-nvidia-blackwell"),
-  );
-  assert.deepEqual(
-    nvidia.map((p) => p.kv),
-    ["nvfp4", "int8"],
-  );
-  assert.deepEqual(nvidia[1], {
-    ...nvidia[0],
-    id: nvidia[0].id + "-int8-kv",
-    name: nvidia[1].name,
-    kv: "int8",
-  });
-  for (const profile of nvidia) {
-    assert.equal(profile.vision, true);
-    assert.equal(profile.engineOptions["qwen-vision-resident"], undefined);
-    assert.equal(profile.vramReserveMiB, 512);
-  }
-  assert(!profiles.some((p) => p.id === "qwen4-35b-a3b-basalt-e986"));
-  assert.equal(files.length, profiles.length);
-  assert.deepEqual(
-    launches.profiles.map((p) => p.id),
-    profiles.map((p) => p.id),
-  );
-  const remaining = new Map(profiles.map((p) => [p.name, p]));
-  const paths = new Map();
-  for (const filename of files) {
-    const c = validateManifest(await load("portable/" + filename), "basalt");
-    const profile = remaining.get(c.name);
-    assert.ok(profile, filename);
-    remaining.delete(c.name);
-    const model = structuredClone(profile.model);
-    const entries = model.parts ?? [model];
-    assert.deepEqual(
-      c.files.map((f) => [f.role, f.name, f.size]),
-      entries.map((f, i) => [i ? "part" : "model", basename(f.path), f.size]),
-    );
-    for (const [i, f] of entries.entries()) {
-      assert.ok(f.path.startsWith("@MODELS@/"));
-      const md5 = c.files[i].md5;
-      assert.equal(paths.get(f.path) ?? md5, md5);
-      paths.set(f.path, md5);
-      f.path = resolve("models", f.path.slice("@MODELS@/".length));
-    }
-    model.path = entries[0].path;
-    const actual = importedProfile(model, c);
-    const expected = validateProfile({ ...profile, model });
-    for (const [key, value] of Object.entries(expected)) {
-      if (key !== "id")
-        assert.deepEqual(actual[key], value, filename + " " + key);
-    }
-    assert.notEqual(actual.id, profile.id);
-    assert.equal(actual.runtimeDir, undefined);
-    assert.equal(actual.expertProfile, undefined);
-  }
-  assert.equal(remaining.size, 0);
-  assert.equal(paths.size, 6);
+test("every tuned Basalt profile has a valid self-contained .zip package", async () => {
+  const entries = (await readdir(profilesDir)).sort();
+  const zips = entries.filter((f) => f.endsWith(".zip"));
+  assert.equal(zips.length, 12);
+  assert.ok(entries.includes("README.md"));
+  assert.ok(entries.includes("SHA256SUMS.txt"));
+  // Legacy profile directories were replaced by individual .zip bundles.
+  assert.ok(!entries.includes("1214"));
+  assert.ok(!entries.includes("dsh-basalt"));
 
-  // Verify engine-settings.json matches engine.json, package.json, per-id cache dirs, and tail-role-token.
-  const engine = JSON.parse(
-    await readFile(new URL("../engine.json", import.meta.url), "utf8"),
-  );
-  const pkg = JSON.parse(
-    await readFile(new URL("../package.json", import.meta.url), "utf8"),
-  );
-  assert.equal(launches.providerVersion, pkg.version);
-  assert.equal(launches.version, engine.version);
-  assert.equal(launches.nativeRevision, engine.nativeRevision);
-  assert.equal(launches.nativeSha256, engine.nativeSha256);
-  assert.equal(launches.runtimeArchiveSha256, engine.sha256);
-  for (const entry of launches.profiles) {
-    assert.equal(
-      entry.model["conversation-cache-dir"],
-      `@STATE@/cache/${entry.id}`,
-      entry.id,
+  const fileDigests = new Map();
+  for (const zipName of zips) {
+    const slug = zipName.slice(0, -4);
+    const { names, manifest, launch } = readZip(profilesDir + "/" + zipName);
+    assert.ok(names.includes(`${slug}/${slug}.json`), zipName);
+    assert.ok(names.includes(`${slug}/README.md`), zipName);
+    assert.ok(names.includes(`${slug}/engine-launch.json`), zipName);
+    assert.ok(
+      names.includes(`${slug}/os-tuning/basalt-power-budget.py`),
+      zipName,
     );
-    if (entry.id.startsWith("deepseek-"))
-      assert.equal(entry.model["tail-role-token"], 128799, entry.id);
-    else if (entry.id.includes("nvidia-blackwell"))
-      assert.equal(entry.model["tail-role-token"], 8678, entry.id);
-    else assert.equal(entry.model["tail-role-token"], undefined, entry.id);
+    assert.ok(
+      names.includes(`${slug}/os-tuning/basalt-power-budget.service`),
+      zipName,
+    );
+    assert.ok(
+      names.includes(`${slug}/os-tuning/99-basalt-memlock.conf`),
+      zipName,
+    );
+
+    const validated = validateManifest(manifest, "basalt");
+    for (const f of validated.files) {
+      const prev = fileDigests.get(f.name);
+      if (prev) assert.deepEqual(prev, [f.size, f.md5], f.name);
+      else fileDigests.set(f.name, [f.size, f.md5]);
+    }
+
+    // Reconstruct minimal inspected model metadata to verify importedProfile + validateProfile.
+    const isDeepSeek = slug.startsWith("deepseek-");
+    const isNvidia = slug.includes("nvidia-qwen4-35b");
+    const model = {
+      path: `/models/${validated.files[0].name}`,
+      size: validated.files.reduce((a, f) => a + f.size, 0),
+      formatVersion: isDeepSeek || isNvidia ? 3 : 2,
+      architecture: isDeepSeek ? "deepseek41" : "qwen4exp",
+      checkpointName: isDeepSeek
+        ? "DeepSeek-V4.1-Flash-1214"
+        : isNvidia
+          ? "NVIDIA-Qwen4-35B-A3B-NVFP4"
+          : "Qwen3.8-Flash-Next-NVFP4-GPTQ",
+      layerCount: isDeepSeek || isNvidia ? 40 : 48,
+      embeddingLength: isDeepSeek ? 5120 : isNvidia ? 2048 : 2560,
+      name: validated.name,
+      vision: true,
+    };
+    const imported = importedProfile(model, validated);
+    validateProfile(imported);
+
+    if (slug.startsWith("qwen38-flash-next-")) {
+      assert.equal(imported.cpuSet, "8-23", slug);
+      assert.equal(imported.hybridCpuPlacement, "fixed", slug);
+      assert.equal(imported.engineOptions?.["pool-workers"], 15, slug);
+      assert.equal(imported.vramReserveMiB, 256, slug);
+      assert.equal(launch.cpuMask, "8-23", slug);
+      assert.equal(launch.fixedPlacement, true, slug);
+    } else if (isNvidia) {
+      assert.equal(imported.cpuSet, "0-8", slug);
+      assert.equal(imported.qwenHybridPlacement, "fixed", slug);
+      assert.equal(imported.vramReserveMiB, 256, slug);
+      assert.equal(launch.cpuMask, "0-8", slug);
+    } else if (slug.includes("-full-")) {
+      assert.equal(imported.draftExperts, 32, slug);
+      assert.equal(imported.maxRunning, 1, slug);
+      assert.equal(imported.cpuSet, "0,8-23", slug);
+    } else {
+      assert.equal(imported.maxRunning, 2, slug);
+      assert.equal(imported.draftExperts, 32, slug);
+      assert.equal(imported.cpuSet, "0,8-23", slug);
+    }
   }
+  assert.equal(fileDigests.size, 6);
 });

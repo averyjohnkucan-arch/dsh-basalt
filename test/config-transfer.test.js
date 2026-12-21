@@ -171,19 +171,39 @@ test("expert rankings move by verified file identity and an offline drive does n
 
 test("portable 1214 tuning round-trips without local paths or arbitrary engine flags", async () => {
   const { exportConfig } = await import("../lib/config-transfer.js");
-  const { readFile } = await import("node:fs/promises");
-  const p = JSON.parse(
-    await readFile(new URL("../profiles/1214/96g.json", import.meta.url)),
-  );
+  const p = {
+    id: "deepseek-v41-flash-1214-96g-18w",
+    name: "DeepSeek V4.1 Flash 1214 - Quant - 96 GiB",
+    model: {
+      path: new URL("helpers.js", import.meta.url).pathname,
+      size: 259957052610,
+      formatVersion: 3,
+      architecture: "deepseek41",
+      checkpointName: "DeepSeek-V4.1-Flash-1214",
+      layerCount: 40,
+      embeddingLength: 5120,
+      name: "DeepSeek-V4.1-Flash-1214 UD-IQ1_M",
+      vision: true,
+    },
+    context: 1048576,
+    kv: "fp8",
+    gpu: "0",
+    vision: true,
+    diskCacheMiB: 13312,
+    diskCacheQueueMiB: 16384,
+    ramCacheMiB: 0,
+    vramReserveMiB: 0,
+    answerRoom: 0,
+    ramReserveMiB: 2048,
+    specWindow: 6,
+    draftExperts: 32,
+    residentBudgetGiB: 96,
+  };
   const profile = {
     ...p,
-    model: {
-      ...p.model,
-      path: new URL("helpers.js", import.meta.url).pathname,
-    },
     cpuSet: "0,8-23",
     hybridCpuPlacement: "fixed",
-    maxRunning: 4,
+    maxRunning: 2,
     engineOptions: {
       "pool-workers": 16,
       "kv-pool": true,
@@ -207,7 +227,7 @@ test("portable 1214 tuning round-trips without local paths or arbitrary engine f
   const q = importedProfile(p.model, manifest);
   assert.equal(q.cpuSet, "0,8-23");
   assert.equal(q.hybridCpuPlacement, "fixed");
-  assert.equal(q.maxRunning, 4);
+  assert.equal(q.maxRunning, 2);
   assert.equal(q.runtimeDir, undefined);
   assert.deepEqual(q.engineOptions, { "pool-workers": 16, "kv-pool": true });
   manifest.settings.engineOptions["pool-workers"] = 10000;

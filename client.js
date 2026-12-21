@@ -137,7 +137,7 @@ var package_default = {
     "native/LICENSE",
     "native/THIRD_PARTY_LICENSES",
     "assets/profiles.json",
-    "profiles/dsh-basalt",
+    "profiles",
     "scripts/restore-instance.mjs",
     "HANDOFF.md",
     "model-restore/**/*.py",
