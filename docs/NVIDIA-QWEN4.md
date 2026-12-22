@@ -6,13 +6,9 @@ For this checkpoint only, the plugin sends the first text or reasoning delta imm
 
 ## Per-reply effort and shared history
 
-On both NVFP4 KV and INT8 KV, the DSH adapter sends one temporary system turn immediately before the assistant reply, after any user messages and tool results. It contains only Qwen4's standard effort sentence. Off, Low, Medium and High select Qwen4's native off, low, high and xhigh respectively. Off still closes the thinking block. The temporary turn never enters the saved DSH history.
+On both NVFP4 KV and INT8 KV, NVIDIA Qwen4 uses Qwen4's native position-0 effort placement (`Qwen4ChatEncoder`) with no trailing system turns after tool outputs. `Off`, `Low`, `Medium` and `High` select Qwen4's native `off`, `low`, `high` and `xhigh` respectively.
 
-The default Qwen4 encoder puts this sentence before the tools and system prompt. Even one different early token can make the rest of the conversation ineligible for reuse. The adapter uses `chat_template_kwargs.dsh_neutral` to suppress that opening sentence, keeps the existing roles as Basalt normally interprets them, and appends a fixed instruction for this reply only. The server config sets `tail-role-token` to 8678, the token for `system` after `<|im_start|>` in this NVIDIA pack. This makes Basalt checkpoint the history immediately before the temporary turn. Keep both settings together. Check the tokenizer again before applying this to another checkpoint.
-
-Expect one fresh prefill when moving from an older prompt layout. After that, ordinary effort changes can share the same history. New messages, changes to tools or earlier history, and cache eviction can still require reading tokens. This is a DSH adapter behavior. A direct API client using the unmodified model template still receives the original leading instruction.
-
-To verify, use the same history and tools in Off and Medium, then append an answer, a follow-up and a tool result while changing effort again. Compare `timings.cache_n` to `usage.prompt_tokens`. In the isolated 38,707-token Off to Medium test, both KV formats reused 38,690 tokens. The follow-up and tool-result requests read 44 and 50 new tokens respectively. These counts depend on the test text and tokenizer.
+`Medium` and `Uncensored` send identical `medium` (native `high`) prompts, and `High` and `Uncensored High` send identical `xhigh` prompts, toggling only `experimental_speed_projection`. On `NeutralDecode` (`cvec-decode-only: true`), toggling `Medium ↔ Uncensored` or `High ↔ Uncensored High` preserves 99%+ KV cache reuse. Changing the reasoning tier itself mid-conversation re-prefills, matching stock Qwen4.
 
 ## Per-chat projection and cache
 

@@ -18,7 +18,7 @@ The adapter now sends the stable system prompt, tools and snapshot data before t
 
 - Provider entry point in lib/adapter.js calls arrangePrefix in lib/prompt-prefix.js just before streaming. Basalt's root_boundary is in src/program/serve/prompt_parts.hpp and is called from request_prefill.cpp.
 - The change affects the outgoing request. Stored DSH events still show the original order. Check engine reuse counters or the serialized request roles before diagnosing a regression.
-- Only recognized first-turn DSH metadata qualifies. Runtime and skill text is JSON-encoded and labeled untrusted reference data in the system prefix. That label cannot guarantee isolation. Never promote user text, attachments, retrieval results or tool output. Preserve the user role and later turns. Unexpected forms or clock formats bypass the optimization. Check these guards after DSH updates. Qwen4 chat profiles also use this prefix arrangement (with `withTurnEffort` preserving contiguous leading system turns), while non-chat purposes bypass it.
+- Only recognized first-turn DSH metadata qualifies. Runtime and skill text is JSON-encoded and labeled untrusted reference data in the system prefix. That label cannot guarantee isolation. Never promote user text, attachments, retrieval results or tool output. Preserve the user role and later turns. Unexpected forms or clock formats bypass the optimization. Check these guards after DSH updates. Qwen4 chat profiles also use this prefix arrangement, while non-chat purposes bypass it.
 - A different tool list, workspace snapshot, catalog, system prompt or model can require a fresh checkpoint. Cold model loading, cache eviction, queuing and reasoning before visible text can all add delay.
 
 ## Evidence and regression check

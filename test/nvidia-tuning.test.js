@@ -11,13 +11,25 @@ const nvidia = {
   embeddingLength: 2048,
   checkpointName: "NVIDIA-Qwen4-35B-A3B-NVFP4",
 };
-test("NVIDIA effort belongs to the next reply, outside both KV checkpoints", () => {
+test("NVIDIA Qwen4 uses native position-0 effort without trailing system turns", () => {
   const model = { ...nvidia, path: "/model.basalt", name: "NVIDIA" };
   const profile = newProfile(model);
   for (const kv of ["nvfp4", "int8"]) {
     const config = serverConfig({ ...profile, kv }, 3181, "/cache");
-    assert.equal(config.models[0]["tail-role-token"], 8678);
+    assert.equal(config.models[0]["tail-role-token"], undefined);
   }
+  const dsConfig = serverConfig(
+    newProfile({
+      architecture: "deepseek41",
+      checkpointName: "DeepSeek-V4.1-Flash-1214",
+      path: "/ds.basalt",
+      name: "DeepSeek",
+    }),
+    3181,
+    "/cache",
+  );
+  assert.equal(dsConfig.models[0]["tail-role-token"], 128799);
+
   const messages = [
     { role: "system", content: "Initial instructions" },
     { role: "user", content: "Question" },
@@ -25,29 +37,28 @@ test("NVIDIA effort belongs to the next reply, outside both KV checkpoints", () 
     { role: "tool", tool_call_id: "c1", content: "Result" },
   ];
   const original = structuredClone(messages);
-  for (const [effort, level] of Object.entries({
-    off: "off",
+  for (const [effort, expectedEffort] of Object.entries({
+    off: "none",
     low: "low",
-    medium: "high",
+    medium: "medium",
     high: "xhigh",
-    uncensored: "high",
+    uncensored: "medium",
     "uncensored-high": "xhigh",
   })) {
     const options = thinkingPayload(profile, effort);
-    const body = withTurnEffort(model, {
+    const input = {
       messages,
       ...options,
       chat_template_kwargs: {
         preserve_thinking: true,
         ...options.chat_template_kwargs,
       },
-    });
-    assert.deepEqual(body.messages.slice(0, -1), original);
-    assert.deepEqual(body.messages.at(-1), {
-      role: "system",
-      content: "Reasoning effort is set to " + level + ".",
-    });
-    assert.equal(body.chat_template_kwargs.dsh_neutral, true);
+    };
+    const body = withTurnEffort(model, input);
+    assert.equal(body, input);
+    assert.deepEqual(body.messages, original);
+    assert.equal(body.reasoning_effort, expectedEffort);
+    assert.equal(body.chat_template_kwargs.dsh_neutral, undefined);
     assert.equal(body.chat_template_kwargs.preserve_thinking, true);
     assert.equal(body.enable_thinking, effort !== "off");
     if (effort === "off")
@@ -60,67 +71,29 @@ test("NVIDIA effort belongs to the next reply, outside both KV checkpoints", () 
   assert.deepEqual(messages, original);
 });
 
-test("only the constant effort gets a new system role and other checkpoints are unchanged", () => {
-  const body = {
-    messages: ["system", "user", "system", "developer"].map((role) => ({
-      role,
-      content: "data",
-    })),
-    reasoning_effort: "low",
+test("Qwen 3.8 Flash Next exposes Uncensored High (xhigh) without trailing turns", () => {
+  const flashNext = {
+    architecture: "qwen4exp",
+    checkpointName: "Qwen3.8-Flash-Next-NVFP4-GPTQ",
+    layerCount: 48,
+    embeddingLength: 2560,
+    path: "/flash-next.basalt",
+    name: "Qwen 3.8 Flash Next",
   };
-  const result = withTurnEffort(nvidia, body);
-  assert.deepEqual(
-    result.messages.map((m) => m.role),
-    ["system", "user", "user", "user", "system"],
-  );
-  assert.throws(
-    () => withTurnEffort(nvidia, { ...body, reasoning_effort: "injected" }),
-    /Unsupported/,
-  );
-  const old = {
-    ...nvidia,
-    checkpointName: "Qwen4-35B-A3B",
-    size: 34384266513,
-    sections: ["dflash2"],
-    name: "Older",
-    path: "/older.basalt",
-  };
-  assert.equal(withTurnEffort(old, body), body);
+  const profile = newProfile(flashNext);
   assert.equal(
-    serverConfig(newProfile(old), 3181, "/cache").models[0]["tail-role-token"],
+    serverConfig(profile, 3181, "/cache").models[0]["tail-role-token"],
     undefined,
   );
-  assert.equal(withTurnEffort({ architecture: "deepseek41" }, body), body);
-
-  // Leading contiguous system turns (e.g. arrangePrefix snapshots) stay system;
-  // late system/developer turns and any non-initial developer turn become user.
-  const leadingSystem = withTurnEffort(nvidia, {
-    messages: [
-      { role: "system", content: "base" },
-      { role: "system", content: "snapshot" },
-      { role: "user", content: "Current time: 2026-12-19T23:00:00Z" },
-      { role: "user", content: "Hello" },
-      { role: "system", content: "late-sys" },
-      { role: "developer", content: "late-dev" },
-    ],
-    reasoning_effort: "high",
-  });
-  assert.deepEqual(
-    leadingSystem.messages.map((m) => m.role),
-    ["system", "system", "user", "user", "user", "user", "system"],
+  assert.ok(
+    thinkingInfo(profile).efforts.some((e) => e.id === "uncensored-high"),
   );
-  const leadingDev = withTurnEffort(nvidia, {
-    messages: [
-      { role: "system", content: "base" },
-      { role: "developer", content: "dev" },
-      { role: "user", content: "Hello" },
-    ],
-    reasoning_effort: "high",
-  });
-  assert.deepEqual(
-    leadingDev.messages.map((m) => m.role),
-    ["system", "user", "user", "system"],
-  );
+  const uncHigh = thinkingPayload(profile, "uncensored-high");
+  assert.equal(uncHigh.reasoning_effort, "xhigh");
+  assert.equal(uncHigh.enable_thinking, true);
+  assert.equal(uncHigh.experimental_speed_projection, true);
+  const body = { messages: [{ role: "user", content: "Hi" }], ...uncHigh };
+  assert.equal(withTurnEffort(flashNext, body), body);
 });
 
 test("arrangePrefix promotes stable DSH snapshots ahead of the first user turn on NVIDIA Qwen4", () => {
