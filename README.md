@@ -10,7 +10,7 @@ Run `python3 scripts/release-assets.py` to verify the bundled files. Source buil
 
 ## Tuned DSH Basalt model profile packages (`.zip`)
 
-Each Basalt profile is exported as a self-contained `.zip` package under [`profiles/`](profiles/README.md) containing the DSH-importable portable JSON manifest (verified pack sizes & MD5s), a model-specific `README.md` with 5% & 95% benchmarks and flag explanations, the resolved `engine-launch.json`, and optional ThinkPad P16 Gen 3 shared-TDP OS power/memlock tuning scripts (`os-tuning/`). Unzip a package and use **DSH → Basalt → Import config** to import its `.json`.
+Each Basalt profile is exported as a self-contained `.zip` package under [`profiles/`](profiles/README.md) containing the DSH-importable portable JSON manifest (verified pack sizes & MD5s), a model-specific `README.md` with warm 5% & 95% benchmarks and flag explanations, the resolved `engine-launch.json`, and optional ThinkPad P16 Gen 3 shared-TDP + live NVMe APST + kernel VM tuning scripts (`os-tuning/`). Unzip a package and use **DSH → Basalt → Import config** to import its `.json`.
 
 | Model Profile | Context | KV | CPU Set | Package |
 | :--- | ---: | :---: | :---: | :--- |
