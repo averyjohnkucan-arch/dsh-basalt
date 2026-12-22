@@ -31,6 +31,7 @@ test("NVIDIA effort belongs to the next reply, outside both KV checkpoints", () 
     medium: "high",
     high: "xhigh",
     uncensored: "high",
+    "uncensored-high": "xhigh",
   })) {
     const options = thinkingPayload(profile, effort);
     const body = withTurnEffort(model, {
@@ -51,7 +52,10 @@ test("NVIDIA effort belongs to the next reply, outside both KV checkpoints", () 
     assert.equal(body.enable_thinking, effort !== "off");
     if (effort === "off")
       assert.equal(body.chat_template_kwargs.enable_thinking, false);
-    assert.equal(body.experimental_speed_projection, effort === "uncensored");
+    assert.equal(
+      body.experimental_speed_projection,
+      effort === "uncensored" || effort === "uncensored-high",
+    );
   }
   assert.deepEqual(messages, original);
 });
@@ -179,6 +183,7 @@ test("NVIDIA vector is a checked per-layer projection in both phases", async () 
   for (const mode of [
     "medium",
     "uncensored",
+    "uncensored-high",
     "high",
     "off",
     "low",
@@ -186,8 +191,13 @@ test("NVIDIA vector is a checked per-layer projection in both phases", async () 
     "medium",
   ]) {
     const body = thinkingPayload(p, mode);
-    assert.equal(body.experimental_speed_projection, mode === "uncensored");
+    assert.equal(
+      body.experimental_speed_projection,
+      mode === "uncensored" || mode === "uncensored-high",
+    );
     if (mode === "uncensored") assert.equal(body.reasoning_effort, "medium");
+    if (mode === "uncensored-high")
+      assert.equal(body.reasoning_effort, "xhigh");
   }
 });
 test("preserve older packs and do not apply NVIDIA direction to an unknown checkpoint", () => {

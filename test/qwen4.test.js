@@ -169,6 +169,13 @@ test("Qwen4 cache placement and per-turn samplers", () => {
   );
   const unc = sampling({}, "uncensored", "basalt");
   assert.deepEqual({ ...medium, experimental_speed_projection: true }, unc);
+  const uncHigh = sampling({}, "uncensored-high", "basalt");
+  assert.equal(uncHigh.chat_template_kwargs.reasoning_effort, "xhigh");
+  assert.equal(uncHigh.chat_template_kwargs.dsh_neutral, false);
+  assert.equal(uncHigh.experimental_speed_projection, true);
+  const uncHighLlama = sampling({}, "uncensored-high");
+  assert.equal(uncHighLlama.chat_template_kwargs.reasoning_effort, "xhigh");
+  assert.deepEqual(uncHighLlama.lora, [{ id: 0, scale: 1 }]);
   const off = sampling({}, "off", "basalt");
   assert.deepEqual(
     [

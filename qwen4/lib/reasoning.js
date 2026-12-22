@@ -29,6 +29,12 @@ export const reasoning = {
       description:
         'Medium with the published Qwen4 refusal projection enabled.',
     },
+    {
+      id: 'uncensored-high',
+      name: 'Uncensored High',
+      description:
+        'XHigh (max reasoning) with the published Qwen4 refusal projection enabled.',
+    },
   ],
 };
 
@@ -37,22 +43,24 @@ export const efforts = reasoning.efforts.map(({ id }) => id);
 export function sampling(payload, effort = reasoning.defaultEffort, engine) {
   if (!efforts.includes(effort))
     throw new RangeError('Unsupported Qwen4 reasoning effort: ' + effort);
+  const uncensored = effort === 'uncensored' || effort === 'uncensored-high';
   const neutral = effort === 'medium' || effort === 'uncensored';
   const kwargs = { ...payload.chat_template_kwargs, dsh_neutral: neutral };
   delete kwargs.thinking;
   delete kwargs.enable_thinking;
   delete kwargs.reasoning_effort;
-  if (!neutral) kwargs.reasoning_effort = effort;
+  if (!neutral)
+    kwargs.reasoning_effort = effort === 'uncensored-high' ? 'xhigh' : effort;
   if (effort === 'off') kwargs.enable_thinking = false;
   // Explicit zero prevents an inherited server-wide adapter from reaching an ordinary turn.
   const result = {
     ...payload,
     ...modelSampling(effort === 'off' ? 'nonThinking' : 'thinking', engine),
     chat_template_kwargs: kwargs,
-    lora: [{ id: 0, scale: effort === 'uncensored' ? 1 : 0 }],
+    lora: [{ id: 0, scale: uncensored ? 1 : 0 }],
   };
   if (engine === 'basalt') {
-    result.experimental_speed_projection = effort === 'uncensored';
+    result.experimental_speed_projection = uncensored;
     result.relaxed_drafting = false;
     delete result.repeat_penalty;
     delete result.lora;

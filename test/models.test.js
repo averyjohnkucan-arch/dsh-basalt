@@ -189,7 +189,7 @@ test("Qwen defaults to Medium, all models expose Off, and native effort payloads
   for (const arch of ["qwen4exp", "qwen35", "deepseek41"]) {
     const p = { model: { architecture: arch } },
       info = thinkingInfo(p);
-    assert.equal(info.defaultEffort, "medium");
+    assert.equal(info.defaultEffort, arch === "deepseek41" ? "high" : "medium");
     assert.ok(info.efforts.some((e) => e.id === "off"));
     assert.equal(thinkingPayload(p, "off").enable_thinking, false);
     assert.equal(
@@ -228,11 +228,16 @@ test("matched checkpoints have persistent defaults, and a different DeepSeek rev
     const p = { model };
     assert.deepEqual(
       thinkingInfo(p).efforts.map((x) => x.id),
-      ["off", "low", "medium", "high", "uncensored"],
+      ["off", "low", "medium", "high", "uncensored", "uncensored-high"],
     );
     assert.equal(thinkingInfo(p).defaultEffort, "medium");
     assert.deepEqual(thinkingPayload(p, "uncensored"), {
       ...thinkingPayload(p),
+      experimental_speed_projection: true,
+    });
+    assert.deepEqual(thinkingPayload(p, "uncensored-high"), {
+      reasoning_effort: "xhigh",
+      enable_thinking: true,
       experimental_speed_projection: true,
     });
     assert.equal(thinkingPayload(p, "high").reasoning_effort, "xhigh");
@@ -271,13 +276,18 @@ test("1214 steering is explicitly off for every ordinary effort", async () => {
     embeddingLength: 5120,
   };
   const profile = { model };
+  assert.equal(thinkingInfo(profile).defaultEffort, "high");
+  assert.deepEqual(
+    thinkingInfo(profile).efforts.map((e) => e.id),
+    ["off", "low", "medium", "high", "max", "uncensored", "uncensored-max"],
+  );
   const description = (maxRunning) =>
     thinkingInfo({ model, maxRunning }).efforts.find(
       (e) => e.id === "uncensored",
     ).description;
   assert.match(description(1), /neutral prefill/);
   assert.match(description(4), /neutral prefill/);
-  for (const effort of ["off", "low", "high", "max"]) {
+  for (const effort of ["off", "low", "medium", "high", "max"]) {
     assert.equal(
       thinkingPayload(profile, effort).experimental_speed_projection,
       false,
@@ -285,6 +295,11 @@ test("1214 steering is explicitly off for every ordinary effort", async () => {
   }
   assert.deepEqual(thinkingPayload(profile, "uncensored"), {
     reasoning_effort: "refusal",
+    enable_thinking: true,
+    chat_template_kwargs: { dsh_neutral: true },
+  });
+  assert.deepEqual(thinkingPayload(profile, "uncensored-max"), {
+    reasoning_effort: "refusal-max",
     enable_thinking: true,
     chat_template_kwargs: { dsh_neutral: true },
   });

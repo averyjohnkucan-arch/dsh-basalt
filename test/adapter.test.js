@@ -81,6 +81,7 @@ test("real DSH adapter preserves messages, streams tools + reasoning, honors out
     "medium",
     "high",
     "uncensored",
+    "uncensored-high",
     "medium",
   ]) {
     const chunks = [];
@@ -107,11 +108,19 @@ test("real DSH adapter preserves messages, streams tools + reasoning, honors out
     assert.equal(auth, "Bearer test-private-key");
     assert.equal(
       body.reasoning_effort,
-      { off: "none", high: "xhigh", uncensored: "medium" }[effort] ??
+      {
+        off: "none",
+        high: "xhigh",
+        uncensored: "medium",
+        "uncensored-high": "xhigh",
+      }[effort] ??
         effort ??
         "medium",
     );
-    assert.equal(body.experimental_speed_projection, effort === "uncensored");
+    assert.equal(
+      body.experimental_speed_projection,
+      effort === "uncensored" || effort === "uncensored-high",
+    );
     assert.equal(body.max_completion_tokens ?? body.max_tokens, 47);
     assert.deepEqual(
       body.messages.filter((m) => m.role === "system"),
@@ -128,7 +137,7 @@ test("real DSH adapter preserves messages, streams tools + reasoning, honors out
       assert.equal(body.chat_template_kwargs.enable_thinking, false);
   }
   assert.deepEqual(messages, original);
-  assert.equal(releases, 7);
+  assert.equal(releases, 8);
 
   // Exercise the real DSH image conversion into OpenAI content blocks.
   const png = Buffer.from(
@@ -186,7 +195,7 @@ test("real DSH adapter preserves messages, streams tools + reasoning, honors out
     user.content.find((c) => c.type === "image_url").image_url.url,
     "data:image/png;base64," + png.toString("base64"),
   );
-  assert.equal(releases, 8);
+  assert.equal(releases, 9);
 });
 
 test("failed/aborted streams always release GPU admission", async () => {
@@ -309,14 +318,14 @@ test("DeepSeek reconnected before model resolution or during acquisition preserv
     const call = await adapter.prepareCall("basalt", p.id);
     assert.equal(p.model, pack);
     const info = call.model.reasoning;
-    assert.equal(info.defaultEffort, "medium");
+    assert.equal(info.defaultEffort, online ? "medium" : "high");
     assert.equal(
       info.efforts.some((e) => e.id === "medium"),
       true,
     );
     // Harness fills in the advertised default before entering the stream.
     await Array.fromAsync(call.stream({ reasoningEffort: info.defaultEffort }));
-    assert.equal(wire.reasoning_effort, "medium");
+    assert.equal(wire.reasoning_effort, online ? "medium" : "high");
     await Array.fromAsync(
       call.stream({ reasoningEffort: online ? "high" : "max" }),
     );
@@ -326,4 +335,47 @@ test("DeepSeek reconnected before model resolution or during acquisition preserv
     await Array.fromAsync(next.stream({ reasoningEffort: "high" }));
     assert.equal(wire.reasoning_effort, "xhigh");
   }
+});
+
+test("DeepSeek 1214 adapter forwards refusal and refusal-max for Uncensored and Uncensored Max", async () => {
+  const p = {
+    id: "ds1214",
+    model: {
+      architecture: "deepseek41",
+      checkpointName: "DeepSeek-V4.1-Flash-1214",
+      layerCount: 40,
+      embeddingLength: 5120,
+    },
+  };
+  const seen = [];
+  const service = {
+    profiles: [p],
+    profile: () => p,
+    shutdown: new AbortController(),
+    acquire: async () => ({ state: {}, release() {} }),
+  };
+  const adapter = new BasaltAdapter({}, service);
+  adapter.delegate = (_provider, _profile, _state, payload) => ({
+    resolveModel: async () => ({}),
+    prepareCall: async () => ({
+      async *stream(opts) {
+        seen.push({
+          wire: payload.reasoning_effort,
+          pi: opts.reasoningEffort,
+          proj: payload.experimental_speed_projection,
+        });
+        yield { type: "finish" };
+      },
+    }),
+  });
+  const call = await adapter.prepareCall("basalt", p.id);
+  assert.equal(call.model.reasoning.defaultEffort, "high");
+  await Array.fromAsync(call.stream({ reasoningEffort: "uncensored" }));
+  await Array.fromAsync(call.stream({ reasoningEffort: "uncensored-max" }));
+  await Array.fromAsync(call.stream({ reasoningEffort: "max" }));
+  assert.deepEqual(seen, [
+    { wire: "refusal", pi: "high", proj: undefined },
+    { wire: "refusal-max", pi: "xhigh", proj: undefined },
+    { wire: "max", pi: "xhigh", proj: false },
+  ]);
 });

@@ -1,7 +1,7 @@
 {
-  "version": "0.10.0-dsh.1214.5",
+  "version": "0.10.0-dsh.1214.6",
   "source": "https://github.com/averyjohnkucan-arch/basalt",
-  "sha256": "74b9d1e2c53ef6041f1e5c15a5f4fd5e005d49db04325779e8c2559753cf4b24",
+  "sha256": "27c9e13d1755791afd470917f5379c505dbd2f3a70fc3175bb86b1e0d8a1f2a0",
   "platform": "linux-x64",
   "cuda": "13",
   "computeCapability": "12.0",
@@ -34,10 +34,10 @@
   "nativeAsset": "native/basalt.gz",
   "nativeSha256": "a31204f7ad13c9b1103efc05edd97c771c1118d19ab5b08fabe27a998bba90f5",
   "nativeArchiveSha256": "b31b806777b243c81eaff838bbc7be989d1c3c6dce7aaa5dd167f2faeaff72b1",
-  "mergedFrom": "9ba1492d33b956cc3b0a94734d432fb05721a1c2",
-  "nativeRevision": "c7616cbf1f7f992c9dd12f56bd2fd5397fe5cf09",
+  "mergedFrom": "e5881c17ff2da31fca8b2e5dc5bdaa0590a0669b",
+  "nativeRevision": "d5d3c31ced85f319d4628fa6790d5235b04dca83",
   "patch": "patches/basalt-1214-dsh.patch",
-  "patchSha256": "3f7fba08841966e2ea759b75e6fb73a2169e8f082aff8a7864f4c7b7f8b4c5d7",
+  "patchSha256": "9a6a482bb930c57c72857403c497bcdc8943722a10372148d1fa984b03f50616",
   "runtimeAsset": "native/runtime.tar.gz",
   "requiredRuntimeFiles": [
     "data/draft-vocab/inkling2-dflash2.txt",
@@ -193,7 +193,7 @@
     "data/profiles/deepseek41-dspark-3x128.prof": "c19861de959fc354187296dfe07f14524781ca712d7a001610c7e71206294bcd",
     "data/profiles/qwen4exp-40x256.prof": "ac2ea85465dc54f66cd829cc1d9bbfb322978048c5c14a6d506136bb38c5a40b",
     "data/profiles/qwen4exp-48x512.prof": "c31d790ae2274ad370e5181e680dd6b65c404bf393a3f6d7d8d5f05afd1feb50",
-    "serve/reasoning_vector.py": "3bbb3e4f6450a42969a6a6581cf5b938a643d7d1d9aec63e78a926a59776cb21",
+    "serve/reasoning_vector.py": "958907e3e5980c62c32b7ae313a6b930eec1dff1be20529032c5ea4640ef9b0c",
     "serve/handler.py": "22e85ea42c0a92ba0e8f6a6fc66c48721b187ca015b8865017c066ce1ffb7d74",
     "serve/engine/process.py": "d39933d617b10a7279b1cbe404838e8acb499b701797f83ca592b32ac0b50066",
     "serve/models/deepseek41.py": "2ea76b1f237c17f96ede20ef4e4789166efd6fcbd327fef40f5c501577c3f254"

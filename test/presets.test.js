@@ -45,6 +45,7 @@ test("offline composer profiles retain portable IDs, settings and checkpoint con
         "medium",
         p.model.weights ? "xhigh" : "high",
         "uncensored",
+        "uncensored-high",
       ],
     );
   }

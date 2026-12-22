@@ -1,7 +1,7 @@
 From 1eed886fe5aa7b459a684d4cbc63d7123f880297 Mon Sep 17 00:00:00 2001
 From: Avery Kucan <averyjohnkucan-arch@users.noreply.github.com>
 Date: Sun, 20 Dec 2026 03:10:36 -0800
-Subject: [PATCH 1/4] dsh-1214: v0.10.0 fork engine, multi-slot NeutralDecode,
+Subject: [PATCH 1/5] dsh-1214: v0.10.0 fork engine, multi-slot NeutralDecode,
  Qwen4 zero-overhead, tail effort
 
 Keep DeepSeek Uncensored at High reasoning (75/100) with decode-only steering;
@@ -9493,7 +9493,7 @@ index fd68723dd..c35945072 100644
 From 73bddcac514c9c253cf5f4e9c70a8ad32be4e120 Mon Sep 17 00:00:00 2001
 From: Avery Kucan <averyjohnkucan-arch@users.noreply.github.com>
 Date: Sun, 20 Dec 2026 19:04:37 -0800
-Subject: [PATCH 2/4] Fix audit findings: Qwen4 graph keying/eviction,
+Subject: [PATCH 2/5] Fix audit findings: Qwen4 graph keying/eviction,
  cvec-decode-only validation, tail effort fallback, and CI lint
 
 ---
@@ -10349,7 +10349,7 @@ index 1abc0e44c..54c80a6a6 100644
 From 150544d7897a76b3e899f3ca71da44a29e45bf2e Mon Sep 17 00:00:00 2001
 From: Avery Kucan <averyjohnkucan-arch@users.noreply.github.com>
 Date: Sun, 20 Dec 2026 22:51:16 -0800
-Subject: [PATCH 3/4] Fix model_layering diagnostic, DeepSeek single-GPU/split
+Subject: [PATCH 3/5] Fix model_layering diagnostic, DeepSeek single-GPU/split
  guards, and Qwen4 graph cleanup
 
 ---
@@ -10572,7 +10572,7 @@ index fd2effada..21936cb9e 100644
 From c7616cbf1f7f992c9dd12f56bd2fd5397fe5cf09 Mon Sep 17 00:00:00 2001
 From: Avery Kucan <averyjohnkucan-arch@users.noreply.github.com>
 Date: Mon, 21 Dec 2026 19:47:57 -0800
-Subject: [PATCH 4/4] serve: pass --serve in plan_of, allow --gpu-plan with
+Subject: [PATCH 4/5] serve: pass --serve in plan_of, allow --gpu-plan with
  --cvec-decode-only, fix qwen4exp neutral prefill
 
 ---
@@ -10626,6 +10626,122 @@ index 21936cb9e..e06bb6bec 100644
      neutral_prefix = private_direction || legacy_neutral;
      if (o.cvec_decode_only && !neutral_prefix) {
          basalt::log::error(
+-- 
+2.53.0
+
+
+From d5d3c31ced85f319d4628fa6790d5235b04dca83 Mon Sep 17 00:00:00 2001
+From: Avery Kucan <averyjohnkucan-arch@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 21:53:50 -0800
+Subject: [PATCH 5/5] serve: add refusal-max alias for DeepSeek Max uncensored
+ steering
+
+---
+ serve/reasoning_vector.py            | 28 +++++++++++++++-----
+ serve/tests/test_reasoning_vector.py | 38 ++++++++++++++++++++++++++++
+ 2 files changed, 59 insertions(+), 7 deletions(-)
+
+diff --git a/serve/reasoning_vector.py b/serve/reasoning_vector.py
+index 132d28c60..f2e7d698c 100644
+--- a/serve/reasoning_vector.py
++++ b/serve/reasoning_vector.py
+@@ -12,19 +12,33 @@ def _level(value):
+     return value.strip().lower() if isinstance(value, str) else value
+ 
+ 
++_VECTOR_ALIASES = {
++    "refusal": ("high", "75", 75),
++    "refusal-max": ("max", "100", 100),
++}
++
++
+ def resolve_vector_effort(req: dict) -> dict:
+     """Normalize before rendering. Do not inspect an unloaded or retiring engine."""
+     reasoning = req.get("reasoning")
+     top = _level(req.get("reasoning_effort"))
+     nested = _level(reasoning.get("effort")) if isinstance(reasoning, dict) else None
+-    if top != "refusal" and nested != "refusal":
++    if top not in _VECTOR_ALIASES and nested not in _VECTOR_ALIASES:
+         return req
+     if reasoning is not None and not isinstance(reasoning, dict):
+         raise ValueError("reasoning must be an object")
+-    if any(level not in (None, "high", "refusal") for level in (top, nested)):
+-        raise ValueError("reasoning_effort conflicts with reasoning.effort")
+-    normalized = {**req, "reasoning_effort": "high", "reasoning": {**(reasoning or {}), "effort": "high"}}
+-    if top == "high":
++    if top in _VECTOR_ALIASES:
++        alias = top
++        target, num_str, num_int = _VECTOR_ALIASES[alias]
++        if nested not in (None, target, alias):
++            raise ValueError("reasoning_effort conflicts with reasoning.effort")
++    else:
++        alias = nested
++        target, num_str, num_int = _VECTOR_ALIASES[alias]
++        if top not in (None, target):
++            raise ValueError("reasoning_effort conflicts with reasoning.effort")
++    normalized = {**req, "reasoning_effort": target, "reasoning": {**(reasoning or {}), "effort": target}}
++    if top == target:
+         # The lower-priority alias must never enable the direction.
+         return {**normalized, "experimental_speed_projection": False}
+ 
+@@ -41,9 +55,9 @@ def resolve_vector_effort(req: dict) -> dict:
+             raise ValueError(f"{prefix}{key} must be true with the refusal effort")
+     if "reasoning_effort" in template:
+         level = _level(template["reasoning_effort"])
+-        if level not in ("high", "75") and not (type(level) is int and level == 75):
++        if level not in (target, num_str) and not (type(level) is int and level == num_int):
+             raise ValueError("chat_template_kwargs.reasoning_effort conflicts with the refusal effort")
+-        normalized["chat_template_kwargs"] = {**template, "reasoning_effort": "high"}
++        normalized["chat_template_kwargs"] = {**template, "reasoning_effort": target}
+     budget = req.get("reasoning_budget")
+     if budget is not None and (type(budget) is not int or budget == 0 or budget < -1):
+         raise ValueError("reasoning_budget must be -1 or a positive integer with the refusal effort")
+diff --git a/serve/tests/test_reasoning_vector.py b/serve/tests/test_reasoning_vector.py
+index e6e72105e..20e79ba93 100644
+--- a/serve/tests/test_reasoning_vector.py
++++ b/serve/tests/test_reasoning_vector.py
+@@ -135,3 +135,41 @@ class Effort(unittest.TestCase):
+             self.assertEqual(record["response"]["reasoning"], {"effort": "high", "summary": "auto"})
+         # The mock ends while thinking. Both the thinking pass and the forced answer inherit the request.
+         self.assertEqual(calls, [True, True, False, False, True, True, True, True])
++
++    def test_refusal_max_alias(self):
++        shared = {"effort": "refusal-max", "budget": 256}
++        active = resolve_vector_effort({"reasoning": shared})
++        neutral = resolve_vector_effort({"reasoning": shared, "reasoning_effort": "max"})
++        self.assertIsInstance(active, DecodeRequest)
++        self.assertNotIsInstance(neutral, DecodeRequest)
++        self.assertFalse(neutral["experimental_speed_projection"])
++        self.assertEqual(active["reasoning"], {"effort": "max", "budget": 256})
++        self.assertEqual(active["reasoning_effort"], "max")
++        self.assertEqual(shared, {"effort": "refusal-max", "budget": 256})
++        self.assertIn(" cvec=1", ProcessEngine.sampling_keys(bind_vector(active, {"decode_cvec": 1})))
++        self.assertIn(" cvec=0", ProcessEngine.sampling_keys(bind_vector(active, {"decode_cvec": 0})))
++
++        for tpl_effort in ("max", "100", 100):
++            req = {
++                "reasoning_effort": " Refusal-Max ",
++                "messages": [{"role": "user", "content": "hello"}],
++                "chat_template_kwargs": {"reasoning_effort": tpl_effort},
++            }
++            out = resolve_vector_effort(req)
++            self.assertIsInstance(out, DecodeRequest)
++            messages, tools, kw = openai_to_messages(out)
++            template = DeepseekTemplate()
++            self.assertEqual(template.render(messages, tools, **kw),
++                             template.render(messages, tools, reasoning_effort="max"))
++            self.assertEqual(responses.template_kwargs(out), {"reasoning_effort": "max"})
++
++        for conflict in (
++            {"reasoning_effort": "refusal-max", "reasoning": {"effort": "high"}},
++            {"reasoning_effort": "refusal-max", "reasoning": {"effort": "refusal"}},
++            {"reasoning_effort": "refusal", "reasoning": {"effort": "refusal-max"}},
++            {"reasoning_effort": "high", "reasoning": {"effort": "refusal-max"}},
++            {"reasoning_effort": "refusal-max", "chat_template_kwargs": {"reasoning_effort": "high"}},
++            {"reasoning_effort": "refusal-max", "chat_template_kwargs": {"reasoning_effort": 75}},
++        ):
++            with self.assertRaises(ValueError):
++                resolve_vector_effort(conflict)
 -- 
 2.53.0
 
