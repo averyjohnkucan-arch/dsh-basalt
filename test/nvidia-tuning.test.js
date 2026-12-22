@@ -28,7 +28,7 @@ test("NVIDIA Qwen4 uses native position-0 effort without trailing system turns",
     3181,
     "/cache",
   );
-  assert.equal(dsConfig.models[0]["tail-role-token"], 128799);
+  assert.equal(dsConfig.models[0]["tail-role-token"], undefined);
 
   const messages = [
     { role: "system", content: "Initial instructions" },

@@ -296,12 +296,13 @@ test("1214 steering is explicitly off for every ordinary effort", async () => {
   assert.deepEqual(thinkingPayload(profile, "uncensored"), {
     reasoning_effort: "refusal",
     enable_thinking: true,
-    chat_template_kwargs: { dsh_neutral: true },
   });
   assert.deepEqual(thinkingPayload(profile, "uncensored-max"), {
     reasoning_effort: "refusal-max",
     enable_thinking: true,
-    chat_template_kwargs: { dsh_neutral: true },
+  });
+  assert.deepEqual(thinkingPayload(profile, "off").chat_template_kwargs, {
+    enable_thinking: false,
   });
   assert.equal(
     thinkingPayload(profile, "high").experimental_speed_projection,
