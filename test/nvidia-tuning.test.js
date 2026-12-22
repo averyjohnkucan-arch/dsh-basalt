@@ -166,10 +166,10 @@ test("NVIDIA vector is a checked per-layer projection in both phases", async () 
   const conf = await projectionConfig(nvidia);
   assert.equal(conf["cvec-mode"], "project");
   assert.equal(conf["cvec-dir"], "per-layer");
-  assert.deepEqual(conf["control-vector-layer-range"], [12, 29]);
+  assert.deepEqual(conf["control-vector-layer-range"], [8, 34]);
   assert.match(
     conf["control-vector-scaled"],
-    /nvidia-qwen4-35b-projection\.gguf:1$/,
+    /qwen4-35b-lilcheaty-projection\.gguf:1\.5$/,
   );
   const p = { model: nvidia };
   assert.match(

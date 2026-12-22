@@ -1,6 +1,6 @@
 # Engine
 
-The merged Basalt 0.10.0-dsh.1214.4 runtime in dsh-basalt 0.5.12-rc.6 serves DeepSeek V4.1 Flash, Qwen 3.8 Flash Next and Qwen4-35B-A3B.
+The merged Basalt 0.10.0-dsh.1214.5 runtime in dsh-basalt 0.5.12-rc.7 serves DeepSeek V4.1 Flash, Qwen 3.8 Flash Next and Qwen4-35B-A3B.
 
 ## Source and verification
 

@@ -1,7 +1,7 @@
 {
-  "version": "0.10.0-dsh.1214.4",
+  "version": "0.10.0-dsh.1214.5",
   "source": "https://github.com/averyjohnkucan-arch/basalt",
-  "sha256": "29cb3cb89a9887cabb39e6742b66b236324046830fd497da0afdd38634db7b8e",
+  "sha256": "74b9d1e2c53ef6041f1e5c15a5f4fd5e005d49db04325779e8c2559753cf4b24",
   "platform": "linux-x64",
   "cuda": "13",
   "computeCapability": "12.0",
@@ -32,12 +32,12 @@
     "cvec-decode-only"
   ],
   "nativeAsset": "native/basalt.gz",
-  "nativeSha256": "3607ccc6dc31ebb2f2b148635227754146b4af6e56439c55b54a230325065cb0",
-  "nativeArchiveSha256": "03a13378a7dd48de8681a2af5767f8960b20928ce7ea99be45100abbb0a3993e",
-  "mergedFrom": "9b3d6ac3ae66318126af4dd2258c701a8f8a335d",
-  "nativeRevision": "150544d7897a76b3e899f3ca71da44a29e45bf2e",
+  "nativeSha256": "a31204f7ad13c9b1103efc05edd97c771c1118d19ab5b08fabe27a998bba90f5",
+  "nativeArchiveSha256": "b31b806777b243c81eaff838bbc7be989d1c3c6dce7aaa5dd167f2faeaff72b1",
+  "mergedFrom": "9ba1492d33b956cc3b0a94734d432fb05721a1c2",
+  "nativeRevision": "c7616cbf1f7f992c9dd12f56bd2fd5397fe5cf09",
   "patch": "patches/basalt-1214-dsh.patch",
-  "patchSha256": "1bc9d11633c850594a4dba24375c85de7d81b5f827e3fab3e90e2b8d985d9883",
+  "patchSha256": "3f7fba08841966e2ea759b75e6fb73a2169e8f082aff8a7864f4c7b7f8b4c5d7",
   "runtimeAsset": "native/runtime.tar.gz",
   "requiredRuntimeFiles": [
     "data/draft-vocab/inkling2-dflash2.txt",

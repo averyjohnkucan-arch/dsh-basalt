@@ -1,7 +1,7 @@
 From 1eed886fe5aa7b459a684d4cbc63d7123f880297 Mon Sep 17 00:00:00 2001
 From: Avery Kucan <averyjohnkucan-arch@users.noreply.github.com>
 Date: Sun, 20 Dec 2026 03:10:36 -0800
-Subject: [PATCH 1/3] dsh-1214: v0.10.0 fork engine, multi-slot NeutralDecode,
+Subject: [PATCH 1/4] dsh-1214: v0.10.0 fork engine, multi-slot NeutralDecode,
  Qwen4 zero-overhead, tail effort
 
 Keep DeepSeek Uncensored at High reasoning (75/100) with decode-only steering;
@@ -9493,7 +9493,7 @@ index fd68723dd..c35945072 100644
 From 73bddcac514c9c253cf5f4e9c70a8ad32be4e120 Mon Sep 17 00:00:00 2001
 From: Avery Kucan <averyjohnkucan-arch@users.noreply.github.com>
 Date: Sun, 20 Dec 2026 19:04:37 -0800
-Subject: [PATCH 2/3] Fix audit findings: Qwen4 graph keying/eviction,
+Subject: [PATCH 2/4] Fix audit findings: Qwen4 graph keying/eviction,
  cvec-decode-only validation, tail effort fallback, and CI lint
 
 ---
@@ -10349,7 +10349,7 @@ index 1abc0e44c..54c80a6a6 100644
 From 150544d7897a76b3e899f3ca71da44a29e45bf2e Mon Sep 17 00:00:00 2001
 From: Avery Kucan <averyjohnkucan-arch@users.noreply.github.com>
 Date: Sun, 20 Dec 2026 22:51:16 -0800
-Subject: [PATCH 3/3] Fix model_layering diagnostic, DeepSeek single-GPU/split
+Subject: [PATCH 3/4] Fix model_layering diagnostic, DeepSeek single-GPU/split
  guards, and Qwen4 graph cleanup
 
 ---
@@ -10565,6 +10565,67 @@ index fd2effada..21936cb9e 100644
          return 2;
      }
      if (o.batch == 1 && neutral_prefix) o.batch = 0;
+-- 
+2.53.0
+
+
+From c7616cbf1f7f992c9dd12f56bd2fd5397fe5cf09 Mon Sep 17 00:00:00 2001
+From: Avery Kucan <averyjohnkucan-arch@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 19:47:57 -0800
+Subject: [PATCH 4/4] serve: pass --serve in plan_of, allow --gpu-plan with
+ --cvec-decode-only, fix qwen4exp neutral prefill
+
+---
+ serve/server.py                      | 5 +++--
+ src/program/cli/startup.cpp          | 2 +-
+ src/program/serve/session_engine.cpp | 4 ++--
+ 3 files changed, 6 insertions(+), 5 deletions(-)
+
+diff --git a/serve/server.py b/serve/server.py
+index c43824318..6066113a5 100644
+--- a/serve/server.py
++++ b/serve/server.py
+@@ -249,9 +249,10 @@ def plan_of(a, file_engine: list[str], cli_engine: list[str]):
+     if not pack_model(a) or a.mock_engine:
+         return None
+     try:
++        words = ["--serve", *file_engine, *cli_engine]
+         if gpu_text(a.gpu_mode) == "pool":
+-            return pool_plans(a.engine_bin, a.model, a.gpu, file_engine + cli_engine)
+-        return model_plan(a.engine_bin, a.model, a.gpu, file_engine + cli_engine, a.gpu_mode, a.gpu_share)
++            return pool_plans(a.engine_bin, a.model, a.gpu, words)
++        return model_plan(a.engine_bin, a.model, a.gpu, words, a.gpu_mode, a.gpu_share)
+     except ValueError as e:
+         return e
+ 
+diff --git a/src/program/cli/startup.cpp b/src/program/cli/startup.cpp
+index 571ae2140..9e3ad6fa4 100644
+--- a/src/program/cli/startup.cpp
++++ b/src/program/cli/startup.cpp
+@@ -161,7 +161,7 @@ std::optional<int> start(int argc, char** argv, std::unique_ptr<CommonOptions>&
+         if (const auto code = parse_options(argc, argv, *out, adapter)) return *code;
+     }
+     CommonOptions& o = *out;
+-    if (o.cvec_decode_only && !o.serve) {
++    if (o.cvec_decode_only && !o.serve && !o.gpu_plan) {
+         basalt::log::error("basalt", "--cvec-decode-only requires --serve");
+         return 2;
+     }
+diff --git a/src/program/serve/session_engine.cpp b/src/program/serve/session_engine.cpp
+index 21936cb9e..e06bb6bec 100644
+--- a/src/program/serve/session_engine.cpp
++++ b/src/program/serve/session_engine.cpp
+@@ -20,8 +20,8 @@ int SessionRuntime::init_before_input() {
+     private_direction = dedicated &&
+                         (o.batch <= 1 || o.batch == 2 || o.batch == 4) &&
+                         std::all_of(sessions_.begin(), sessions_.end(), [](const auto& s) { return s->independent_decode_vector(); });
+-    // Legacy single-slot neutral prefill applies only on single-GPU runs without a dedicated per-session decode vector.
+-    const bool legacy_neutral = dedicated && o.batch <= 1 && single_gpu && !dedicated_asset;
++    // Legacy single-slot neutral prefill applies on single-GPU non-DeepSeek runs (DeepSeek gates via independent_decode_vector).
++    const bool legacy_neutral = dedicated && o.batch <= 1 && single_gpu && model_.desc().arch != "deepseek41";
+     neutral_prefix = private_direction || legacy_neutral;
+     if (o.cvec_decode_only && !neutral_prefix) {
+         basalt::log::error(
 -- 
 2.53.0
 

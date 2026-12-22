@@ -239,12 +239,9 @@ test("matched checkpoints have persistent defaults, and a different DeepSeek rev
     const config = await projectionConfig(model);
     assert.deepEqual(
       config["control-vector-layer-range"],
-      model.architecture === "deepseek41" ? [1, 32] : [24, 24],
+      model.architecture === "deepseek41" ? [1, 32] : [4, 44],
     );
-    assert.equal(
-      config["cvec-mode"],
-      model.architecture === "deepseek41" ? "project" : "add",
-    );
+    assert.equal(config["cvec-mode"], "project");
     const incompatible = { model: { ...model, embeddingLength: 1 } };
     assert.throws(
       () => thinkingPayload(incompatible, "uncensored"),

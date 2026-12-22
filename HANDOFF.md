@@ -1,6 +1,6 @@
 # Releasing and restoring this Basalt provider
 
-Version 0.5.12-rc.6 supports DSH `>=0.2.2-rc.4 <0.2.3-0`, `>=0.3.0-rc.1 <0.3.1-0`, and `>=0.3.0 <1.0.0-0`. All profiles use the merged Basalt 0.10.0-dsh.1214.4 engine. See [engine.json](engine.json) for the exact revision and [engine notes](docs/ENGINE.md) for the changes. The three Qwen4-35B-A3B profiles acquire model files through their own setup script. Two profiles share the NVFP4 pack and one uses Q8. [Installation](README.md#install-and-restore)
+Version 0.5.12-rc.7 supports DSH `>=0.2.2-rc.4 <0.2.3-0`, `>=0.3.0-rc.1 <0.3.1-0`, and `>=0.3.0 <1.0.0-0`. All profiles use the merged Basalt 0.10.0-dsh.1214.5 engine. See [engine.json](engine.json) for the exact revision and [engine notes](docs/ENGINE.md) for the changes. The three Qwen4-35B-A3B profiles acquire model files through their own setup script. Two profiles share the NVFP4 pack and one uses Q8. [Installation](README.md#install-and-restore)
 
 ## What needs to survive a wipe
 
@@ -35,9 +35,9 @@ python3.12 -m unittest discover -s model-restore -p test_acquisition.py
 Source CI verifies the patch series and provider. To reproduce a package from a clean checkout, supply the complete archive from the same release.
 
 ```sh
-python3.12 scripts/release-assets.py --from-package /path/to/dsh-basalt-0.5.12-rc.6.tgz
+python3.12 scripts/release-assets.py --from-package /path/to/dsh-basalt-0.5.12-rc.7.tgz
 npm pack
-sha256sum dsh-basalt-0.5.12-rc.6.tgz
+sha256sum dsh-basalt-0.5.12-rc.7.tgz
 ```
 
 The staging command verifies and extracts the two native archives. The npm prepack hook verifies their hashes, the extracted executable hash and the patch digest. Preserve the checksum with the release. See [Operations](docs/OPERATIONS.md) for installation and recovery.

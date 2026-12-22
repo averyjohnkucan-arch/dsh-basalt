@@ -86,11 +86,12 @@ test("a v3 checkpoint imports once with its own vision and both portable files",
   assert.equal(p.context, 1048576);
   assert.equal(presetId(m), undefined);
   const direction = await projectionConfig(m);
-  assert.equal(direction["cvec-mode"], "add");
-  assert.deepEqual(direction["control-vector-layer-range"], [14, 32]);
+  assert.equal(direction["cvec-mode"], "project");
+  assert.equal(direction["cvec-decode-only"], true);
+  assert.deepEqual(direction["control-vector-layer-range"], [4, 36]);
   assert.match(
     direction["control-vector-scaled"],
-    /deepseek-1214-decode-direction[.]gguf:1[.]375$/,
+    /deepseek-1214-openuncensored-projection[.]gguf:1[.]25$/,
   );
   const config = serverConfig({ ...p, residentBudgetGiB: 96 }, 17001, root)
     .models[0];
