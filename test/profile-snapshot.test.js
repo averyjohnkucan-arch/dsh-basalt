@@ -106,6 +106,12 @@ test("every tuned Basalt profile has a valid self-contained .zip package", async
       assert.equal(imported.draftExperts, 32, slug);
       assert.equal(imported.maxRunning, 1, slug);
       assert.equal(imported.cpuSet, "0,8-23", slug);
+    } else if (slug === "deepseek-v41-flash-1214-quant-96g") {
+      assert.equal(imported.maxRunning, 2, slug);
+      assert.equal(imported.engineOptions?.["kv-pool"], true, slug);
+      assert.match(imported.name, /^2 Slot - /, slug);
+      assert.equal(imported.draftExperts, 32, slug);
+      assert.equal(imported.cpuSet, "0,8-23", slug);
     } else {
       assert.equal(imported.maxRunning, 1, slug);
       assert.equal(imported.draftExperts, 32, slug);

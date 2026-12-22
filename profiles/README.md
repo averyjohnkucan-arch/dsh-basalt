@@ -12,7 +12,7 @@ Each `.zip` package contains:
 
 | Profile | Context | KV | CPU Set | Slots | Measured Tuned Speeds (tok/s) | Package |
 | :--- | ---: | :---: | :---: | ---: | :--- | :--- |
-| **DeepSeek 1214 Quant · 96 GiB · 16E+1P** | 1,048,576 | FP8 | `0,8-23` | 1 | 5%: `1777.5` PF / `68.1` Cnt / `32.0` Pr · 95%: `1803.2` PF / `32.8` Pr (`1803.2` bulk) | [`deepseek-v41-flash-1214-quant-96g.zip`](deepseek-v41-flash-1214-quant-96g.zip) |
+| **DeepSeek 1214 Quant · 96 GiB · 16E+1P** | 1,048,576 | FP8 | `0,8-23` | 2 | 5%: `1777.5` PF / `68.1` Cnt / `32.0` Pr · 95%: `1803.2` PF / `32.8` Pr (`1803.2` bulk) | [`deepseek-v41-flash-1214-quant-96g.zip`](deepseek-v41-flash-1214-quant-96g.zip) |
 | **DeepSeek 1214 Quant · 64 GiB · 16E+1P** | 1,048,576 | FP8 | `0,8-23` | 1 | 5%: `1343.6` PF / `70.3` Cnt / `27.9` Pr · 95%: `790.2` PF / `30.9` Pr (`1778.8` bulk) | [`deepseek-v41-flash-1214-quant-64g.zip`](deepseek-v41-flash-1214-quant-64g.zip) |
 | **DeepSeek 1214 Quant · 48 GiB · 16E+1P** | 1,048,576 | FP8 | `0,8-23` | 1 | 5%: `1188.5` PF / `72.8` Cnt / `25.1` Pr · 95%: `636.0` PF / `24.3` Pr (`1747.3` bulk) | [`deepseek-v41-flash-1214-quant-48g.zip`](deepseek-v41-flash-1214-quant-48g.zip) |
 | **DeepSeek 1214 Quant · 32 GiB · 16E+1P** | 1,048,576 | FP8 | `0,8-23` | 1 | 5%: `1173.5` PF / `65.0` Cnt / `18.0` Pr · 95%: `682.1` PF / `18.9` Pr (`1651.0` bulk) | [`deepseek-v41-flash-1214-quant-32g.zip`](deepseek-v41-flash-1214-quant-32g.zip) |
