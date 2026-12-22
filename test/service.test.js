@@ -196,3 +196,97 @@ test("execute escalates SIGKILL to surviving group worker when leader exits earl
   }
   assert.equal(alive, false, "surviving group worker should be SIGKILLed");
 });
+
+test("qwen4exp multi-slot admits concurrent same-cvec requests and isolates mixed steering", async (t) => {
+  const root = await temporary(t);
+  const service = new BasaltService({ dataDir: root });
+  await service.init();
+  const state = { active: 0 };
+  service.startServer = async () => state;
+  service.ensureReady = async () => ({ ready: true });
+  service.profiles = [
+    {
+      id: "q4",
+      name: "Q4",
+      gpu: "0",
+      maxRunning: 4,
+      model: { architecture: "qwen4exp" },
+    },
+    {
+      id: "q2",
+      name: "Q2",
+      gpu: "0",
+      maxRunning: 2,
+      model: { architecture: "qwen4exp" },
+    },
+    {
+      id: "q2-nd",
+      name: "Q2 NeutralDecode",
+      gpu: "0",
+      maxRunning: 2,
+      model: { architecture: "qwen4exp" },
+      engineOptions: { "cvec-decode-only": true },
+    },
+  ];
+
+  // 1) 4 concurrent leases admitted on qwen4exp maxRunning=4; 5th queues until one releases.
+  const four = await Promise.all([
+    service.acquire("q4"),
+    service.acquire("q4"),
+    service.acquire("q4"),
+    service.acquire("q4"),
+  ]);
+  assert.equal(state.active, 1);
+  let fifthAdmitted = false;
+  const fifthPromise = service.acquire("q4").then((lease) => {
+    fifthAdmitted = true;
+    return lease;
+  });
+  await new Promise((r) => setTimeout(r, 15));
+  assert.equal(fifthAdmitted, false);
+  four[0].release();
+  const fifth = await fifthPromise;
+  assert.equal(fifthAdmitted, true);
+  for (const l of four.slice(1)) l.release();
+  fifth.release();
+  assert.equal(service.answering, 0);
+  assert.equal(state.active, 0);
+
+  // 2) Concurrent same-steering requests run in parallel; mixed steering queues cleanly.
+  const [n1, n2] = await Promise.all([
+    service.acquire("q2", undefined, undefined, { steered: false }),
+    service.acquire("q2", undefined, undefined, { steered: false }),
+  ]);
+  let steeredAdmitted = false;
+  const steeredPromise = service
+    .acquire("q2", undefined, undefined, { steered: true })
+    .then((lease) => {
+      steeredAdmitted = true;
+      return lease;
+    });
+  await new Promise((r) => setTimeout(r, 15));
+  assert.equal(steeredAdmitted, false);
+  n1.release();
+  await new Promise((r) => setTimeout(r, 15));
+  assert.equal(steeredAdmitted, false);
+  n2.release();
+  const s1 = await steeredPromise;
+  assert.equal(steeredAdmitted, true);
+  s1.release();
+  assert.equal(service.answering, 0);
+
+  // 3) cvec-decode-only on qwen4exp stays exclusive even if maxRunning > 1.
+  const nd1 = await service.acquire("q2-nd");
+  let nd2Admitted = false;
+  const nd2Promise = service.acquire("q2-nd").then((lease) => {
+    nd2Admitted = true;
+    return lease;
+  });
+  await new Promise((r) => setTimeout(r, 15));
+  assert.equal(nd2Admitted, false);
+  nd1.release();
+  const nd2 = await nd2Promise;
+  assert.equal(nd2Admitted, true);
+  nd2.release();
+  await service.dispose();
+});

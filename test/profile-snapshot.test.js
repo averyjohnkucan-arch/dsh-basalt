@@ -97,11 +97,21 @@ test("every tuned Basalt profile has a valid self-contained .zip package", async
       assert.equal(imported.vramReserveMiB, 256, slug);
       assert.equal(launch.cpuMask, "8-23", slug);
       assert.equal(launch.fixedPlacement, true, slug);
+      if (slug === "qwen38-flash-next-gptq-int8") {
+        assert.equal(imported.maxRunning, 2, slug);
+        assert.match(imported.name, /^2x - /, slug);
+      }
     } else if (isNvidia) {
       assert.equal(imported.cpuSet, "0-8", slug);
       assert.equal(imported.qwenHybridPlacement, "fixed", slug);
       assert.equal(imported.vramReserveMiB, 256, slug);
       assert.equal(launch.cpuMask, "0-8", slug);
+      if (slug === "nvidia-qwen4-35b-a3b-nvfp4") {
+        assert.equal(imported.maxRunning, 4, slug);
+        assert.match(imported.name, /^4x - /, slug);
+      } else {
+        assert.equal(imported.maxRunning, 1, slug);
+      }
     } else if (slug.includes("-full-")) {
       assert.equal(imported.draftExperts, 32, slug);
       assert.equal(imported.maxRunning, 1, slug);
