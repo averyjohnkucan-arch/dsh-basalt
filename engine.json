@@ -1,11 +1,11 @@
 {
-  "version": "0.11.0-dsh.1214.1",
+  "version": "0.11.0-dsh.1214.2",
   "source": "https://github.com/averyjohnkucan-arch/basalt",
-  "sha256": "501f51e1811f39c89823c2f754961aa1f934b167f294b2c8ccae5c7d3a2e0fce",
+  "sha256": "dcb2d5f2366bb4126493ba6b6ad7850976f2c88665d781cc5e82d897cdd3c9e4",
   "platform": "linux-x64",
   "cuda": "13",
   "computeCapability": "12.0",
-  "sourceRevision": "d7b864ea9850c75cca389c1c759062a4f764047f",
+  "sourceRevision": "b67dd35d90210368a9eb122f53304850b049be32",
   "features": [
     "fp8-ple",
     "mixed-nvfp4-q8",
@@ -32,12 +32,12 @@
     "cvec-decode-only"
   ],
   "nativeAsset": "native/basalt.gz",
-  "nativeSha256": "1b726793226fe7db5e9d8f99bab3e889dba21da9881f79a782a26559e0ae3b8b",
-  "nativeArchiveSha256": "0d99dc764d68c32a9e8af7de716eee7b53fa3407524aac123ba687ac17d2ff94",
+  "nativeSha256": "75891c1e62be058cdfbd208603aa4f55081aa22c452a17e674fcd297a9ca1d19",
+  "nativeArchiveSha256": "4264af1c31f086f202ef033b05a20d49ab9a2acb15a276f1d42485902a10352c",
   "mergedFrom": "f5538133f19d444e6d9cda7f57787c59bd90ba51",
-  "nativeRevision": "d7b864ea9850c75cca389c1c759062a4f764047f",
+  "nativeRevision": "b67dd35d90210368a9eb122f53304850b049be32",
   "patch": "patches/basalt-1214-dsh.patch",
-  "patchSha256": "1c9d8a40d72346eb01734c48f6aadfdd91a3f38fe5c320ca5e6c9b82e5b57b04",
+  "patchSha256": "165a646bd4681140054fdc4b51b9fb305a848a9719ec1de1852c1e7105052cd0",
   "runtimeAsset": "native/runtime.tar.gz",
   "requiredRuntimeFiles": [
     "data/draft-vocab/inkling2-dflash2.txt",
@@ -216,6 +216,6 @@
     "nativeArchiveSha256": "5aacdf742ac165def9ae336db4635fe7e54bdc18bcf9eba9b3278e07d44981e1",
     "sha256": "f5daf95f8f18f6695d534ed6e10f8d3cc344eddd392468438b272d7f4ef7b534"
   },
-  "runtimeUrl": "https://github.com/averyjohnkucan-arch/basalt/releases/download/v0.11.0-dsh.1214.1/runtime.tar.gz",
-  "nativeUrl": "https://github.com/averyjohnkucan-arch/basalt/releases/download/v0.11.0-dsh.1214.1/basalt.gz"
+  "runtimeUrl": "https://github.com/averyjohnkucan-arch/basalt/releases/download/v0.11.0-dsh.1214.2/runtime.tar.gz",
+  "nativeUrl": "https://github.com/averyjohnkucan-arch/basalt/releases/download/v0.11.0-dsh.1214.2/basalt.gz"
 }

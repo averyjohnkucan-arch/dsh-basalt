@@ -1,7 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { BasaltService } from "../lib/service.js";
+import { engineVersion } from "../lib/runtime.js";
 import { execute } from "../lib/process.js";
 import { temporary, modelFile } from "./helpers.js";
 
@@ -289,4 +291,48 @@ test("qwen4exp multi-slot admits concurrent same-cvec requests and isolates mixe
   assert.equal(nd2Admitted, true);
   nd2.release();
   await service.dispose();
+});
+test("auto-migrates historical 0.11.0-dsh.1214.1 runtimeDir while preserving custom parent dir", async (t) => {
+  const root = await temporary(t);
+  const stateDir = join(root, "state");
+  const customOldDir = join(root, "external", "runtime", "v0.11.0-dsh.1214.1");
+  await mkdir(stateDir, { recursive: true });
+  await mkdir(customOldDir, { recursive: true });
+  await writeFile(
+    join(customOldDir, "dsh-engine.json"),
+    JSON.stringify({
+      version: "0.11.0-dsh.1214.1",
+      nativeSha256:
+        "1b726793226fe7db5e9d8f99bab3e889dba21da9881f79a782a26559e0ae3b8b",
+    }),
+  );
+  await writeFile(
+    join(stateDir, "settings.json"),
+    JSON.stringify({ runtimeDir: customOldDir }),
+  );
+  const service = new BasaltService({ dataDir: stateDir });
+  await service.init();
+  assert.equal(
+    service.settings.runtimeDir,
+    join(root, "external", "runtime", "v" + engineVersion),
+  );
+  await service.dispose();
+
+  // Unknown custom receipt must not be overwritten.
+  const stateDir2 = join(root, "state2");
+  const customBuildDir = join(root, "my-custom-basalt");
+  await mkdir(stateDir2, { recursive: true });
+  await mkdir(customBuildDir, { recursive: true });
+  await writeFile(
+    join(customBuildDir, "dsh-engine.json"),
+    JSON.stringify({ version: "0.11.0-dsh.1214.1", nativeSha256: "deadbeef" }),
+  );
+  await writeFile(
+    join(stateDir2, "settings.json"),
+    JSON.stringify({ runtimeDir: customBuildDir }),
+  );
+  const service2 = new BasaltService({ dataDir: stateDir2 });
+  await service2.init();
+  assert.equal(service2.settings.runtimeDir, customBuildDir);
+  await service2.dispose();
 });

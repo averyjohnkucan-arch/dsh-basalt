@@ -1,7 +1,7 @@
 From 27fab8d14f0c8385fac9de6776d10aca430fbd84 Mon Sep 17 00:00:00 2001
 From: DSH Agent <agent@local>
 Date: Wed, 9 Dec 2026 11:27:15 -0800
-Subject: [PATCH 01/58] Merged engine: 0a603b5 + VNNI + DeepSeek cvec/Engram +
+Subject: [PATCH 01/59] Merged engine: 0a603b5 + VNNI + DeepSeek cvec/Engram +
  F8_E4M3 PLE with table scale (audit round 2)
 
 ---
@@ -550472,7 +550472,7 @@ index 000000000..e6a887694
 From 7c4ba8219ea234b8b10d56d9c04e916592d95ac2 Mon Sep 17 00:00:00 2001
 From: Codex <codex@local>
 Date: Sat, 12 Dec 2026 23:41:23 -0800
-Subject: [PATCH 02/58] engine: port merged Basalt features to the 0.7.3 flag
+Subject: [PATCH 02/59] engine: port merged Basalt features to the 0.7.3 flag
  table and session layout
 
 Preserve external Engram reads, F8 PLE scaling, Q8_0 VNNI-INT8 dispatch and session-specific control vectors. Share the vector loader, flags and kernel between models.
@@ -551946,7 +551946,7 @@ index 114c678e5..bf256bde7 100644
 From 20bec9fa7e5bb2d519b6c154f792a4ed450f7eb8 Mon Sep 17 00:00:00 2001
 From: Codex <codex@local>
 Date: Sat, 12 Dec 2026 23:49:14 -0800
-Subject: [PATCH 03/58] deepseek41: fetch completed IQ RAM hits while SSD
+Subject: [PATCH 03/59] deepseek41: fetch completed IQ RAM hits while SSD
  misses await reads
 
 Send ready pinned blobs over PCIe for compact single-card IQ expert tiers. Preserve adaptive scheduling when no spill cache is open, never schedule a transfer from a read destination in use, and keep frozen tiers and other models unchanged.
@@ -552158,7 +552158,7 @@ index 1db4cd7de..64312d3da 100644
 From edc0c0ffd82b58078951bacd385b77ad761308e2 Mon Sep 17 00:00:00 2001
 From: Codex <codex@local>
 Date: Sun, 13 Dec 2026 00:00:27 -0800
-Subject: [PATCH 04/58] expert_tier: keep home promotions active when scratch
+Subject: [PATCH 04/59] expert_tier: keep home promotions active when scratch
  serves every RAM hit
 
 ---
@@ -552286,7 +552286,7 @@ index beda113e8..eeac314e3 100644
 From 0128af8fdff9a761be92d4519ef03d2890ca6326 Mon Sep 17 00:00:00 2001
 From: Codex <codex@local>
 Date: Sun, 13 Dec 2026 00:00:27 -0800
-Subject: [PATCH 05/58] models: validate split Engram layer boundaries and
+Subject: [PATCH 05/59] models: validate split Engram layer boundaries and
  finite positive F8 scales
 
 ---
@@ -552416,7 +552416,7 @@ index 771142adb..93310a04b 100644
 From db3838358d14de5243de78ae33fff7907afa8d33 Mon Sep 17 00:00:00 2001
 From: Codex <codex@local>
 Date: Sun, 13 Dec 2026 00:00:27 -0800
-Subject: [PATCH 06/58] serve: include external table versions and exact
+Subject: [PATCH 06/59] serve: include external table versions and exact
  control scales in KV identity
 
 ---
@@ -552607,7 +552607,7 @@ index 12b878834..4ee818266 100644
 From ac116f1d1af6c7d77405d19188d6bd6c952c69ba Mon Sep 17 00:00:00 2001
 From: Codex <codex@local>
 Date: Sun, 13 Dec 2026 00:00:56 -0800
-Subject: [PATCH 07/58] docs: distinguish per-session DeepSeek projection from
+Subject: [PATCH 07/59] docs: distinguish per-session DeepSeek projection from
  Flash-Next shared state
 
 ---
@@ -552635,7 +552635,7 @@ index b8cdb5839..a1b87b7a3 100644
 From bbbae46d591a0abce56180fef1663c64cb242d80 Mon Sep 17 00:00:00 2001
 From: Codex <codex@local>
 Date: Sun, 13 Dec 2026 00:12:49 -0800
-Subject: [PATCH 08/58] kernels: restore mixed NVFP4 and Q8_0 expert tails for
+Subject: [PATCH 08/59] kernels: restore mixed NVFP4 and Q8_0 expert tails for
  Flash Next Hybrid
 
 ---
@@ -552713,7 +552713,7 @@ index 439779386..1b641f9dc 100644
 From 75cb2f54570fc74aadb62da6a4156a87423fbe64 Mon Sep 17 00:00:00 2001
 From: Codex <codex@local>
 Date: Sun, 13 Dec 2026 00:14:48 -0800
-Subject: [PATCH 09/58] tests: compare both mixed NVFP4 and Q8_0 expert
+Subject: [PATCH 09/59] tests: compare both mixed NVFP4 and Q8_0 expert
  projection orders on CPU and CUDA
 
 ---
@@ -552760,7 +552760,7 @@ index 37f06b86a..f7bd878c2 100644
 From 3c2222b7ea7eb66057282451fe9a0963eb24370b Mon Sep 17 00:00:00 2001
 From: Codex <codex@local>
 Date: Sun, 13 Dec 2026 00:38:34 -0800
-Subject: [PATCH 10/58] qwen4: merge direct shards, resident vision, fixed KV,
+Subject: [PATCH 10/59] qwen4: merge direct shards, resident vision, fixed KV,
  DFlash2 and rank-two writer edits into all-model engine
 
 ---
@@ -555602,7 +555602,7 @@ index 000000000..96ea3bd0d
 From 3d4a60abd8f5935d75920e68112d0d2857e8980d Mon Sep 17 00:00:00 2001
 From: Codex <codex@local>
 Date: Sun, 13 Dec 2026 00:40:59 -0800
-Subject: [PATCH 11/58] qwen4: enable drafting after loading noncontiguous
+Subject: [PATCH 11/59] qwen4: enable drafting after loading noncontiguous
  DFlash2 projections
 
 ---
@@ -555650,7 +555650,7 @@ index 1737d2952..fb8829dcb 100644
 From a07973b9a5e7889f1f77e4ff12b11c030cf44c6c Mon Sep 17 00:00:00 2001
 From: Codex <codex@localhost>
 Date: Sun, 13 Dec 2026 00:42:18 -0800
-Subject: [PATCH 12/58] serve: let the CLI tests observe registration failures
+Subject: [PATCH 12/59] serve: let the CLI tests observe registration failures
  before interrupting
 
 ---
@@ -555678,7 +555678,7 @@ index 59185c463..d873a71c2 100644
 From 53812969b8118309841204b0c604bdcdd4ec6c92 Mon Sep 17 00:00:00 2001
 From: Codex <codex@localhost>
 Date: Sun, 13 Dec 2026 00:43:55 -0800
-Subject: [PATCH 13/58] serve: keep late system turns only for clients using a
+Subject: [PATCH 13/59] serve: keep late system turns only for clients using a
  compatible template mode
 
 ---
@@ -555788,7 +555788,7 @@ index 326bbd2d2..84c924548 100644
 From b4f25572b1e782f1d5104b4b2cd71ac72ae9bda8 Mon Sep 17 00:00:00 2001
 From: Codex <codex@local>
 Date: Sun, 13 Dec 2026 00:48:29 -0800
-Subject: [PATCH 14/58] qwen4: align scalar GGUF and writer paths with verifier
+Subject: [PATCH 14/59] qwen4: align scalar GGUF and writer paths with verifier
  and identify draft weights by type
 
 ---
@@ -556026,7 +556026,7 @@ index afdf49f8d..c76ec57f9 100644
 From ff0b3645c270f5dfe0642259cf9698f6e216124b Mon Sep 17 00:00:00 2001
 From: Codex <codex@local>
 Date: Sun, 13 Dec 2026 00:48:29 -0800
-Subject: [PATCH 15/58] kernels: share mixed expert scale rules between CPU and
+Subject: [PATCH 15/59] kernels: share mixed expert scale rules between CPU and
  CUDA
 
 ---
@@ -556221,7 +556221,7 @@ index f7bd878c2..2b7a0dba4 100644
 From 9603b9762530445ca6c1765e2562fd4edace885d Mon Sep 17 00:00:00 2001
 From: Codex <codex@local>
 Date: Sun, 13 Dec 2026 00:52:50 -0800
-Subject: [PATCH 16/58] kernels: keep mixed expert sums in reference order at
+Subject: [PATCH 16/59] kernels: keep mixed expert sums in reference order at
  1152 width
 
 ---
@@ -556275,7 +556275,7 @@ index 2039b3214..75db84caf 100644
 From 24ea458709e52a96fb04e06175a463e0a5e31f5a Mon Sep 17 00:00:00 2001
 From: Codex <codex@local>
 Date: Sun, 13 Dec 2026 00:55:48 -0800
-Subject: [PATCH 17/58] prefill: apply NVFP4 block scales only to their
+Subject: [PATCH 17/59] prefill: apply NVFP4 block scales only to their
  matching projections on both GPUs
 
 ---
@@ -556462,7 +556462,7 @@ index a942910d3..1e0839bf3 100644
 From bd8ee446b1b75887ea21085249859c2760a925b3 Mon Sep 17 00:00:00 2001
 From: Codex <codex@local>
 Date: Sun, 13 Dec 2026 00:56:03 -0800
-Subject: [PATCH 18/58] models: keep the uniform scale requirement for adapters
+Subject: [PATCH 18/59] models: keep the uniform scale requirement for adapters
  without mixed prefill
 
 ---
@@ -556545,7 +556545,7 @@ index be9f99453..126d5aca9 100644
 From 4714202d9e2ac3572c91f9bb155b84416f22bf2b Mon Sep 17 00:00:00 2001
 From: Codex <codex@local>
 Date: Sun, 13 Dec 2026 00:58:18 -0800
-Subject: [PATCH 19/58] serve: include both GGUF shards and the image projector
+Subject: [PATCH 19/59] serve: include both GGUF shards and the image projector
  in cache identity
 
 ---
@@ -556644,7 +556644,7 @@ index d873a71c2..f5257f33c 100644
 From b8d29f35340e063d404712ff8e6885faf61a84b4 Mon Sep 17 00:00:00 2001
 From: Codex <codex@local>
 Date: Sun, 13 Dec 2026 01:00:08 -0800
-Subject: [PATCH 20/58] kernels: convert dense BF16 inputs through every
+Subject: [PATCH 20/59] kernels: convert dense BF16 inputs through every
  supported output path
 
 ---
@@ -556788,7 +556788,7 @@ index f8bffd413..0b63d234f 100644
 From 927540ee1cc0ac0fadef309786299bd35b5255be Mon Sep 17 00:00:00 2001
 From: Codex <codex@local>
 Date: Sun, 13 Dec 2026 01:03:25 -0800
-Subject: [PATCH 21/58] tests: compare single and reordered mixed expert routes
+Subject: [PATCH 21/59] tests: compare single and reordered mixed expert routes
  across geometries
 
 ---
@@ -556859,7 +556859,7 @@ index 2b7a0dba4..a54c2922a 100644
 From 2acf4a65db0d03d6b03c52915d26f0bf3b1a5444 Mon Sep 17 00:00:00 2001
 From: Codex <codex@local>
 Date: Sun, 13 Dec 2026 01:03:25 -0800
-Subject: [PATCH 22/58] serve: bind disk cache reuse to every direct GGUF shard
+Subject: [PATCH 22/59] serve: bind disk cache reuse to every direct GGUF shard
  and projector
 
 ---
@@ -557023,7 +557023,7 @@ index 4ee818266..cb09728d5 100644
 From be653a6a392b0590a7066530d1bd0e63cd5b0216 Mon Sep 17 00:00:00 2001
 From: Codex <codex@local>
 Date: Sun, 13 Dec 2026 01:03:25 -0800
-Subject: [PATCH 23/58] qwen4: respect single-device raw operands and writer
+Subject: [PATCH 23/59] qwen4: respect single-device raw operands and writer
  ordering, validate draft sources and cache placement
 
 ---
@@ -557497,7 +557497,7 @@ index 000000000..e626b1b5a
 From e35a95bba2a4ba38ad70f1eb5e4f801d9a2cf857 Mon Sep 17 00:00:00 2001
 From: Codex <codex@local>
 Date: Sun, 13 Dec 2026 01:04:08 -0800
-Subject: [PATCH 24/58] qwen4exp: verify external draft tensor names, shapes
+Subject: [PATCH 24/59] qwen4exp: verify external draft tensor names, shapes
  and offsets before use
 
 ---
@@ -557618,7 +557618,7 @@ index e0cec2e64..b5105cc69 100644
 From a664bb24178cff89308578d102feb98c15d02c8d Mon Sep 17 00:00:00 2001
 From: Codex <codex@local>
 Date: Sun, 13 Dec 2026 01:10:49 -0800
-Subject: [PATCH 25/58] tests: require packed expert inputs for layouts with
+Subject: [PATCH 25/59] tests: require packed expert inputs for layouts with
  scale tails
 
 ---
@@ -557667,7 +557667,7 @@ index f7e45739d..11737b60a 100644
 From ee25b322e4435e3e4fc34cf74ae10b1f6a36a753 Mon Sep 17 00:00:00 2001
 From: Codex <codex@local>
 Date: Sun, 13 Dec 2026 01:24:35 -0800
-Subject: [PATCH 26/58] ci: limit upstream release automation and community
+Subject: [PATCH 26/59] ci: limit upstream release automation and community
  publishing to their owner
 
 ---
@@ -557728,7 +557728,7 @@ index b48d0edb4..797dc8004 100644
 From 3c5e2ab202a9cfad31502f74b0ee3fde133df532 Mon Sep 17 00:00:00 2001
 From: Codex <codex@local>
 Date: Sun, 13 Dec 2026 04:47:42 -0800
-Subject: [PATCH 27/58] serve: clarify the disk write queue and test per-model
+Subject: [PATCH 27/59] serve: clarify the disk write queue and test per-model
  overrides
 
 ---
@@ -557892,7 +557892,7 @@ index 6643c01ca..69bf46296 100644
 From 809eae42e8b0edf58894a3f4c11c397220a6e36e Mon Sep 17 00:00:00 2001
 From: Codex <codex@localhost>
 Date: Fri, 18 Dec 2026 00:51:23 -0800
-Subject: [PATCH 28/58] DSH 1214 and Qwen: preserve neutral prompt state across
+Subject: [PATCH 28/59] DSH 1214 and Qwen: preserve neutral prompt state across
  per-request additive steering
 
 ---
@@ -564042,7 +564042,7 @@ index 114c678e5..bf256bde7 100644
 From a3f2ece7c8e557b2f648a296f6b770bc5529f6aa Mon Sep 17 00:00:00 2001
 From: Codex <codex@localhost>
 Date: Sat, 19 Dec 2026 01:04:53 -0800
-Subject: [PATCH 29/58] deepseek41: omit inactive steering launches and key
+Subject: [PATCH 29/59] deepseek41: omit inactive steering launches and key
  fused graphs by layer state
 
 ---
@@ -564161,7 +564161,7 @@ index 8e217cf7d..761bb2622 100644
 From eb4ce3a12389d3def4721a75aa72f1b007cb9008 Mon Sep 17 00:00:00 2001
 From: Codex <codex@localhost>
 Date: Sat, 19 Dec 2026 01:11:14 -0800
-Subject: [PATCH 30/58] serve: translate refusal reasoning to a request-local
+Subject: [PATCH 30/59] serve: translate refusal reasoning to a request-local
  vector selection
 
 ---
@@ -564261,7 +564261,7 @@ index 000000000..ee88df257
 From 914660276c283a87cc72d8b5e6b8beb3d1ccd862 Mon Sep 17 00:00:00 2001
 From: Codex <codex@localhost>
 Date: Sat, 19 Dec 2026 01:12:05 -0800
-Subject: [PATCH 31/58] serve: use high effort without steering when no vector
+Subject: [PATCH 31/59] serve: use high effort without steering when no vector
  is configured
 
 ---
@@ -564304,7 +564304,7 @@ index ee88df257..fcbe5a91f 100644
 From 39c5a6bfbaab2b9734bac513815f6d6bbc94840d Mon Sep 17 00:00:00 2001
 From: Codex <codex@localhost>
 Date: Sat, 19 Dec 2026 01:14:16 -0800
-Subject: [PATCH 32/58] deepseek41: opt in to the effort alias and default
+Subject: [PATCH 32/59] deepseek41: opt in to the effort alias and default
  unselected requests to neutral
 
 ---
@@ -564375,7 +564375,7 @@ index fcbe5a91f..f7cc61709 100644
 From 3376af476d55ee7916015ff5a85d656ebbd6dc5e Mon Sep 17 00:00:00 2001
 From: Codex <codex@localhost>
 Date: Sat, 19 Dec 2026 12:14:45 -0800
-Subject: [PATCH 33/58] DeepSeek: cap shared four-slot KV backing when
+Subject: [PATCH 33/59] DeepSeek: cap shared four-slot KV backing when
  requested by DSH
 
 ---
@@ -564426,7 +564426,7 @@ index 8e63fe687..5f4ac1f25 100644
 From 4bdea836a41845ea63ad97d388068e69cf705974 Mon Sep 17 00:00:00 2001
 From: Codex <codex@localhost>
 Date: Sat, 19 Dec 2026 12:27:14 -0800
-Subject: [PATCH 34/58] cache: cover empty shards and projectors in disk
+Subject: [PATCH 34/59] cache: cover empty shards and projectors in disk
  identity tests
 
 ---
@@ -564457,7 +564457,7 @@ index 4276358c5..6c1a89f75 100644
 From 96a8f051b0b069d6a8cd099978cc69a16c0fa982 Mon Sep 17 00:00:00 2001
 From: Codex <codex@localhost>
 Date: Sat, 19 Dec 2026 12:27:14 -0800
-Subject: [PATCH 35/58] serve: test shared request metadata and explicit
+Subject: [PATCH 35/59] serve: test shared request metadata and explicit
  projection choices
 
 ---
@@ -564496,7 +564496,7 @@ index f7cc61709..efd271ff7 100644
 From 072dc802ecb7e85083bc5e8d4010f30f8bbfcb01 Mon Sep 17 00:00:00 2001
 From: Codex <codex@localhost>
 Date: Sat, 19 Dec 2026 12:29:28 -0800
-Subject: [PATCH 36/58] docs: separate fork behavior, upstream overlap and
+Subject: [PATCH 36/59] docs: separate fork behavior, upstream overlap and
  validation requirements
 
 ---
@@ -564661,7 +564661,7 @@ index 000000000..f116e5b03
 From 579f8a86b6636ca5c37d5ed75c1ca00537350bb4 Mon Sep 17 00:00:00 2001
 From: Codex <codex@localhost>
 Date: Sat, 19 Dec 2026 13:35:34 -0800
-Subject: [PATCH 37/58] Adapt Qwen4 vocabulary validation and memory planning
+Subject: [PATCH 37/59] Adapt Qwen4 vocabulary validation and memory planning
  to 0.10.0
 
 Preserve the explicit draft list marker with preloaded IDs. Mirror the loader's direct-GGUF option in the planner. Split the fork's spill coverage out of the expanded expert test.
@@ -564913,7 +564913,7 @@ index 858a212ba..deaf41e37 100644
 From 3db43b475e1e50496caf564e3c01af64c7706bd7 Mon Sep 17 00:00:00 2001
 From: Codex <codex@localhost>
 Date: Sat, 19 Dec 2026 13:36:20 -0800
-Subject: [PATCH 38/58] deepseek41: capture the neutral prompt and isolate
+Subject: [PATCH 38/59] deepseek41: capture the neutral prompt and isolate
  steered decode per session
 
 Resolve the native policy before cache identity and announce it in INFO. Transfer ownership at batch admission, check DSpark and session completion, then rewind the exact physical slot or discard its private history. Gate multi-slot operation pending device validation.
@@ -565969,7 +565969,7 @@ index 000000000..1abc0e44c
 From c169647a5345e75444e76a0256ac06d172b71518 Mon Sep 17 00:00:00 2001
 From: Codex <codex@localhost>
 Date: Sat, 19 Dec 2026 13:36:20 -0800
-Subject: [PATCH 39/58] serve: normalize the DeepSeek effort alias and bind
+Subject: [PATCH 39/59] serve: normalize the DeepSeek effort alias and bind
  intent at native dispatch
 
 Validate conflicts before rendering, keep request intent across answer passes and use only the receiving process's capability. Exercise HTTP and restart paths with synthetic transports.
@@ -566517,7 +566517,7 @@ index 000000000..0c8900b95
 From ff95986c78aa1256d4a76f56a35d3d511c2d379b Mon Sep 17 00:00:00 2001
 From: Codex <codex@localhost>
 Date: Sat, 19 Dec 2026 13:36:20 -0800
-Subject: [PATCH 40/58] docs: update the 1214 fork guide and neutral prefill
+Subject: [PATCH 40/59] docs: update the 1214 fork guide and neutral prefill
  validation plan
 
 ---
@@ -566662,7 +566662,7 @@ index f116e5b03..e6752f6f6 100644
 From 7176625e0462d13eb6825e8860dbf8a3f8c3db7b Mon Sep 17 00:00:00 2001
 From: Codex <codex@localhost>
 Date: Sat, 19 Dec 2026 15:48:41 -0800
-Subject: [PATCH 41/58] Save all eleven DSH Basalt profiles with portable
+Subject: [PATCH 41/59] Save all eleven DSH Basalt profiles with portable
  imports and launch settings
 
 ---
@@ -568470,7 +568470,7 @@ index 000000000..2955ae1c2
 From 86b5054c57491b4086cdf2436c4ce03960e30027 Mon Sep 17 00:00:00 2001
 From: Codex <codex@localhost>
 Date: Sat, 19 Dec 2026 15:54:48 -0800
-Subject: [PATCH 42/58] Name the KV cache format comparison in Qwen4 settings
+Subject: [PATCH 42/59] Name the KV cache format comparison in Qwen4 settings
 
 The fork's extra control vector entries moved Settings below the documentation search cutoff. Describe the comparison in the existing link so KV format questions also find the option table. Verified with the 18 docs and console API tests.
 ---
@@ -568497,7 +568497,7 @@ index d9954ae2b..671c1d5d5 100644
 From a28e80b3639726770bb3d783689889c5f9970659 Mon Sep 17 00:00:00 2001
 From: Avery Kucan <averyjohnkucan-arch@users.noreply.github.com>
 Date: Sun, 20 Dec 2026 01:19:43 -0800
-Subject: [PATCH 43/58] qwen4exp: gate control-vector hooks and CUDA graphs on
+Subject: [PATCH 43/59] qwen4exp: gate control-vector hooks and CUDA graphs on
  cvec_enabled(), enable A3B blocking sync
 
 ---
@@ -568785,7 +568785,7 @@ index 7f719abe4..313cd56e7 100644
 From e1f9f0f01d054835fa734f19950affec3f9f5e82 Mon Sep 17 00:00:00 2001
 From: Avery Kucan <averyjohnkucan-arch@users.noreply.github.com>
 Date: Sun, 20 Dec 2026 01:19:43 -0800
-Subject: [PATCH 44/58] deepseek41: copy matching prompt checkpoints between
+Subject: [PATCH 44/59] deepseek41: copy matching prompt checkpoints between
  serving slots
 
 ---
@@ -568948,7 +568948,7 @@ index 000000000..4a21e412d
 From f051433bbe28f8a4f8553167e0b25d2c0afec6f4 Mon Sep 17 00:00:00 2001
 From: Avery Kucan <averyjohnkucan-arch@users.noreply.github.com>
 Date: Sun, 20 Dec 2026 01:19:43 -0800
-Subject: [PATCH 45/58] serve: fix deepseek41 cvec flag upload, enable
+Subject: [PATCH 45/59] serve: fix deepseek41 cvec flag upload, enable
  multi-slot NeutralDecode, add --cvec-decode-only
 
 ---
@@ -569318,7 +569318,7 @@ index 000000000..18e8c1b90
 From bfeb329767bfc80e39cfb3922743ce38e6e04b96 Mon Sep 17 00:00:00 2001
 From: Avery Kucan <averyjohnkucan-arch@users.noreply.github.com>
 Date: Sun, 20 Dec 2026 01:19:43 -0800
-Subject: [PATCH 46/58] serve: single-token --tail-role-token, DeepSeek 4.1
+Subject: [PATCH 46/59] serve: single-token --tail-role-token, DeepSeek 4.1
  tail effort, map refusal effort to medium
 
 ---
@@ -569615,7 +569615,7 @@ index 453786ef8..aedb34e44 100644
 From 3d79b8b212ce99ab91dd248daa2b742013bf225d Mon Sep 17 00:00:00 2001
 From: Avery Kucan <averyjohnkucan-arch@users.noreply.github.com>
 Date: Sun, 20 Dec 2026 03:10:36 -0800
-Subject: [PATCH 47/58] serve: keep DeepSeek Uncensored at High reasoning
+Subject: [PATCH 47/59] serve: keep DeepSeek Uncensored at High reasoning
 
 The refusal alias normalizes to High (75/100) again while keeping the neutral tail effort and decode-only steering. Default reasoning remains Medium.
 ---
@@ -569727,7 +569727,7 @@ index c9b53b62d..e6e72105e 100644
 From 7c38d077090c4e7c8055c74e35b12e99fc2db777 Mon Sep 17 00:00:00 2001
 From: Avery Kucan <averyjohnkucan-arch@users.noreply.github.com>
 Date: Sun, 20 Dec 2026 19:04:37 -0800
-Subject: [PATCH 48/58] Fix audit findings: Qwen4 graph keying/eviction,
+Subject: [PATCH 48/59] Fix audit findings: Qwen4 graph keying/eviction,
  cvec-decode-only validation, tail effort fallback, and CI lint
 
 ---
@@ -570583,7 +570583,7 @@ index 1abc0e44c..54c80a6a6 100644
 From 9b3d6ac3ae66318126af4dd2258c701a8f8a335d Mon Sep 17 00:00:00 2001
 From: Avery Kucan <averyjohnkucan-arch@users.noreply.github.com>
 Date: Sun, 20 Dec 2026 22:51:16 -0800
-Subject: [PATCH 49/58] Fix model_layering diagnostic, DeepSeek
+Subject: [PATCH 49/59] Fix model_layering diagnostic, DeepSeek
  single-GPU/split guards, and Qwen4 graph cleanup
 
 ---
@@ -570806,7 +570806,7 @@ index fd2effada..21936cb9e 100644
 From 9ba1492d33b956cc3b0a94734d432fb05721a1c2 Mon Sep 17 00:00:00 2001
 From: Avery Kucan <averyjohnkucan-arch@users.noreply.github.com>
 Date: Mon, 21 Dec 2026 19:47:57 -0800
-Subject: [PATCH 50/58] serve: pass --serve in plan_of, allow --gpu-plan with
+Subject: [PATCH 50/59] serve: pass --serve in plan_of, allow --gpu-plan with
  --cvec-decode-only, fix qwen4exp neutral prefill
 
 ---
@@ -570867,7 +570867,7 @@ index 21936cb9e..e06bb6bec 100644
 From e5881c17ff2da31fca8b2e5dc5bdaa0590a0669b Mon Sep 17 00:00:00 2001
 From: Avery Kucan <averyjohnkucan-arch@users.noreply.github.com>
 Date: Mon, 21 Dec 2026 21:53:50 -0800
-Subject: [PATCH 51/58] serve: add refusal-max alias for DeepSeek Max
+Subject: [PATCH 51/59] serve: add refusal-max alias for DeepSeek Max
  uncensored steering
 
 ---
@@ -570983,7 +570983,7 @@ index e6e72105e..20e79ba93 100644
 From 1e18b72e255629eb337a81f3730b399007992ef9 Mon Sep 17 00:00:00 2001
 From: Avery Kucan <averyjohnkucan-arch@users.noreply.github.com>
 Date: Mon, 21 Dec 2026 10:15:38 -0800
-Subject: [PATCH 52/58] kernels/cpu: use AVX-VNNI-INT8 vpdpbssd for Q8_0 and
+Subject: [PATCH 52/59] kernels/cpu: use AVX-VNNI-INT8 vpdpbssd for Q8_0 and
  Q5_0 expert rows
 
 ---
@@ -571523,7 +571523,7 @@ index 711d81a4b..5a1840d55 100644
 From efb997fd15cff08c01afa4f06b46cdccc75beba1 Mon Sep 17 00:00:00 2001
 From: Avery Kucan <averyjohnkucan-arch@users.noreply.github.com>
 Date: Wed, 23 Dec 2026 02:03:29 -0800
-Subject: [PATCH 53/58] expert_tier: keep fetch_scratch open when
+Subject: [PATCH 53/59] expert_tier: keep fetch_scratch open when
  fetch_spill_hits is enabled
 
 ---
@@ -571550,7 +571550,7 @@ index 41c05f0b5..13bf751f6 100644
 From 7cdf4ce07a4e5cc3ee792d6ca090b8e2cf5eb677 Mon Sep 17 00:00:00 2001
 From: Avery Kucan <averyjohnkucan-arch@users.noreply.github.com>
 Date: Wed, 23 Dec 2026 02:06:44 -0800
-Subject: [PATCH 54/58] tests: align q8_0 base/vnni extreme check with fork
+Subject: [PATCH 54/59] tests: align q8_0 base/vnni extreme check with fork
  ggml_dots_avxvnniint8 dispatch
 
 ---
@@ -571577,7 +571577,7 @@ index 5a1840d55..5fc583b2f 100644
 From 68fae7a34c6d7e092a951f8fb166db56b85d1e9a Mon Sep 17 00:00:00 2001
 From: Avery Kucan <averyjohnkucan-arch@users.noreply.github.com>
 Date: Wed, 23 Dec 2026 02:09:04 -0800
-Subject: [PATCH 55/58] qwen4exp: handle F8_E4M3 in parse_ple_format
+Subject: [PATCH 55/59] qwen4exp: handle F8_E4M3 in parse_ple_format
 
 ---
  src/models/qwen4exp/kernels/ngram.cpp | 14 ++++++++------
@@ -571621,7 +571621,7 @@ index 430bdef0a..98f7631ae 100644
 From 175ba840320a5af4b5d7ade20362ac9ec4def0a0 Mon Sep 17 00:00:00 2001
 From: Avery Kucan <averyjohnkucan-arch@users.noreply.github.com>
 Date: Wed, 23 Dec 2026 02:53:39 -0800
-Subject: [PATCH 56/58] serve: gate legacy neutral prefill via ModelSession
+Subject: [PATCH 56/59] serve: gate legacy neutral prefill via ModelSession
  virtual hook
 
 ---
@@ -571677,7 +571677,7 @@ index e5ad27c0b..b18b7198d 100644
 From d3115f43b5ffacc78d205e2cdad04934a2c20684 Mon Sep 17 00:00:00 2001
 From: Avery Kucan <averyjohnkucan-arch@users.noreply.github.com>
 Date: Wed, 23 Dec 2026 05:20:03 -0800
-Subject: [PATCH 57/58] fix: support mode==2 in cvec_identity and add ARM64
+Subject: [PATCH 57/59] fix: support mode==2 in cvec_identity and add ARM64
  stubs for kq256_*_vnni_int8
 
 ---
@@ -571729,7 +571729,7 @@ index 74a7a66df..b79ba417c 100644
 From d7b864ea9850c75cca389c1c759062a4f764047f Mon Sep 17 00:00:00 2001
 From: Avery Kucan <averyjohnkucan-arch@users.noreply.github.com>
 Date: Wed, 23 Dec 2026 05:43:41 -0800
-Subject: [PATCH 58/58] qwen4exp: reject --qwen4-writer-edit under TP/multi-GPU
+Subject: [PATCH 58/59] qwen4exp: reject --qwen4-writer-edit under TP/multi-GPU
 
 ---
  src/models/qwen4exp/load/sessions.cpp | 3 ++-
@@ -571749,6 +571749,206 @@ index b1c65d6c8..4d7ae6ed9 100644
      const int64_t host_qsa = (100 - o.qwen_kv_gpu_percent) * g.n_qsa_layers() / 100;
      if (o.qwen_gpu_index && (!host_qsa || o.kv != "k8v4" || o.max_context != 1048576))
          return fatal_start_error("--qwen-gpu-index requires preallocated 1M K8V4 KV with a 50 or 80 percent GPU share");
+-- 
+2.53.0
+
+
+From b67dd35d90210368a9eb122f53304850b049be32 Mon Sep 17 00:00:00 2001
+From: Avery Kucan <averyjohnkucan-arch@users.noreply.github.com>
+Date: Wed, 23 Dec 2026 13:07:25 -0800
+Subject: [PATCH 59/59] expert_tier, deepseek41: stage compact IQ spill hits
+ through non-evicting scratch under adaptive bus split
+
+---
+ docs/models/deepseek41.md           |  7 ++++---
+ include/basalt/core/expert_tier.hpp |  3 ++-
+ include/basalt/core/tier_policy.hpp |  4 +---
+ src/core/expert_tier_lookup.cpp     | 22 ++++++++++++----------
+ src/models/deepseek41/model.cpp     |  6 ++++--
+ tests/core/expert_tier_spill.hpp    | 15 +++++++++++----
+ tests/core/tier_policy_test.cpp     |  5 -----
+ 7 files changed, 34 insertions(+), 28 deletions(-)
+
+diff --git a/docs/models/deepseek41.md b/docs/models/deepseek41.md
+index 048405fc3..f4417a528 100644
+--- a/docs/models/deepseek41.md
++++ b/docs/models/deepseek41.md
+@@ -98,9 +98,10 @@ bin/basalt serve DeepSeek-V4.1-Flash-1214-STQ-2.250bpw.basalt --gpu 0,1 --gpu-mo
+   experts load, falling back to a read-only file mapping if anonymous allocation fails.
+ - **Slots follow routing:** an expert that keeps missing takes the slot used longest ago, on either card.
+ - **Experts in the file:** The pinned RAM tier caches file experts. A decode step starts each file read in a RAM slot that
+-  holds a least recently used expert outside the lookup. On a single card with compact IQ1_M, IQ2_XXS or IQ2_XS experts,
+-  the GPU can fetch completed RAM hits over PCIe during those reads. The CPU waits for the read before computing each
+-  file miss. The final TIER report gives the share of GPU bus copies and the count of experts read into RAM.
++  holds a least recently used expert outside the lookup. On a single card with compact IQ1_S, IQ1_M, IQ2_XXS, IQ2_XS or IQ2_S experts,
++  ready RAM hits can be staged over PCIe through non-evicting fetch scratch under the adaptive PCIe/CPU split while preserving delayed
++  VRAM promotions. The CPU handles its share and waits for the read before computing each file miss. The final TIER report gives the
++  share of GPU bus copies and the count of experts read into RAM.
+ - **Context:** `--max-context` from 1,024 up to the pack's 1,048,576, default 8,192. Caches grow with position (a short chat maps
+   a few MiB, a 1M context about 0.97 GiB) into the memory the tier leaves free. A value past the maximum, or whose caches need more
+   than half the free memory, is refused; a quarter or more gives a warning.
+diff --git a/include/basalt/core/expert_tier.hpp b/include/basalt/core/expert_tier.hpp
+index f75c2efd4..2bb67cfe4 100644
+--- a/include/basalt/core/expert_tier.hpp
++++ b/include/basalt/core/expert_tier.hpp
+@@ -144,7 +144,8 @@ struct ExpertTierSpec {
+     /// misses that satisfy admit_uses/admit_margin claim a permanent slot, while cold misses stage into scratch
+     /// without evicting hot resident experts. Callers must call release_fetch(main) after consuming fetched experts.
+     int fetch_scratch = 0;
+-    /// While the RAM tier caches the file, let the GPU fetch all completed pinned hits. The CPU handles file misses.
++    /// While the RAM tier caches the file, stage ready pinned RAM hits through non-evicting fetch_scratch under the
++    /// adaptive PCIe/CPU split.
+     bool fetch_spill_hits = false;
+     /// The prompt path's host buffers, which are allocated before the RAM tier is sized beside them. Each is optional.
+     struct Host {
+diff --git a/include/basalt/core/tier_policy.hpp b/include/basalt/core/tier_policy.hpp
+index a101cb214..17da35147 100644
+--- a/include/basalt/core/tier_policy.hpp
++++ b/include/basalt/core/tier_policy.hpp
+@@ -485,9 +485,7 @@ inline int bus_regime(int n_tokens) { return n_tokens <= kBusSmallMaxTokens ? 0
+ /// would go to the bus, keeping at least 1 probe fetch whenever `pinned > 0` and `m >= 2` so small-K single-token
+ /// windows (e.g. K=6 at kBusShareMin=0.15) still observe fetch_ev_ and can recover from the floor; the CPU keeps every
+ /// file-backed miss and the bus never takes more than `pinned`. At share == kBusShareInit this is exactly bus_count.
+-/// When fetching completed file-cache hits the CPU waits for the reads and the bus takes every ready miss.
+-inline int adaptive_bus_count(int pinned, int file, float share, bool fetch_spill_hits = false) {
+-    if (fetch_spill_hits) return pinned;
++inline int adaptive_bus_count(int pinned, int file, float share) {
+     const float s = std::clamp(share, kBusShareMin, kBusShareMax);
+     const int m = pinned + file;
+     // A measured share above the even split means PCIe has proven faster than the CPU, so round to the nearest miss
+diff --git a/src/core/expert_tier_lookup.cpp b/src/core/expert_tier_lookup.cpp
+index 4af0bac61..b31e44044 100644
+--- a/src/core/expert_tier_lookup.cpp
++++ b/src/core/expert_tier_lookup.cpp
+@@ -796,9 +796,10 @@ int ExpertTier::fetch_impl(int layer, Lookup& lk, const Use* use, const int* sta
+     if (s_.diag_tier_frozen) return 0;
+     if (direct_vram_ssd_) return fetch_direct_ssd(layer, lk, use, start);
+     const bool spilling = reads_.is_open();
+-    // with the RAM tier caching the file the bus stays with the reads and the promotions
+-    if (spilling && !s_.fetch_spill_hits) return 0;
+     const bool use_scratch = fetch_scratch_ != nullptr && fetch_scratch_banks_ > 0 && fetch_scratch_bank_bytes_ > 0;
++    // with the RAM tier caching the file the bus stays with the reads and the promotions unless fetch_spill_hits
++    // can stage ready RAM hits into non-evicting fetch scratch without evicting warm VRAM slots
++    if (spilling && (!s_.fetch_spill_hits || !use_scratch)) return 0;
+     int np = 0, nf = 0;
+     // Without scratch, only an expert that earned a permanent slot goes over the bus; with non-evicting fetch scratch,
+     // every pinned RAM miss is eligible (hot ones claim a permanent slot, cold ones stage in scratch without thrashing LRU).
+@@ -820,10 +821,10 @@ int ExpertTier::fetch_impl(int layer, Lookup& lk, const Use* use, const int* sta
+     // Single-miss PCIe fetches in short windows (m == 1, T <= 3) stream through non-evicting fetch_scratch
+     // on cold first misses so they offload the CPU without evicting warm VRAM slots; repeat misses still admit.
+     const bool single_miss_scratch = use_scratch && np == 1 && nf == 0 && win_tok < 4;
+-    int left = core::policy::adaptive_bus_count(np, nf, bus_share_[regime].load(std::memory_order_relaxed), spilling);
++    int left = core::policy::adaptive_bus_count(np, nf, bus_share_[regime].load(std::memory_order_relaxed));
+     // A layer that sends every pinned miss over the bus pairs no CPU batch with it, so finish_cpu learns nothing and the
+     // share freezes. Every 32nd such layer keeps its smallest miss on the CPU (near-zero overhead) to re-probe the split.
+-    if (!spilling && nf == 0 && np >= 2 && left >= np && (bus_probe_tick_.fetch_add(1, std::memory_order_relaxed) & 31u) == 0) left = np - 1;
++    if (nf == 0 && np >= 2 && left >= np && (bus_probe_tick_.fetch_add(1, std::memory_order_relaxed) & 31u) == 0) left = np - 1;
+     // A second card fetches a link-weighted share of the bus's misses over its own link into a scratch slot and computes
+     // them there (half on symmetric links; proportionally less/more on asymmetric PCIe topologies). Their main card slots
+     // are claimed all the same (when they earn one), filled behind the window's work as a promotion is.
+@@ -885,8 +886,9 @@ int ExpertTier::fetch_impl(int layer, Lookup& lk, const Use* use, const int* sta
+         const uint64_t e_bytes = blob_bytes_at(layer, lk.experts[i]);
+         const bool admit = !use_scratch
+                                ? true
+-                               : (single_miss_scratch ? (lk.again[i] && earns_slot(i))
+-                                                      : (!protect_lru || earns_slot(i)));
++                               : (spilling ? false
++                                           : (single_miss_scratch ? (lk.again[i] && earns_slot(i))
++                                                                  : (!protect_lru || earns_slot(i))));
+         if (far > 0 && pc->scratch_fits(e_bytes)) {
+             if (admit) {
+                 const int32_t slot = claim(layer, lk.experts[i], lk.host[i], copy_stream_, false, false, /*later=*/true);
+@@ -913,9 +915,9 @@ int ExpertTier::fetch_impl(int layer, Lookup& lk, const Use* use, const int* sta
+                 }
+                 uint8_t* dst = fetch_scratch_ + (size_t) bank * (size_t) fetch_scratch_bank_bytes_ + (size_t) scratch_off;
+                 cudaMemcpyAsync(dst, lk.host[i], e_bytes, cudaMemcpyHostToDevice, fetch_stream_);
+-                // With only home slots a scratch hit cannot claim a slot above. Count it for the same
+-                // delayed home swap as a CPU hit before clearing the host source for this window.
+-                if (spilling && homes_.main > 0 && !ext_per_layer_) promote_pinned(layer, lk, i);
++                // Spill hits stream through scratch without evicting warm slots; count them for the same delayed
++                // promotion path (home or copy slot) as a CPU hit before clearing the host source for this window.
++                if (spilling) promote_pinned(layer, lk, i);
+                 scratch_off += aligned;
+                 lk.dev[i] = dst;
+                 lk.host[i] = nullptr;
+@@ -934,7 +936,7 @@ int ExpertTier::fetch_impl(int layer, Lookup& lk, const Use* use, const int* sta
+         (void) cudaStreamQuery(fetch_stream_);   // submit the copies now: the driver can hold queued work until a query
+         cudaStreamWaitEvent(copy_stream_, fetch_ev_, 0);   // keep background promotions behind this layer's critical-path fetch
+     }
+-    if (!spilling && (started > 0 || far_started > 0)) {
++    if ((!spilling || nf == 0) && (started > 0 || far_started > 0)) {
+         fetch_main_ = started > 0;
+         fetch_peer_ = far_started > 0 ? pc : nullptr;
+         fetch_active_.store(true, std::memory_order_release);   // finish_cpu weighs the fetch event(s) against the CPU share
+diff --git a/src/models/deepseek41/model.cpp b/src/models/deepseek41/model.cpp
+index c446a703a..9a14b90f0 100644
+--- a/src/models/deepseek41/model.cpp
++++ b/src/models/deepseek41/model.cpp
+@@ -298,9 +298,11 @@ core::ExpertTierSpec DsModel::tier_spec(int card) const {
+         s.profile_layers = g.n_layers;
+         s.profile_layer_lo = lo;
+     }
+-    // For compact IQ experts the GPU can consume the ready RAM misses while the CPU waits for file reads.
++    // For compact IQ experts the GPU stages ready RAM misses over PCIe through non-evicting scratch under the
++    // adaptive PCIe/CPU split while the CPU handles its share and any file reads.
+     const auto compact_iq = [](int type) {
+-        return type == GGML_TYPE_IQ1_M || type == GGML_TYPE_IQ2_XXS || type == GGML_TYPE_IQ2_XS;
++        return type == GGML_TYPE_IQ1_S || type == GGML_TYPE_IQ1_M || type == GGML_TYPE_IQ2_XXS ||
++               type == GGML_TYPE_IQ2_XS || type == GGML_TYPE_IQ2_S;
+     };
+     s.fetch_spill_hits = gpus_.cards.size() <= 1 && std::all_of(s.layers.begin(), s.layers.end(), [&](const auto& layer) {
+         return layer.expert_gu_type.empty() && compact_iq(layer.gu_type) && compact_iq(layer.d_type);
+diff --git a/tests/core/expert_tier_spill.hpp b/tests/core/expert_tier_spill.hpp
+index c374e7496..48d9754bc 100644
+--- a/tests/core/expert_tier_spill.hpp
++++ b/tests/core/expert_tier_spill.hpp
+@@ -54,19 +54,26 @@ static int check_spill(const std::string& path, int fd, const std::vector<uint8_
+         }
+         tier.settle();
+         if (mode == 1) {
+-            // A fixed home can still be displaced by a frequent scratch hit with no extension slots.
++            // Spill hits stream through scratch without evicting permanent slots on cold misses, and still graduate
++            // into permanent VRAM slots after kPromoteUses hits under the adaptive PCIe/CPU split.
+             int32_t e = kSlots + 1;
+             while (e < kExperts && !tier.locate(0, e).pinned) ++e;
+-            if (e == kExperts) return 1;
++            int32_t e2 = e + 1;
++            while (e2 < kExperts && !tier.locate(0, e2).pinned) ++e2;
++            if (e >= kExperts || e2 >= kExperts) return 1;
++            const int32_t pair[] = {e, e2};
++            const int start[] = {0, 2, 3};
+             for (int use = 0; use < core::policy::kPromoteUses; ++use) {
+                 tier.begin_token(1);
+                 core::ExpertTier::Lookup lk;
+-                CHECK(tier.lookup(0, &e, 1, lk, err));
+-                CHECK(tier.fetch(0, lk) == 1);
++                CHECK(tier.lookup(0, pair, 2, lk, err));
++                CHECK(tier.fetch_rows(0, lk, start) == 1);
++                CHECK(lk.fetched[0] && !lk.fetched[1]);
+                 tier.await_fetch(nullptr, err);
+                 tier.release_fetch(nullptr);
+                 tier.pump(-1, core::ExpertTier::kAllPieces);
+                 tier.settle();
++                if (use == 0) CHECK(!tier.locate(0, e).dev);
+             }
+             const auto hot = tier.locate(0, e);
+             CHECK(hot.dev);
+diff --git a/tests/core/tier_policy_test.cpp b/tests/core/tier_policy_test.cpp
+index 441cb7fef..a6246e3a2 100644
+--- a/tests/core/tier_policy_test.cpp
++++ b/tests/core/tier_policy_test.cpp
+@@ -95,11 +95,6 @@ int main() {
+                 prev = b;
+             }
+         }
+-    // A cached file gives the CPU the file misses and the GPU every complete pinned miss, even a lone one.
+-    for (int p = 0; p <= 6; ++p)
+-        for (int f = 0; f <= 6 - p; ++f)
+-            for (float share : {kBusShareMin, kBusShareInit, kBusShareMax})
+-                CHECK(adaptive_bus_count(p, f, share, true) == p);
+     CHECK(adaptive_bus_count(0, 5, kBusShareMax) == 0);   // no pinned miss: no bus fetch
+     CHECK(adaptive_bus_count(1, 0, kBusShareMin) == 0);   // single miss stays on the CPU (matches bus_count)
+     CHECK(adaptive_bus_count(6, 0, kBusShareMin) == 1);   // small-K T=1 window (e.g. deepseek41 K=6) still probes the bus at the floor
 -- 
 2.53.0
 
