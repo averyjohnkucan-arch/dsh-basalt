@@ -5,7 +5,7 @@
   "platform": "linux-x64",
   "cuda": "13",
   "computeCapability": "12.0",
-  "sourceRevision": "d3115f43b5ffacc78d205e2cdad04934a2c20684",
+  "sourceRevision": "d7b864ea9850c75cca389c1c759062a4f764047f",
   "features": [
     "fp8-ple",
     "mixed-nvfp4-q8",
@@ -32,12 +32,12 @@
     "cvec-decode-only"
   ],
   "nativeAsset": "native/basalt.gz",
-  "nativeSha256": "e6429107be35b5fa7bb6fd38dde907d2f9a29a5f75aeef980955ef2aaf34ee4d",
-  "nativeArchiveSha256": "6e497f2cd86655289d2df567ee028af99e293f0c423b62d5a8b221f8a8d6e38d",
+  "nativeSha256": "1b726793226fe7db5e9d8f99bab3e889dba21da9881f79a782a26559e0ae3b8b",
+  "nativeArchiveSha256": "0d99dc764d68c32a9e8af7de716eee7b53fa3407524aac123ba687ac17d2ff94",
   "mergedFrom": "f5538133f19d444e6d9cda7f57787c59bd90ba51",
-  "nativeRevision": "d3115f43b5ffacc78d205e2cdad04934a2c20684",
+  "nativeRevision": "d7b864ea9850c75cca389c1c759062a4f764047f",
   "patch": "patches/basalt-1214-dsh.patch",
-  "patchSha256": "b1a03d6ec9bf02b4f28ba0decca8190a165fc80c71ead367c6761604f356dfb7",
+  "patchSha256": "1c9d8a40d72346eb01734c48f6aadfdd91a3f38fe5c320ca5e6c9b82e5b57b04",
   "runtimeAsset": "native/runtime.tar.gz",
   "requiredRuntimeFiles": [
     "data/draft-vocab/inkling2-dflash2.txt",
