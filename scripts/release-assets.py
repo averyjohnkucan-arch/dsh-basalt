@@ -14,9 +14,9 @@ def digest(data):
     return hashlib.file_digest(data, "sha256").hexdigest()
 
 
-def verify(root, manifest):
+def verify(root, manifest, require_local=False):
     has_local = (root / "native/runtime.tar.gz").is_file() or (root / "native/basalt.gz").is_file()
-    if not has_local and manifest.get("runtimeUrl") and manifest.get("nativeUrl"):
+    if not require_local and not has_local and manifest.get("runtimeUrl") and manifest.get("nativeUrl"):
         for key in ("runtimeUrl", "nativeUrl"):
             if not str(manifest[key]).startswith("https://"):
                 raise ValueError(f"Non-HTTPS {key} in engine.json")
@@ -47,7 +47,7 @@ def stage(root, archive, manifest):
                     raise ValueError("Expected regular release asset " + member.name)
                 with package.extractfile(member) as data, (temp / member.name[8:]).open("xb") as output:
                     shutil.copyfileobj(data, output)
-        verify(temp, manifest)
+        verify(temp, manifest, require_local=True)
         for name in names:
             (temp / name[8:]).replace(root / name[8:])
 

@@ -16,14 +16,24 @@ import time
 import urllib.request
 
 
+class _HttpsOnlyRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not isinstance(newurl, str) or not newurl.startswith("https://"):
+            raise ValueError("Refusing non-HTTPS redirect for engine asset")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
 def download_asset(url, destination, expected_sha256, label):
     if not isinstance(url, str) or not url.startswith("https://"):
         raise ValueError(f"Refusing non-HTTPS URL for {label}")
     print(f"Downloading {label} from {url}...", flush=True)
     req = urllib.request.Request(url, headers={"User-Agent": "dsh-basalt-installer/0.6"})
+    opener = urllib.request.build_opener(_HttpsOnlyRedirectHandler)
     digest = hashlib.sha256()
     try:
-        with urllib.request.urlopen(req, timeout=120) as response, destination.open("wb") as out:
+        with opener.open(req, timeout=120) as response, destination.open("wb") as out:
+            if not str(response.geturl()).startswith("https://"):
+                raise ValueError(f"Refusing non-HTTPS redirect for {label}")
             while True:
                 chunk = response.read(1024 * 1024)
                 if not chunk:

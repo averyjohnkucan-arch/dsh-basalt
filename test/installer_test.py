@@ -107,15 +107,32 @@ class ArchiveSafety(unittest.TestCase):
             good_sha = hashlib.sha256(payload).hexdigest()
 
             class FakeResp(io.BytesIO):
+                def __init__(self, data, url="https://example.com/basalt.gz"):
+                    super().__init__(data)
+                    self._url = url
+                def geturl(self): return self._url
                 def __enter__(self): return self
                 def __exit__(self, *_): self.close()
 
-            with patch.object(installer.urllib.request, "urlopen", return_value=FakeResp(payload)):
+            class FakeOpener:
+                def __init__(self, data, url="https://example.com/basalt.gz"):
+                    self._data = data
+                    self._url = url
+                def open(self, req, timeout=120):
+                    return FakeResp(self._data, self._url)
+
+            with patch.object(installer.urllib.request, "build_opener", return_value=FakeOpener(payload)):
                 out = installer.download_asset("https://example.com/basalt.gz", dest, good_sha, "Engine archive")
                 self.assertEqual(out.read_bytes(), payload)
 
             bad_dest = Path(root) / "bad.bin"
-            with patch.object(installer.urllib.request, "urlopen", return_value=FakeResp(payload)):
+            with patch.object(installer.urllib.request, "build_opener", return_value=FakeOpener(payload)):
                 with self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
                     installer.download_asset("https://example.com/basalt.gz", bad_dest, "0" * 64, "Engine archive")
                 self.assertFalse(bad_dest.exists())
+
+            redir_dest = Path(root) / "redir.bin"
+            with patch.object(installer.urllib.request, "build_opener", return_value=FakeOpener(payload, "http://evil.example/basalt.gz")):
+                with self.assertRaisesRegex(ValueError, "non-HTTPS redirect"):
+                    installer.download_asset("https://example.com/basalt.gz", redir_dest, good_sha, "Engine archive")
+                self.assertFalse(redir_dest.exists())
