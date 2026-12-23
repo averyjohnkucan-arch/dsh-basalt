@@ -105,7 +105,7 @@ var engine_panel_default = '.dsh-engine-panel[class] {\n  box-sizing: border-box
 // package.json
 var package_default = {
   name: "dsh-basalt",
-  version: "0.5.12-rc.15",
+  version: "0.6.0-rc.1",
   description: "Basalt Blackwell model provider for DSH: native model packs, saved profiles, reasoning controls, CPU reservation and shared GPU scheduling.",
   type: "module",
   license: "MIT",
@@ -133,7 +133,6 @@ var package_default = {
     "LICENSE",
     "ENGINE-INSPECTION.md",
     "assets/*.gguf",
-    "native/basalt.gz",
     "native/LICENSE",
     "native/THIRD_PARTY_LICENSES",
     "assets/profiles.json",
@@ -163,7 +162,6 @@ var package_default = {
     "qwen4/engine/*.py",
     "scripts/bench-qwen4.mjs",
     "qwen4/engine/basalt-qwen4-nvfp4-kv.patch",
-    "native/runtime.tar.gz",
     "patches/basalt-1214-dsh.patch",
     "scripts/package-native.py",
     "scripts/release-assets.py"

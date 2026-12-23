@@ -13,6 +13,30 @@ import sys
 import tarfile
 import tempfile
 import time
+import urllib.request
+
+
+def download_asset(url, destination, expected_sha256, label):
+    if not isinstance(url, str) or not url.startswith("https://"):
+        raise ValueError(f"Refusing non-HTTPS URL for {label}")
+    print(f"Downloading {label} from {url}...", flush=True)
+    req = urllib.request.Request(url, headers={"User-Agent": "dsh-basalt-installer/0.6"})
+    digest = hashlib.sha256()
+    try:
+        with urllib.request.urlopen(req, timeout=120) as response, destination.open("wb") as out:
+            while True:
+                chunk = response.read(1024 * 1024)
+                if not chunk:
+                    break
+                digest.update(chunk)
+                out.write(chunk)
+    except BaseException:
+        destination.unlink(missing_ok=True)
+        raise
+    if digest.hexdigest() != expected_sha256:
+        destination.unlink(missing_ok=True)
+        raise ValueError(f"{label} SHA-256 mismatch")
+    return destination
 
 
 def extract(archive, root):
@@ -82,11 +106,20 @@ def prepare_locked(destination, archive, python, native, manifest):
     with tempfile.TemporaryDirectory(prefix=".basalt-setup-", dir=destination.parent) as temp:
         temp = Path(temp)
         bundled = Path(__file__).resolve().parents[1] / "native"
-        pack = Path(archive).resolve() if archive else bundled / "runtime.tar.gz"
-        if not pack.is_file():
+        if archive:
+            pack = Path(archive).resolve()
+            if not pack.is_file():
+                raise ValueError("The bundled runtime is missing. Install the complete DSH Basalt package.")
+            if sha256(pack) != manifest["sha256"]:
+                raise ValueError("Engine archive SHA-256 mismatch")
+        elif (bundled / "runtime.tar.gz").is_file():
+            pack = bundled / "runtime.tar.gz"
+            if sha256(pack) != manifest["sha256"]:
+                raise ValueError("Engine archive SHA-256 mismatch")
+        elif manifest.get("runtimeUrl"):
+            pack = download_asset(manifest["runtimeUrl"], temp / "runtime.tar.gz", manifest["sha256"], "Engine archive")
+        else:
             raise ValueError("The bundled runtime is missing. Install the complete DSH Basalt package.")
-        if sha256(pack) != manifest["sha256"]:
-            raise ValueError("Engine archive SHA-256 mismatch")
         extracted = temp / "unpack"
         extracted.mkdir()
         extract(pack, extracted)
@@ -99,11 +132,20 @@ def prepare_locked(destination, archive, python, native, manifest):
         for path, expected in manifest["runtimeFileHashes"].items():
             if sha256(source / path) != expected:
                 raise ValueError(f"Engine archive has an incorrect checksum for {path}")
-        native = Path(native).resolve() if native else bundled / "basalt.gz"
-        if not native.is_file():
+        if native:
+            native = Path(native).resolve()
+            if not native.is_file():
+                raise ValueError("The bundled native engine is missing. Install the complete DSH Basalt package.")
+            if sha256(native) != manifest["nativeArchiveSha256"]:
+                raise ValueError("DSH engine archive SHA-256 mismatch")
+        elif (bundled / "basalt.gz").is_file():
+            native = bundled / "basalt.gz"
+            if sha256(native) != manifest["nativeArchiveSha256"]:
+                raise ValueError("DSH engine archive SHA-256 mismatch")
+        elif manifest.get("nativeUrl"):
+            native = download_asset(manifest["nativeUrl"], temp / "basalt.gz", manifest["nativeArchiveSha256"], "DSH engine archive")
+        else:
             raise ValueError("The bundled native engine is missing. Install the complete DSH Basalt package.")
-        if sha256(native) != manifest["nativeArchiveSha256"]:
-            raise ValueError("DSH engine archive SHA-256 mismatch")
         executable = source / "bin/basalt"
         with gzip.open(native, "rb") as binary, executable.open("wb") as out:
             shutil.copyfileobj(binary, out)

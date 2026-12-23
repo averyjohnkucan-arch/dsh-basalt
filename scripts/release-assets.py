@@ -15,6 +15,12 @@ def digest(data):
 
 
 def verify(root, manifest):
+    has_local = (root / "native/runtime.tar.gz").is_file() or (root / "native/basalt.gz").is_file()
+    if not has_local and manifest.get("runtimeUrl") and manifest.get("nativeUrl"):
+        for key in ("runtimeUrl", "nativeUrl"):
+            if not str(manifest[key]).startswith("https://"):
+                raise ValueError(f"Non-HTTPS {key} in engine.json")
+        return
     for path, expected in (
         ("native/runtime.tar.gz", manifest["sha256"]),
         ("native/basalt.gz", manifest["nativeArchiveSha256"]),

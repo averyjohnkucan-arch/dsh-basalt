@@ -2,8 +2,3 @@
     - id: dsh-basalt
       name: dsh-basalt
       config: {}
-- id: agent-default-model
-  name: '@deepseek-ai/dsh-agent-default-model'
-  config:
-    provider: basalt
-    model: 2533a9dc-b99e-4e74-8dac-8601b3d642fc

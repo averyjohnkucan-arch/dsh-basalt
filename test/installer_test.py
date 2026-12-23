@@ -96,3 +96,26 @@ class ArchiveSafety(unittest.TestCase):
                 else:
                     with self.assertRaisesRegex(ValueError, "bundled runtime is missing"):
                         installer.prepare_locked(root, base / "absent", "python", None, manifest)
+
+    def test_download_asset_rejects_non_https_and_bad_sha256(self):
+        import hashlib
+        with tempfile.TemporaryDirectory() as root:
+            dest = Path(root) / "asset.bin"
+            with self.assertRaisesRegex(ValueError, "non-HTTPS"):
+                installer.download_asset("http://example.com/basalt.gz", dest, "0" * 64, "Engine archive")
+            payload = b"hello basalt release"
+            good_sha = hashlib.sha256(payload).hexdigest()
+
+            class FakeResp(io.BytesIO):
+                def __enter__(self): return self
+                def __exit__(self, *_): self.close()
+
+            with patch.object(installer.urllib.request, "urlopen", return_value=FakeResp(payload)):
+                out = installer.download_asset("https://example.com/basalt.gz", dest, good_sha, "Engine archive")
+                self.assertEqual(out.read_bytes(), payload)
+
+            bad_dest = Path(root) / "bad.bin"
+            with patch.object(installer.urllib.request, "urlopen", return_value=FakeResp(payload)):
+                with self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
+                    installer.download_asset("https://example.com/basalt.gz", bad_dest, "0" * 64, "Engine archive")
+                self.assertFalse(bad_dest.exists())
