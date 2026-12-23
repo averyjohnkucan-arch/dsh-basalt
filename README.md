@@ -23,7 +23,7 @@ Each Basalt profile is exported as a self-contained `.zip` package under [`profi
 | **DeepSeek V4.1 Flash 1214 · Full · 80 GiB** | 1,048,576 | FP8 | `0,8-23` (`16E+1P`) | [`deepseek-v41-flash-1214-full-80g.zip`](profiles/deepseek-v41-flash-1214-full-80g.zip) |
 | **Qwen 3.8 Flash Next · Hybrid** | 262,144 | FP16 | `8-23` (`15E+1E`) | [`qwen38-flash-next-hybrid-fp16.zip`](profiles/qwen38-flash-next-hybrid-fp16.zip) |
 | **2x - Qwen 3.8 Flash Next · GPTQ** | 262,144 | INT8 | `8-23` (`15E+1E`) | [`qwen38-flash-next-gptq-int8.zip`](profiles/qwen38-flash-next-gptq-int8.zip) |
-| **8x - NVIDIA Qwen4 35B A3B · NVFP4** | 1,048,576 | NVFP4 | `0-8` (`8P+1E`) | [`nvidia-qwen4-35b-a3b-nvfp4.zip`](profiles/nvidia-qwen4-35b-a3b-nvfp4.zip) |
+| **4x - NVIDIA Qwen4 35B A3B · NVFP4** | 1,048,576 | NVFP4 | `0-8` (`8P+1E`) | [`nvidia-qwen4-35b-a3b-nvfp4.zip`](profiles/nvidia-qwen4-35b-a3b-nvfp4.zip) |
 
 See [`profiles/README.md`](profiles/README.md) for the full benchmark comparison, hardware shared-TDP analysis, and storage findings.
 
@@ -54,7 +54,7 @@ Each historical timing used 943,718 uncached input tokens and 1,024 generated to
 Use DeepSeek Harness **`>=0.2.2-rc.4 <0.2.3-0`, `>=0.3.0-rc.1 <0.3.1-0`, or `>=0.3.0 <1.0.0-0`** (pair matching `@deepseek-ai/dsh-llm` and `@deepseek-ai/dsh-llm-pi-ai` versions), Node **24.9+**, Linux x86-64 with AVX2, curl, taskset, a Blackwell sm_120 GPU, an NVIDIA driver compatible with CUDA 13, and Python **3.12** with `venv` and `pip`. The packaged binary needs glibc 2.38 or newer and a system `libstdc++.so.6` that provides `GLIBCXX_3.4.32` and `CXXABI_1.3.15`. The plugin installs its own CUDA runtime. [Harness release](https://www.npmjs.com/package/@deepseek-ai/dsh/v/0.2.2-rc.4) · [Basalt build details](docs/ENGINE.md)
 
 1. Point `DSH_BASALT_MODEL_DIR` at the model drive **before starting Harness**. This is the parent of the manifest's relative paths. The three DeepSeek and Flash Next packs also need temporary disk space if you restore them from source. Keep the model drive mounted whenever you run the provider.
-2. Install the local package with `dsh plugin --profile web add /path/to/dsh-basalt-0.5.12-rc.13.tgz`. Enable the plugin in the profile. The archive contains the merged native engine and the matching server and data files.
+2. Install the local package with `dsh plugin --profile web add /path/to/dsh-basalt-0.5.12-rc.14.tgz`. Enable the plugin in the profile. The archive contains the merged native engine and the matching server and data files.
 3. Open the composer and select a Basalt model. A fresh registry shows all nine profiles. The first chat prepares the pinned engine, acquires that model's files, verifies their hashes and loads the model. Opening the picker is offline. On a fresh empty drive this can take hours.
 
 For an unattended restore of the complete set, run the installed command with the same DSH home and model root as the web profile.

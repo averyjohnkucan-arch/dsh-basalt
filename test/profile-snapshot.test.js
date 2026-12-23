@@ -107,8 +107,8 @@ test("every tuned Basalt profile has a valid self-contained .zip package", async
       assert.equal(imported.vramReserveMiB, 256, slug);
       assert.equal(launch.cpuMask, "0-8", slug);
       if (slug === "nvidia-qwen4-35b-a3b-nvfp4") {
-        assert.equal(imported.maxRunning, 8, slug);
-        assert.match(imported.name, /^8x - /, slug);
+        assert.equal(imported.maxRunning, 4, slug);
+        assert.match(imported.name, /^4x - /, slug);
       } else {
         assert.equal(imported.maxRunning, 1, slug);
       }
