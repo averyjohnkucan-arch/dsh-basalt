@@ -4,8 +4,8 @@
 28aeecbb2950206d612a059bc410f0f6e1912e3a486808da3b9dd63eb0356afd  deepseek-v41-flash-1214-quant-48g.zip
 3885a8a15beaf9db2e5411874bd591bf9b8639135fa56b11640eb34a7814db8b  deepseek-v41-flash-1214-quant-96g.zip
 92fa470a10e0f05ed8afdf928295eb325fff4e676a46ad76c2be1b0dfb6ced6d  deepseek-v41-flash-1214-full-96g.zip
-9929706362db4aface90c93640738befe61d97e5f31b32645df48375e6dd8cb4  nvidia-qwen4-35b-a3b-nvfp4.zip
 b68b51067f4bda306a3eb9f4bce5a23de48e9d49313d7361ddd0a7652fb765bd  deepseek-v41-flash-1214-quant-32g.zip
 e33db0a673d25d0ba54773677cfda3547975fc8d71ff5111d94b3df8369de7e9  qwen38-flash-next-gptq-int8.zip
 e6dd1e9eb4b8ebb1d105d046c52d19b5109e150e0b07f763039eee6e9ace67cf  deepseek-v41-flash-1214-quant-64g.zip
+ecaef17150d1e5b35d67a9b63bc71a14120acc256a005d3c49d27537e245b71e  nvidia-qwen4-35b-a3b-nvfp4.zip
 ecf53e64c35e295002d72172c85bc460b05f307226914a6413874c3e1669c56b  qwen38-flash-next-hybrid-fp16.zip
