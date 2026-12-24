@@ -1,7 +1,7 @@
 From 27fab8d14f0c8385fac9de6776d10aca430fbd84 Mon Sep 17 00:00:00 2001
 From: DSH Agent <agent@local>
 Date: Wed, 9 Dec 2026 11:27:15 -0800
-Subject: [PATCH 01/59] Merged engine: 0a603b5 + VNNI + DeepSeek cvec/Engram +
+Subject: [PATCH 01/60] Merged engine: 0a603b5 + VNNI + DeepSeek cvec/Engram +
  F8_E4M3 PLE with table scale (audit round 2)
 
 ---
@@ -550472,7 +550472,7 @@ index 000000000..e6a887694
 From 7c4ba8219ea234b8b10d56d9c04e916592d95ac2 Mon Sep 17 00:00:00 2001
 From: Codex <codex@local>
 Date: Sat, 12 Dec 2026 23:41:23 -0800
-Subject: [PATCH 02/59] engine: port merged Basalt features to the 0.7.3 flag
+Subject: [PATCH 02/60] engine: port merged Basalt features to the 0.7.3 flag
  table and session layout
 
 Preserve external Engram reads, F8 PLE scaling, Q8_0 VNNI-INT8 dispatch and session-specific control vectors. Share the vector loader, flags and kernel between models.
@@ -551946,7 +551946,7 @@ index 114c678e5..bf256bde7 100644
 From 20bec9fa7e5bb2d519b6c154f792a4ed450f7eb8 Mon Sep 17 00:00:00 2001
 From: Codex <codex@local>
 Date: Sat, 12 Dec 2026 23:49:14 -0800
-Subject: [PATCH 03/59] deepseek41: fetch completed IQ RAM hits while SSD
+Subject: [PATCH 03/60] deepseek41: fetch completed IQ RAM hits while SSD
  misses await reads
 
 Send ready pinned blobs over PCIe for compact single-card IQ expert tiers. Preserve adaptive scheduling when no spill cache is open, never schedule a transfer from a read destination in use, and keep frozen tiers and other models unchanged.
@@ -552158,7 +552158,7 @@ index 1db4cd7de..64312d3da 100644
 From edc0c0ffd82b58078951bacd385b77ad761308e2 Mon Sep 17 00:00:00 2001
 From: Codex <codex@local>
 Date: Sun, 13 Dec 2026 00:00:27 -0800
-Subject: [PATCH 04/59] expert_tier: keep home promotions active when scratch
+Subject: [PATCH 04/60] expert_tier: keep home promotions active when scratch
  serves every RAM hit
 
 ---
@@ -552286,7 +552286,7 @@ index beda113e8..eeac314e3 100644
 From 0128af8fdff9a761be92d4519ef03d2890ca6326 Mon Sep 17 00:00:00 2001
 From: Codex <codex@local>
 Date: Sun, 13 Dec 2026 00:00:27 -0800
-Subject: [PATCH 05/59] models: validate split Engram layer boundaries and
+Subject: [PATCH 05/60] models: validate split Engram layer boundaries and
  finite positive F8 scales
 
 ---
@@ -552416,7 +552416,7 @@ index 771142adb..93310a04b 100644
 From db3838358d14de5243de78ae33fff7907afa8d33 Mon Sep 17 00:00:00 2001
 From: Codex <codex@local>
 Date: Sun, 13 Dec 2026 00:00:27 -0800
-Subject: [PATCH 06/59] serve: include external table versions and exact
+Subject: [PATCH 06/60] serve: include external table versions and exact
  control scales in KV identity
 
 ---
@@ -552607,7 +552607,7 @@ index 12b878834..4ee818266 100644
 From ac116f1d1af6c7d77405d19188d6bd6c952c69ba Mon Sep 17 00:00:00 2001
 From: Codex <codex@local>
 Date: Sun, 13 Dec 2026 00:00:56 -0800
-Subject: [PATCH 07/59] docs: distinguish per-session DeepSeek projection from
+Subject: [PATCH 07/60] docs: distinguish per-session DeepSeek projection from
  Flash-Next shared state
 
 ---
@@ -552635,7 +552635,7 @@ index b8cdb5839..a1b87b7a3 100644
 From bbbae46d591a0abce56180fef1663c64cb242d80 Mon Sep 17 00:00:00 2001
 From: Codex <codex@local>
 Date: Sun, 13 Dec 2026 00:12:49 -0800
-Subject: [PATCH 08/59] kernels: restore mixed NVFP4 and Q8_0 expert tails for
+Subject: [PATCH 08/60] kernels: restore mixed NVFP4 and Q8_0 expert tails for
  Flash Next Hybrid
 
 ---
@@ -552713,7 +552713,7 @@ index 439779386..1b641f9dc 100644
 From 75cb2f54570fc74aadb62da6a4156a87423fbe64 Mon Sep 17 00:00:00 2001
 From: Codex <codex@local>
 Date: Sun, 13 Dec 2026 00:14:48 -0800
-Subject: [PATCH 09/59] tests: compare both mixed NVFP4 and Q8_0 expert
+Subject: [PATCH 09/60] tests: compare both mixed NVFP4 and Q8_0 expert
  projection orders on CPU and CUDA
 
 ---
@@ -552760,7 +552760,7 @@ index 37f06b86a..f7bd878c2 100644
 From 3c2222b7ea7eb66057282451fe9a0963eb24370b Mon Sep 17 00:00:00 2001
 From: Codex <codex@local>
 Date: Sun, 13 Dec 2026 00:38:34 -0800
-Subject: [PATCH 10/59] qwen4: merge direct shards, resident vision, fixed KV,
+Subject: [PATCH 10/60] qwen4: merge direct shards, resident vision, fixed KV,
  DFlash2 and rank-two writer edits into all-model engine
 
 ---
@@ -555602,7 +555602,7 @@ index 000000000..96ea3bd0d
 From 3d4a60abd8f5935d75920e68112d0d2857e8980d Mon Sep 17 00:00:00 2001
 From: Codex <codex@local>
 Date: Sun, 13 Dec 2026 00:40:59 -0800
-Subject: [PATCH 11/59] qwen4: enable drafting after loading noncontiguous
+Subject: [PATCH 11/60] qwen4: enable drafting after loading noncontiguous
  DFlash2 projections
 
 ---
@@ -555650,7 +555650,7 @@ index 1737d2952..fb8829dcb 100644
 From a07973b9a5e7889f1f77e4ff12b11c030cf44c6c Mon Sep 17 00:00:00 2001
 From: Codex <codex@localhost>
 Date: Sun, 13 Dec 2026 00:42:18 -0800
-Subject: [PATCH 12/59] serve: let the CLI tests observe registration failures
+Subject: [PATCH 12/60] serve: let the CLI tests observe registration failures
  before interrupting
 
 ---
@@ -555678,7 +555678,7 @@ index 59185c463..d873a71c2 100644
 From 53812969b8118309841204b0c604bdcdd4ec6c92 Mon Sep 17 00:00:00 2001
 From: Codex <codex@localhost>
 Date: Sun, 13 Dec 2026 00:43:55 -0800
-Subject: [PATCH 13/59] serve: keep late system turns only for clients using a
+Subject: [PATCH 13/60] serve: keep late system turns only for clients using a
  compatible template mode
 
 ---
@@ -555788,7 +555788,7 @@ index 326bbd2d2..84c924548 100644
 From b4f25572b1e782f1d5104b4b2cd71ac72ae9bda8 Mon Sep 17 00:00:00 2001
 From: Codex <codex@local>
 Date: Sun, 13 Dec 2026 00:48:29 -0800
-Subject: [PATCH 14/59] qwen4: align scalar GGUF and writer paths with verifier
+Subject: [PATCH 14/60] qwen4: align scalar GGUF and writer paths with verifier
  and identify draft weights by type
 
 ---
@@ -556026,7 +556026,7 @@ index afdf49f8d..c76ec57f9 100644
 From ff0b3645c270f5dfe0642259cf9698f6e216124b Mon Sep 17 00:00:00 2001
 From: Codex <codex@local>
 Date: Sun, 13 Dec 2026 00:48:29 -0800
-Subject: [PATCH 15/59] kernels: share mixed expert scale rules between CPU and
+Subject: [PATCH 15/60] kernels: share mixed expert scale rules between CPU and
  CUDA
 
 ---
@@ -556221,7 +556221,7 @@ index f7bd878c2..2b7a0dba4 100644
 From 9603b9762530445ca6c1765e2562fd4edace885d Mon Sep 17 00:00:00 2001
 From: Codex <codex@local>
 Date: Sun, 13 Dec 2026 00:52:50 -0800
-Subject: [PATCH 16/59] kernels: keep mixed expert sums in reference order at
+Subject: [PATCH 16/60] kernels: keep mixed expert sums in reference order at
  1152 width
 
 ---
@@ -556275,7 +556275,7 @@ index 2039b3214..75db84caf 100644
 From 24ea458709e52a96fb04e06175a463e0a5e31f5a Mon Sep 17 00:00:00 2001
 From: Codex <codex@local>
 Date: Sun, 13 Dec 2026 00:55:48 -0800
-Subject: [PATCH 17/59] prefill: apply NVFP4 block scales only to their
+Subject: [PATCH 17/60] prefill: apply NVFP4 block scales only to their
  matching projections on both GPUs
 
 ---
@@ -556462,7 +556462,7 @@ index a942910d3..1e0839bf3 100644
 From bd8ee446b1b75887ea21085249859c2760a925b3 Mon Sep 17 00:00:00 2001
 From: Codex <codex@local>
 Date: Sun, 13 Dec 2026 00:56:03 -0800
-Subject: [PATCH 18/59] models: keep the uniform scale requirement for adapters
+Subject: [PATCH 18/60] models: keep the uniform scale requirement for adapters
  without mixed prefill
 
 ---
@@ -556545,7 +556545,7 @@ index be9f99453..126d5aca9 100644
 From 4714202d9e2ac3572c91f9bb155b84416f22bf2b Mon Sep 17 00:00:00 2001
 From: Codex <codex@local>
 Date: Sun, 13 Dec 2026 00:58:18 -0800
-Subject: [PATCH 19/59] serve: include both GGUF shards and the image projector
+Subject: [PATCH 19/60] serve: include both GGUF shards and the image projector
  in cache identity
 
 ---
@@ -556644,7 +556644,7 @@ index d873a71c2..f5257f33c 100644
 From b8d29f35340e063d404712ff8e6885faf61a84b4 Mon Sep 17 00:00:00 2001
 From: Codex <codex@local>
 Date: Sun, 13 Dec 2026 01:00:08 -0800
-Subject: [PATCH 20/59] kernels: convert dense BF16 inputs through every
+Subject: [PATCH 20/60] kernels: convert dense BF16 inputs through every
  supported output path
 
 ---
@@ -556788,7 +556788,7 @@ index f8bffd413..0b63d234f 100644
 From 927540ee1cc0ac0fadef309786299bd35b5255be Mon Sep 17 00:00:00 2001
 From: Codex <codex@local>
 Date: Sun, 13 Dec 2026 01:03:25 -0800
-Subject: [PATCH 21/59] tests: compare single and reordered mixed expert routes
+Subject: [PATCH 21/60] tests: compare single and reordered mixed expert routes
  across geometries
 
 ---
@@ -556859,7 +556859,7 @@ index 2b7a0dba4..a54c2922a 100644
 From 2acf4a65db0d03d6b03c52915d26f0bf3b1a5444 Mon Sep 17 00:00:00 2001
 From: Codex <codex@local>
 Date: Sun, 13 Dec 2026 01:03:25 -0800
-Subject: [PATCH 22/59] serve: bind disk cache reuse to every direct GGUF shard
+Subject: [PATCH 22/60] serve: bind disk cache reuse to every direct GGUF shard
  and projector
 
 ---
@@ -557023,7 +557023,7 @@ index 4ee818266..cb09728d5 100644
 From be653a6a392b0590a7066530d1bd0e63cd5b0216 Mon Sep 17 00:00:00 2001
 From: Codex <codex@local>
 Date: Sun, 13 Dec 2026 01:03:25 -0800
-Subject: [PATCH 23/59] qwen4: respect single-device raw operands and writer
+Subject: [PATCH 23/60] qwen4: respect single-device raw operands and writer
  ordering, validate draft sources and cache placement
 
 ---
@@ -557497,7 +557497,7 @@ index 000000000..e626b1b5a
 From e35a95bba2a4ba38ad70f1eb5e4f801d9a2cf857 Mon Sep 17 00:00:00 2001
 From: Codex <codex@local>
 Date: Sun, 13 Dec 2026 01:04:08 -0800
-Subject: [PATCH 24/59] qwen4exp: verify external draft tensor names, shapes
+Subject: [PATCH 24/60] qwen4exp: verify external draft tensor names, shapes
  and offsets before use
 
 ---
@@ -557618,7 +557618,7 @@ index e0cec2e64..b5105cc69 100644
 From a664bb24178cff89308578d102feb98c15d02c8d Mon Sep 17 00:00:00 2001
 From: Codex <codex@local>
 Date: Sun, 13 Dec 2026 01:10:49 -0800
-Subject: [PATCH 25/59] tests: require packed expert inputs for layouts with
+Subject: [PATCH 25/60] tests: require packed expert inputs for layouts with
  scale tails
 
 ---
@@ -557667,7 +557667,7 @@ index f7e45739d..11737b60a 100644
 From ee25b322e4435e3e4fc34cf74ae10b1f6a36a753 Mon Sep 17 00:00:00 2001
 From: Codex <codex@local>
 Date: Sun, 13 Dec 2026 01:24:35 -0800
-Subject: [PATCH 26/59] ci: limit upstream release automation and community
+Subject: [PATCH 26/60] ci: limit upstream release automation and community
  publishing to their owner
 
 ---
@@ -557728,7 +557728,7 @@ index b48d0edb4..797dc8004 100644
 From 3c5e2ab202a9cfad31502f74b0ee3fde133df532 Mon Sep 17 00:00:00 2001
 From: Codex <codex@local>
 Date: Sun, 13 Dec 2026 04:47:42 -0800
-Subject: [PATCH 27/59] serve: clarify the disk write queue and test per-model
+Subject: [PATCH 27/60] serve: clarify the disk write queue and test per-model
  overrides
 
 ---
@@ -557892,7 +557892,7 @@ index 6643c01ca..69bf46296 100644
 From 809eae42e8b0edf58894a3f4c11c397220a6e36e Mon Sep 17 00:00:00 2001
 From: Codex <codex@localhost>
 Date: Fri, 18 Dec 2026 00:51:23 -0800
-Subject: [PATCH 28/59] DSH 1214 and Qwen: preserve neutral prompt state across
+Subject: [PATCH 28/60] DSH 1214 and Qwen: preserve neutral prompt state across
  per-request additive steering
 
 ---
@@ -564042,7 +564042,7 @@ index 114c678e5..bf256bde7 100644
 From a3f2ece7c8e557b2f648a296f6b770bc5529f6aa Mon Sep 17 00:00:00 2001
 From: Codex <codex@localhost>
 Date: Sat, 19 Dec 2026 01:04:53 -0800
-Subject: [PATCH 29/59] deepseek41: omit inactive steering launches and key
+Subject: [PATCH 29/60] deepseek41: omit inactive steering launches and key
  fused graphs by layer state
 
 ---
@@ -564161,7 +564161,7 @@ index 8e217cf7d..761bb2622 100644
 From eb4ce3a12389d3def4721a75aa72f1b007cb9008 Mon Sep 17 00:00:00 2001
 From: Codex <codex@localhost>
 Date: Sat, 19 Dec 2026 01:11:14 -0800
-Subject: [PATCH 30/59] serve: translate refusal reasoning to a request-local
+Subject: [PATCH 30/60] serve: translate refusal reasoning to a request-local
  vector selection
 
 ---
@@ -564261,7 +564261,7 @@ index 000000000..ee88df257
 From 914660276c283a87cc72d8b5e6b8beb3d1ccd862 Mon Sep 17 00:00:00 2001
 From: Codex <codex@localhost>
 Date: Sat, 19 Dec 2026 01:12:05 -0800
-Subject: [PATCH 31/59] serve: use high effort without steering when no vector
+Subject: [PATCH 31/60] serve: use high effort without steering when no vector
  is configured
 
 ---
@@ -564304,7 +564304,7 @@ index ee88df257..fcbe5a91f 100644
 From 39c5a6bfbaab2b9734bac513815f6d6bbc94840d Mon Sep 17 00:00:00 2001
 From: Codex <codex@localhost>
 Date: Sat, 19 Dec 2026 01:14:16 -0800
-Subject: [PATCH 32/59] deepseek41: opt in to the effort alias and default
+Subject: [PATCH 32/60] deepseek41: opt in to the effort alias and default
  unselected requests to neutral
 
 ---
@@ -564375,7 +564375,7 @@ index fcbe5a91f..f7cc61709 100644
 From 3376af476d55ee7916015ff5a85d656ebbd6dc5e Mon Sep 17 00:00:00 2001
 From: Codex <codex@localhost>
 Date: Sat, 19 Dec 2026 12:14:45 -0800
-Subject: [PATCH 33/59] DeepSeek: cap shared four-slot KV backing when
+Subject: [PATCH 33/60] DeepSeek: cap shared four-slot KV backing when
  requested by DSH
 
 ---
@@ -564426,7 +564426,7 @@ index 8e63fe687..5f4ac1f25 100644
 From 4bdea836a41845ea63ad97d388068e69cf705974 Mon Sep 17 00:00:00 2001
 From: Codex <codex@localhost>
 Date: Sat, 19 Dec 2026 12:27:14 -0800
-Subject: [PATCH 34/59] cache: cover empty shards and projectors in disk
+Subject: [PATCH 34/60] cache: cover empty shards and projectors in disk
  identity tests
 
 ---
@@ -564457,7 +564457,7 @@ index 4276358c5..6c1a89f75 100644
 From 96a8f051b0b069d6a8cd099978cc69a16c0fa982 Mon Sep 17 00:00:00 2001
 From: Codex <codex@localhost>
 Date: Sat, 19 Dec 2026 12:27:14 -0800
-Subject: [PATCH 35/59] serve: test shared request metadata and explicit
+Subject: [PATCH 35/60] serve: test shared request metadata and explicit
  projection choices
 
 ---
@@ -564496,7 +564496,7 @@ index f7cc61709..efd271ff7 100644
 From 072dc802ecb7e85083bc5e8d4010f30f8bbfcb01 Mon Sep 17 00:00:00 2001
 From: Codex <codex@localhost>
 Date: Sat, 19 Dec 2026 12:29:28 -0800
-Subject: [PATCH 36/59] docs: separate fork behavior, upstream overlap and
+Subject: [PATCH 36/60] docs: separate fork behavior, upstream overlap and
  validation requirements
 
 ---
@@ -564661,7 +564661,7 @@ index 000000000..f116e5b03
 From 579f8a86b6636ca5c37d5ed75c1ca00537350bb4 Mon Sep 17 00:00:00 2001
 From: Codex <codex@localhost>
 Date: Sat, 19 Dec 2026 13:35:34 -0800
-Subject: [PATCH 37/59] Adapt Qwen4 vocabulary validation and memory planning
+Subject: [PATCH 37/60] Adapt Qwen4 vocabulary validation and memory planning
  to 0.10.0
 
 Preserve the explicit draft list marker with preloaded IDs. Mirror the loader's direct-GGUF option in the planner. Split the fork's spill coverage out of the expanded expert test.
@@ -564913,7 +564913,7 @@ index 858a212ba..deaf41e37 100644
 From 3db43b475e1e50496caf564e3c01af64c7706bd7 Mon Sep 17 00:00:00 2001
 From: Codex <codex@localhost>
 Date: Sat, 19 Dec 2026 13:36:20 -0800
-Subject: [PATCH 38/59] deepseek41: capture the neutral prompt and isolate
+Subject: [PATCH 38/60] deepseek41: capture the neutral prompt and isolate
  steered decode per session
 
 Resolve the native policy before cache identity and announce it in INFO. Transfer ownership at batch admission, check DSpark and session completion, then rewind the exact physical slot or discard its private history. Gate multi-slot operation pending device validation.
@@ -565969,7 +565969,7 @@ index 000000000..1abc0e44c
 From c169647a5345e75444e76a0256ac06d172b71518 Mon Sep 17 00:00:00 2001
 From: Codex <codex@localhost>
 Date: Sat, 19 Dec 2026 13:36:20 -0800
-Subject: [PATCH 39/59] serve: normalize the DeepSeek effort alias and bind
+Subject: [PATCH 39/60] serve: normalize the DeepSeek effort alias and bind
  intent at native dispatch
 
 Validate conflicts before rendering, keep request intent across answer passes and use only the receiving process's capability. Exercise HTTP and restart paths with synthetic transports.
@@ -566517,7 +566517,7 @@ index 000000000..0c8900b95
 From ff95986c78aa1256d4a76f56a35d3d511c2d379b Mon Sep 17 00:00:00 2001
 From: Codex <codex@localhost>
 Date: Sat, 19 Dec 2026 13:36:20 -0800
-Subject: [PATCH 40/59] docs: update the 1214 fork guide and neutral prefill
+Subject: [PATCH 40/60] docs: update the 1214 fork guide and neutral prefill
  validation plan
 
 ---
@@ -566662,7 +566662,7 @@ index f116e5b03..e6752f6f6 100644
 From 7176625e0462d13eb6825e8860dbf8a3f8c3db7b Mon Sep 17 00:00:00 2001
 From: Codex <codex@localhost>
 Date: Sat, 19 Dec 2026 15:48:41 -0800
-Subject: [PATCH 41/59] Save all eleven DSH Basalt profiles with portable
+Subject: [PATCH 41/60] Save all eleven DSH Basalt profiles with portable
  imports and launch settings
 
 ---
@@ -568470,7 +568470,7 @@ index 000000000..2955ae1c2
 From 86b5054c57491b4086cdf2436c4ce03960e30027 Mon Sep 17 00:00:00 2001
 From: Codex <codex@localhost>
 Date: Sat, 19 Dec 2026 15:54:48 -0800
-Subject: [PATCH 42/59] Name the KV cache format comparison in Qwen4 settings
+Subject: [PATCH 42/60] Name the KV cache format comparison in Qwen4 settings
 
 The fork's extra control vector entries moved Settings below the documentation search cutoff. Describe the comparison in the existing link so KV format questions also find the option table. Verified with the 18 docs and console API tests.
 ---
@@ -568497,7 +568497,7 @@ index d9954ae2b..671c1d5d5 100644
 From a28e80b3639726770bb3d783689889c5f9970659 Mon Sep 17 00:00:00 2001
 From: Avery Kucan <averyjohnkucan-arch@users.noreply.github.com>
 Date: Sun, 20 Dec 2026 01:19:43 -0800
-Subject: [PATCH 43/59] qwen4exp: gate control-vector hooks and CUDA graphs on
+Subject: [PATCH 43/60] qwen4exp: gate control-vector hooks and CUDA graphs on
  cvec_enabled(), enable A3B blocking sync
 
 ---
@@ -568785,7 +568785,7 @@ index 7f719abe4..313cd56e7 100644
 From e1f9f0f01d054835fa734f19950affec3f9f5e82 Mon Sep 17 00:00:00 2001
 From: Avery Kucan <averyjohnkucan-arch@users.noreply.github.com>
 Date: Sun, 20 Dec 2026 01:19:43 -0800
-Subject: [PATCH 44/59] deepseek41: copy matching prompt checkpoints between
+Subject: [PATCH 44/60] deepseek41: copy matching prompt checkpoints between
  serving slots
 
 ---
@@ -568948,7 +568948,7 @@ index 000000000..4a21e412d
 From f051433bbe28f8a4f8553167e0b25d2c0afec6f4 Mon Sep 17 00:00:00 2001
 From: Avery Kucan <averyjohnkucan-arch@users.noreply.github.com>
 Date: Sun, 20 Dec 2026 01:19:43 -0800
-Subject: [PATCH 45/59] serve: fix deepseek41 cvec flag upload, enable
+Subject: [PATCH 45/60] serve: fix deepseek41 cvec flag upload, enable
  multi-slot NeutralDecode, add --cvec-decode-only
 
 ---
@@ -569318,7 +569318,7 @@ index 000000000..18e8c1b90
 From bfeb329767bfc80e39cfb3922743ce38e6e04b96 Mon Sep 17 00:00:00 2001
 From: Avery Kucan <averyjohnkucan-arch@users.noreply.github.com>
 Date: Sun, 20 Dec 2026 01:19:43 -0800
-Subject: [PATCH 46/59] serve: single-token --tail-role-token, DeepSeek 4.1
+Subject: [PATCH 46/60] serve: single-token --tail-role-token, DeepSeek 4.1
  tail effort, map refusal effort to medium
 
 ---
@@ -569615,7 +569615,7 @@ index 453786ef8..aedb34e44 100644
 From 3d79b8b212ce99ab91dd248daa2b742013bf225d Mon Sep 17 00:00:00 2001
 From: Avery Kucan <averyjohnkucan-arch@users.noreply.github.com>
 Date: Sun, 20 Dec 2026 03:10:36 -0800
-Subject: [PATCH 47/59] serve: keep DeepSeek Uncensored at High reasoning
+Subject: [PATCH 47/60] serve: keep DeepSeek Uncensored at High reasoning
 
 The refusal alias normalizes to High (75/100) again while keeping the neutral tail effort and decode-only steering. Default reasoning remains Medium.
 ---
@@ -569727,7 +569727,7 @@ index c9b53b62d..e6e72105e 100644
 From 7c38d077090c4e7c8055c74e35b12e99fc2db777 Mon Sep 17 00:00:00 2001
 From: Avery Kucan <averyjohnkucan-arch@users.noreply.github.com>
 Date: Sun, 20 Dec 2026 19:04:37 -0800
-Subject: [PATCH 48/59] Fix audit findings: Qwen4 graph keying/eviction,
+Subject: [PATCH 48/60] Fix audit findings: Qwen4 graph keying/eviction,
  cvec-decode-only validation, tail effort fallback, and CI lint
 
 ---
@@ -570583,7 +570583,7 @@ index 1abc0e44c..54c80a6a6 100644
 From 9b3d6ac3ae66318126af4dd2258c701a8f8a335d Mon Sep 17 00:00:00 2001
 From: Avery Kucan <averyjohnkucan-arch@users.noreply.github.com>
 Date: Sun, 20 Dec 2026 22:51:16 -0800
-Subject: [PATCH 49/59] Fix model_layering diagnostic, DeepSeek
+Subject: [PATCH 49/60] Fix model_layering diagnostic, DeepSeek
  single-GPU/split guards, and Qwen4 graph cleanup
 
 ---
@@ -570806,7 +570806,7 @@ index fd2effada..21936cb9e 100644
 From 9ba1492d33b956cc3b0a94734d432fb05721a1c2 Mon Sep 17 00:00:00 2001
 From: Avery Kucan <averyjohnkucan-arch@users.noreply.github.com>
 Date: Mon, 21 Dec 2026 19:47:57 -0800
-Subject: [PATCH 50/59] serve: pass --serve in plan_of, allow --gpu-plan with
+Subject: [PATCH 50/60] serve: pass --serve in plan_of, allow --gpu-plan with
  --cvec-decode-only, fix qwen4exp neutral prefill
 
 ---
@@ -570867,7 +570867,7 @@ index 21936cb9e..e06bb6bec 100644
 From e5881c17ff2da31fca8b2e5dc5bdaa0590a0669b Mon Sep 17 00:00:00 2001
 From: Avery Kucan <averyjohnkucan-arch@users.noreply.github.com>
 Date: Mon, 21 Dec 2026 21:53:50 -0800
-Subject: [PATCH 51/59] serve: add refusal-max alias for DeepSeek Max
+Subject: [PATCH 51/60] serve: add refusal-max alias for DeepSeek Max
  uncensored steering
 
 ---
@@ -570983,7 +570983,7 @@ index e6e72105e..20e79ba93 100644
 From 1e18b72e255629eb337a81f3730b399007992ef9 Mon Sep 17 00:00:00 2001
 From: Avery Kucan <averyjohnkucan-arch@users.noreply.github.com>
 Date: Mon, 21 Dec 2026 10:15:38 -0800
-Subject: [PATCH 52/59] kernels/cpu: use AVX-VNNI-INT8 vpdpbssd for Q8_0 and
+Subject: [PATCH 52/60] kernels/cpu: use AVX-VNNI-INT8 vpdpbssd for Q8_0 and
  Q5_0 expert rows
 
 ---
@@ -571523,7 +571523,7 @@ index 711d81a4b..5a1840d55 100644
 From efb997fd15cff08c01afa4f06b46cdccc75beba1 Mon Sep 17 00:00:00 2001
 From: Avery Kucan <averyjohnkucan-arch@users.noreply.github.com>
 Date: Wed, 23 Dec 2026 02:03:29 -0800
-Subject: [PATCH 53/59] expert_tier: keep fetch_scratch open when
+Subject: [PATCH 53/60] expert_tier: keep fetch_scratch open when
  fetch_spill_hits is enabled
 
 ---
@@ -571550,7 +571550,7 @@ index 41c05f0b5..13bf751f6 100644
 From 7cdf4ce07a4e5cc3ee792d6ca090b8e2cf5eb677 Mon Sep 17 00:00:00 2001
 From: Avery Kucan <averyjohnkucan-arch@users.noreply.github.com>
 Date: Wed, 23 Dec 2026 02:06:44 -0800
-Subject: [PATCH 54/59] tests: align q8_0 base/vnni extreme check with fork
+Subject: [PATCH 54/60] tests: align q8_0 base/vnni extreme check with fork
  ggml_dots_avxvnniint8 dispatch
 
 ---
@@ -571577,7 +571577,7 @@ index 5a1840d55..5fc583b2f 100644
 From 68fae7a34c6d7e092a951f8fb166db56b85d1e9a Mon Sep 17 00:00:00 2001
 From: Avery Kucan <averyjohnkucan-arch@users.noreply.github.com>
 Date: Wed, 23 Dec 2026 02:09:04 -0800
-Subject: [PATCH 55/59] qwen4exp: handle F8_E4M3 in parse_ple_format
+Subject: [PATCH 55/60] qwen4exp: handle F8_E4M3 in parse_ple_format
 
 ---
  src/models/qwen4exp/kernels/ngram.cpp | 14 ++++++++------
@@ -571621,7 +571621,7 @@ index 430bdef0a..98f7631ae 100644
 From 175ba840320a5af4b5d7ade20362ac9ec4def0a0 Mon Sep 17 00:00:00 2001
 From: Avery Kucan <averyjohnkucan-arch@users.noreply.github.com>
 Date: Wed, 23 Dec 2026 02:53:39 -0800
-Subject: [PATCH 56/59] serve: gate legacy neutral prefill via ModelSession
+Subject: [PATCH 56/60] serve: gate legacy neutral prefill via ModelSession
  virtual hook
 
 ---
@@ -571677,7 +571677,7 @@ index e5ad27c0b..b18b7198d 100644
 From d3115f43b5ffacc78d205e2cdad04934a2c20684 Mon Sep 17 00:00:00 2001
 From: Avery Kucan <averyjohnkucan-arch@users.noreply.github.com>
 Date: Wed, 23 Dec 2026 05:20:03 -0800
-Subject: [PATCH 57/59] fix: support mode==2 in cvec_identity and add ARM64
+Subject: [PATCH 57/60] fix: support mode==2 in cvec_identity and add ARM64
  stubs for kq256_*_vnni_int8
 
 ---
@@ -571729,7 +571729,7 @@ index 74a7a66df..b79ba417c 100644
 From d7b864ea9850c75cca389c1c759062a4f764047f Mon Sep 17 00:00:00 2001
 From: Avery Kucan <averyjohnkucan-arch@users.noreply.github.com>
 Date: Wed, 23 Dec 2026 05:43:41 -0800
-Subject: [PATCH 58/59] qwen4exp: reject --qwen4-writer-edit under TP/multi-GPU
+Subject: [PATCH 58/60] qwen4exp: reject --qwen4-writer-edit under TP/multi-GPU
 
 ---
  src/models/qwen4exp/load/sessions.cpp | 3 ++-
@@ -571756,7 +571756,7 @@ index b1c65d6c8..4d7ae6ed9 100644
 From b67dd35d90210368a9eb122f53304850b049be32 Mon Sep 17 00:00:00 2001
 From: Avery Kucan <averyjohnkucan-arch@users.noreply.github.com>
 Date: Wed, 23 Dec 2026 13:07:25 -0800
-Subject: [PATCH 59/59] expert_tier, deepseek41: stage compact IQ spill hits
+Subject: [PATCH 59/60] expert_tier, deepseek41: stage compact IQ spill hits
  through non-evicting scratch under adaptive bus split
 
 ---
@@ -571949,6 +571949,1206 @@ index 441cb7fef..a6246e3a2 100644
      CHECK(adaptive_bus_count(0, 5, kBusShareMax) == 0);   // no pinned miss: no bus fetch
      CHECK(adaptive_bus_count(1, 0, kBusShareMin) == 0);   // single miss stays on the CPU (matches bus_count)
      CHECK(adaptive_bus_count(6, 0, kBusShareMin) == 1);   // small-K T=1 window (e.g. deepseek41 K=6) still probes the bus at the floor
+-- 
+2.53.0
+
+
+From aac2a59c1f244d161b3962fb0f4e13eb2c5d26b6 Mon Sep 17 00:00:00 2001
+From: Avery Kucan <averyjohnkucan-arch@users.noreply.github.com>
+Date: Thu, 24 Dec 2026 07:16:04 -0800
+Subject: [PATCH 60/60] basalt: fold PR #4219/#4497/#4501 audit hardening and
+ opt-in power_budget companion
+
+---
+ cmake/artifact_tools.cmake                 |   1 +
+ src/core/expert_tier_ram.cpp               |   4 +-
+ src/models/deepseek41/engram_external.hpp  |   4 +-
+ src/models/deepseek41/engram_rows_test.cpp | 132 ++++-
+ tests/core/expert_tier_spill.hpp           |   7 +-
+ tools/power_budget/README.md               |  77 +++
+ tools/power_budget/basalt_power_budget.py  | 631 +++++++++++++++++++++
+ tools/power_budget/test_power_budget.py    | 213 +++++++
+ 8 files changed, 1063 insertions(+), 6 deletions(-)
+ create mode 100644 tools/power_budget/README.md
+ create mode 100644 tools/power_budget/basalt_power_budget.py
+ create mode 100644 tools/power_budget/test_power_budget.py
+
+diff --git a/cmake/artifact_tools.cmake b/cmake/artifact_tools.cmake
+index c9bfb7692..785d8e86f 100644
+--- a/cmake/artifact_tools.cmake
++++ b/cmake/artifact_tools.cmake
+@@ -64,6 +64,7 @@ if(BUILD_TESTING)
+   # the Engram table rows (IQ4_NL, Q5_K, Q6_K, MXFP4, MXFP8) against the formats' definitions (no GPU)
+   add_executable(engram_rows_test src/models/deepseek41/engram_rows_test.cpp)
+   target_include_directories(engram_rows_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR}/include)
++  target_link_libraries(engram_rows_test PRIVATE artifact)
+   basalt_embed_manifest(engram_rows_test)
+   basalt_cpu_test(NAME engram_rows_test COMMAND engram_rows_test)
+   # DeepSeek pack metadata, tensor table, experts.layout and Engram bounds validation (no GPU)
+diff --git a/src/core/expert_tier_ram.cpp b/src/core/expert_tier_ram.cpp
+index 13bf751f6..15628ce87 100644
+--- a/src/core/expert_tier_ram.cpp
++++ b/src/core/expert_tier_ram.cpp
+@@ -321,7 +321,9 @@ void ExpertTier::init_sparse_down() {
+ // Double-buffered (2 banks + 2 events) when each bank can hold at least 4 max-size blobs; falls back to 1 bank (or off)
+ // rather than activating a tiny bank that would starve wide-window fetches.
+ void ExpertTier::open_fetch_scratch(bool after_reclaim) {
+-    if (s_.fetch_scratch <= 0 || fetch_scratch_max_blob_ == 0 || fetch_scratch_ != nullptr || (reads_.is_open() && !s_.fetch_spill_hits)) return;
++    if (s_.fetch_scratch <= 0 || fetch_scratch_max_blob_ == 0 || fetch_scratch_ != nullptr ||
++        direct_vram_ssd_ || s_.diag_tier_frozen || cover_ <= 0 || (reads_.is_open() && !s_.fetch_spill_hits))
++        return;
+     uint64_t free_b = 0, total_b = 0;
+     std::string why;
+     if (!core::device_memory(-1, free_b, total_b, why)) return;
+diff --git a/src/models/deepseek41/engram_external.hpp b/src/models/deepseek41/engram_external.hpp
+index b01341522..062728417 100644
+--- a/src/models/deepseek41/engram_external.hpp
++++ b/src/models/deepseek41/engram_external.hpp
+@@ -1,6 +1,7 @@
+ // Optional external DeepSeek Engram: validate the original adjacent GGUF table views.
+ #pragma once
+ #include "basalt/artifact/gguf_reader.hpp"
++#include "models/deepseek41/engram_rows.hpp"
+ #include <cstdint>
+ #include <limits>
+ #include <string>
+@@ -26,7 +27,8 @@ inline bool external_engram_offset(const std::string& path, uint64_t rows, uint3
+     try {
+         GgufFile file(path);
+         if (rows == 0 || row_bytes == 0 || row_values != 256 ||
+-            (type != 20 && type != 39) || file.tensors().size() != layers.size() || layers.empty()) {
++            engram_row_bytes(type, row_values) != row_bytes ||
++            file.tensors().size() != layers.size() || layers.empty()) {
+             err = "external Engram: incompatible table geometry";
+             return false;
+         }
+diff --git a/src/models/deepseek41/engram_rows_test.cpp b/src/models/deepseek41/engram_rows_test.cpp
+index 61881f07d..aefc0b8b0 100644
+--- a/src/models/deepseek41/engram_rows_test.cpp
++++ b/src/models/deepseek41/engram_rows_test.cpp
+@@ -9,7 +9,10 @@
+ #include <cmath>
+ #include <cstdio>
+ #include <cstring>
++#include <filesystem>
++#include <fstream>
+ #include <random>
++#include <string>
+ #include <vector>
+ 
+ using namespace basalt::models::deepseek41;
+@@ -79,6 +82,132 @@ void ref_dequantize_row_q6_K(const uint8_t* x, float* y) {
+     }
+ }
+ 
++struct TestTensor {
++    std::string name;
++    uint32_t type;
++    std::vector<uint64_t> shape;
++    uint64_t offset;
++};
++
++uint64_t write_test_gguf(const std::filesystem::path& path, const std::vector<TestTensor>& tensors,
++                         uint64_t payload_bytes) {
++    std::vector<uint8_t> buf;
++    auto put_u32 = [&](uint32_t v) {
++        for (int i = 0; i < 4; ++i) buf.push_back((uint8_t) (v >> (i * 8)));
++    };
++    auto put_u64 = [&](uint64_t v) {
++        for (int i = 0; i < 8; ++i) buf.push_back((uint8_t) (v >> (i * 8)));
++    };
++    buf.insert(buf.end(), {'G', 'G', 'U', 'F'});
++    put_u32(3);
++    put_u64((uint64_t) tensors.size());
++    put_u64(0);
++    for (const auto& t : tensors) {
++        put_u64((uint64_t) t.name.size());
++        buf.insert(buf.end(), t.name.begin(), t.name.end());
++        put_u32((uint32_t) t.shape.size());
++        for (uint64_t d : t.shape) put_u64(d);
++        put_u32(t.type);
++        put_u64(t.offset);
++    }
++    while (buf.size() % 32 != 0) buf.push_back(0);
++    const uint64_t data_start = (uint64_t) buf.size();
++    buf.resize(buf.size() + (size_t) payload_bytes, 0);
++    std::ofstream f(path, std::ios::binary | std::ios::trunc);
++    f.write((const char*) buf.data(), (std::streamsize) buf.size());
++    return data_start;
++}
++
++bool test_external_engram_gguf() {
++    const std::vector<int> layers{1, 14};
++    const std::vector<uint64_t> offsets{0, 3, 8, 13}, primes{3, 5, 5, 7};
++    const auto tmp = std::filesystem::temp_directory_path() / "basalt_engram_ext_test.gguf";
++    struct Cleanup {
++        std::filesystem::path p;
++        ~Cleanup() {
++            std::error_code ec;
++            std::filesystem::remove(p, ec);
++        }
++    } cleanup{tmp};
++
++    // All 5 supported Engram row types must pass validation with exact data_start.
++    const int types[5] = {kEngramQ5K, kEngramQ6K, kEngramIq4Nl, kEngramMxfp4, kEngramMxfp8};
++    for (int ty : types) {
++        const uint32_t rb = (uint32_t) engram_row_bytes(ty, 256);
++        const uint64_t ds = write_test_gguf(
++            tmp,
++            {{"blk.1.engram_embd.weight", (uint32_t) ty, {256, 8}, 0},
++             {"blk.14.engram_embd.weight", (uint32_t) ty, {256, 12}, 8ULL * rb}},
++            20ULL * rb);
++        uint64_t got_off = 0;
++        std::string err;
++        if (!external_engram_offset(tmp.string(), 20, rb, 256, ty, layers, offsets, primes, 2, got_off, err) ||
++            got_off != ds) {
++            std::printf("external GGUF type %d: FAIL (%s)\n", ty, err.c_str());
++            return false;
++        }
++    }
++
++    const uint32_t rb = (uint32_t) engram_row_bytes(kEngramIq4Nl, 256);
++    uint64_t off = 0;
++    std::string err;
++
++    // Wrong tensor type vs pack metadata.
++    write_test_gguf(tmp,
++                    {{"blk.1.engram_embd.weight", (uint32_t) kEngramMxfp4, {256, 8}, 0},
++                     {"blk.14.engram_embd.weight", (uint32_t) kEngramMxfp4, {256, 12}, 8ULL * rb}},
++                    20ULL * rb);
++    if (external_engram_offset(tmp.string(), 20, rb, 256, kEngramIq4Nl, layers, offsets, primes, 2, off, err))
++        return false;
++
++    // Unsupported type id (8 = Q8_0).
++    write_test_gguf(tmp,
++                    {{"blk.1.engram_embd.weight", 8, {256, 8}, 0},
++                     {"blk.14.engram_embd.weight", 8, {256, 12}, 8ULL * 272}},
++                    20ULL * 272);
++    if (external_engram_offset(tmp.string(), 20, 272, 256, 8, layers, offsets, primes, 2, off, err)) return false;
++
++    // Wrong layer tensor name.
++    write_test_gguf(tmp,
++                    {{"blk.1.engram_embd.weight", (uint32_t) kEngramIq4Nl, {256, 8}, 0},
++                     {"blk.2.engram_embd.weight", (uint32_t) kEngramIq4Nl, {256, 12}, 8ULL * rb}},
++                    20ULL * rb);
++    if (external_engram_offset(tmp.string(), 20, rb, 256, kEngramIq4Nl, layers, offsets, primes, 2, off, err))
++        return false;
++
++    // Non-adjacent second tensor offset.
++    write_test_gguf(tmp,
++                    {{"blk.1.engram_embd.weight", (uint32_t) kEngramIq4Nl, {256, 8}, 0},
++                     {"blk.14.engram_embd.weight", (uint32_t) kEngramIq4Nl, {256, 12}, 8ULL * rb + 32}},
++                    20ULL * rb + 32);
++    if (external_engram_offset(tmp.string(), 20, rb, 256, kEngramIq4Nl, layers, offsets, primes, 2, off, err))
++        return false;
++
++    // Trailing unexpected byte.
++    write_test_gguf(tmp,
++                    {{"blk.1.engram_embd.weight", (uint32_t) kEngramIq4Nl, {256, 8}, 0},
++                     {"blk.14.engram_embd.weight", (uint32_t) kEngramIq4Nl, {256, 12}, 8ULL * rb}},
++                    20ULL * rb + 1);
++    if (external_engram_offset(tmp.string(), 20, rb, 256, kEngramIq4Nl, layers, offsets, primes, 2, off, err))
++        return false;
++
++    // Truncated payload.
++    write_test_gguf(tmp,
++                    {{"blk.1.engram_embd.weight", (uint32_t) kEngramIq4Nl, {256, 8}, 0},
++                     {"blk.14.engram_embd.weight", (uint32_t) kEngramIq4Nl, {256, 12}, 8ULL * rb}},
++                    20ULL * rb - 1);
++    if (external_engram_offset(tmp.string(), 20, rb, 256, kEngramIq4Nl, layers, offsets, primes, 2, off, err))
++        return false;
++
++    // Missing file.
++    if (external_engram_offset((tmp.string() + ".missing"), 20, rb, 256, kEngramIq4Nl, layers, offsets, primes, 2, off,
++                               err))
++        return false;
++
++    std::printf("external GGUF validation (all 5 types + 7 rejections): ok\n");
++    return true;
++}
++
+ }  // namespace
+ 
+ int main() {
+@@ -208,5 +337,6 @@ int main() {
+                        engram_row_bytes(kEngramIq4Nl, 33) == 0 && engram_row_bytes(kEngramQ5K, 0) == 0 &&
+                        engram_row_bytes(8, 256) == 0;
+     std::printf("row sizes: %s\n", sizes ? "ok" : "FAIL");
+-    return bad || bad2 || bad3 || bad4 || bad5 || bad_e4m3 || !sizes ? 1 : 0;
++    const bool ext_ok = test_external_engram_gguf();
++    return bad || bad2 || bad3 || bad4 || bad5 || bad_e4m3 || !sizes || !ext_ok ? 1 : 0;
+ }
+diff --git a/tests/core/expert_tier_spill.hpp b/tests/core/expert_tier_spill.hpp
+index 48d9754bc..9619ffc6e 100644
+--- a/tests/core/expert_tier_spill.hpp
++++ b/tests/core/expert_tier_spill.hpp
+@@ -22,7 +22,8 @@ static int check_spill(const std::string& path, int fd, const std::vector<uint8_
+         spec.fetch_scratch = 4;
+         spec.fetch_spill_hits = mode != 0;
+         spec.diag_tier_frozen = mode == 2;
+-        core::ExpertTier tier(spec);
++        auto tier_p = std::make_unique<core::ExpertTier>(spec);
++        auto& tier = *tier_p;
+         core::LoadPlan plan;
+         std::string err;
+         core::Loader loader;
+@@ -44,7 +45,7 @@ static int check_spill(const std::string& path, int fd, const std::vector<uint8_
+             CHECK(!lk.fetched[0] && lk.fetched[1] == (mode == 1) && !lk.fetched[2]);
+             CHECK(lk.host[2] && !lk.dev[2] && !lk.peer[2]);
+             if (n && lk.dev[1]) {
+-                tier.await_fetch(nullptr, err);
++                CHECK(tier.await_fetch(nullptr, err));
+                 CHECK(cudaMemcpy(back.data(), lk.dev[1], blob, cudaMemcpyDeviceToHost) == cudaSuccess);
+                 CHECK(std::memcmp(back.data(), data.data() + ((size_t) l * kExperts + ids[1]) * blob, blob) == 0);
+                 tier.release_fetch(nullptr);
+@@ -69,7 +70,7 @@ static int check_spill(const std::string& path, int fd, const std::vector<uint8_
+                 CHECK(tier.lookup(0, pair, 2, lk, err));
+                 CHECK(tier.fetch_rows(0, lk, start) == 1);
+                 CHECK(lk.fetched[0] && !lk.fetched[1]);
+-                tier.await_fetch(nullptr, err);
++                CHECK(tier.await_fetch(nullptr, err));
+                 tier.release_fetch(nullptr);
+                 tier.pump(-1, core::ExpertTier::kAllPieces);
+                 tier.settle();
+diff --git a/tools/power_budget/README.md b/tools/power_budget/README.md
+new file mode 100644
+index 000000000..cd3e5aed3
+--- /dev/null
++++ b/tools/power_budget/README.md
+@@ -0,0 +1,77 @@
++# Shared-TDP CPU/GPU Power Budget Companion (Opt-in RFC)
++
++`basalt_power_budget.py` is a **strictly opt-in**, standalone Linux companion script for **shared-TDP systems** (mobile workstations, gaming laptops, and compact desktops where a CPU and discrete NVIDIA GPU share a fixed combined thermal/power envelope).
++
++`basalt` and `basalt-serve` never invoke or depend on this script automatically. Nothing changes on systems that do not run it.
++
++## Why this architecture works across shared-TDP hardware
++
++During hybrid CPU+GPU MoE inference on any shared-TDP chassis (Intel or AMD):
++
++1. **GPU-heavy prefill bursts** colliding with an uncapped CPU power limit can trip the embedded controller's combined power/thermal throttle, collapsing CPU clocks to low-hundred-MHz floors for seconds at a time.
++2. **CPU-expert-bound decode phases** draw lower GPU power, leaving tens of watts of combined thermal headroom unused if the CPU stays pinned at a conservative static cap.
++
++Instead of hardcoding vendor-specific firmware tables or platform quirks, `basalt_power_budget.py` runs a 4 Hz closed-loop controller whenever a `basalt` process is active on AC power:
++
++- **Sensing:** reads live GPU utilization and power draw via NVML (`libnvidia-ml.so.1`, falling back to `nvidia-smi`).
++- **Control law:** maintains `gpu_watts + cpu_budget <= total_watts` using an asymmetric EMA and a 3-tick (0.75 s) hysteresis window:
++  - *Idle (`gpu_util < 15%`):* holds CPU at `--base-cpu-watts`.
++  - *GPU-heavy prefill (`gpu_w >= --gpu-heavy-watts`):* sheds CPU budget to `clamp((total_watts - 4) - gpu_w_ema, min_cpu_watts, base_cpu_watts)` so prefill bursts avoid combined-TDP throttling.
++  - *CPU-expert decode (`gpu_util >= 15%` and `gpu_w < --gpu-heavy-watts` for 3 ticks):* shifts unused headroom to the CPU up to `--max-cpu-watts`.
++- **Portable CPU actuation (`--cpu-backend auto|rapl|ryzenadj|cpufreq|none`):**
++  - `rapl`: Linux `powercap` (`intel-rapl:0`), works on Intel and RAPL-capable AMD systems.
++  - `ryzenadj`: AMD Ryzen mobile/APU STAPM/fast/slow limits when `ryzenadj` is installed.
++  - `cpufreq`: universal Linux `scaling_max_freq` proportional scaling fallback for any Intel or AMD CPU.
++  - `none`: disable CPU actuation (use only GPU clock cap / NVMe APST guard / PPD lift).
++- **Safe stock restore:** saves stock RAPL limits, `scaling_max_freq`, NVMe APST settings, and `power-profiles-daemon` state before modifying anything, and restores them on idle holdover, battery unplug, `SIGTERM`/`SIGINT`, or `--restore`.
++
++## Quick start
++
++Inspect detected backend and sensor readings without writing any hardware knobs:
++
++```bash
++python3 tools/power_budget/basalt_power_budget.py --dry-run --once
++```
++
++Run interactively (requires root for RAPL, `ryzenadj`, `cpufreq`, `nvidia-smi -lgc`, or NVMe `pm_qos`):
++
++```bash
++sudo python3 tools/power_budget/basalt_power_budget.py \
++  --total-watts 108 --base-cpu-watts 26 --max-cpu-watts 60 --gpu-clock-mhz 1800
++```
++
++Restore stock defaults immediately if a previous run was killed abruptly:
++
++```bash
++sudo python3 tools/power_budget/basalt_power_budget.py --restore
++```
++
++## Optional per-model JSON config
++
++Pass `--config budget.json` to tune envelopes per model substring matched against the running `basalt` command line:
++
++```json
++{
++  "default": {
++    "total_watts": 108.0,
++    "base_cpu_watts": 26,
++    "max_cpu_watts": 60,
++    "gpu_heavy_watts": 76.0,
++    "gpu_clock_mhz": 1800
++  },
++  "models": {
++    "DeepSeek-V4.1": {
++      "total_watts": 110.0,
++      "base_cpu_watts": 36,
++      "max_cpu_watts": 68,
++      "gpu_clock_mhz": 1500
++    }
++  }
++}
++```
++
++## Tests
++
++```bash
++pytest tools/power_budget/test_power_budget.py -v
++```
+diff --git a/tools/power_budget/basalt_power_budget.py b/tools/power_budget/basalt_power_budget.py
+new file mode 100644
+index 000000000..27c8fa7ac
+--- /dev/null
++++ b/tools/power_budget/basalt_power_budget.py
+@@ -0,0 +1,631 @@
++#!/usr/bin/env python3
++"""Opt-in Linux shared-TDP CPU/GPU power budget companion for hybrid Basalt inference.
++
++Many mobile workstations and compact systems share a fixed thermal/power envelope
++between CPU and dGPU (e.g. ~105-140 W combined). During hybrid MoE inference:
++- GPU-heavy prefill bursts colliding with an uncapped CPU power limit can trip the
++  embedded controller's combined thermal/power throttle, collapsing CPU clocks.
++- CPU-expert-bound decode phases draw lower GPU power, leaving thermal headroom
++  that can be shifted back to the CPU for substantially higher decode throughput.
++
++This strictly opt-in companion polls NVML GPU utilization & power draw while a
++`basalt` process is active on AC power, dynamically adjusts CPU power/frequency
++within a user-configured `[base_cpu_watts, max_cpu_watts]` range so
++`gpu_watts + cpu_budget <= total_watts`, optionally caps GPU boost clocks, and
++optionally toggles NVMe `power/pm_qos_latency_tolerance_us` to avoid deep-sleep
++APST I/O stalls during SSD-spilled expert reads. All stock settings are saved
++before modification and restored on idle, battery switch, exit, or `--restore`.
++
++Supported CPU backends (`--cpu-backend auto|rapl|ryzenadj|cpufreq|none`):
++- `rapl`: Linux `powercap` (`intel-rapl:0`, supported on Intel and RAPL-capable AMD)
++- `ryzenadj`: AMD Ryzen mobile/APU STAPM/fast/slow limits via `ryzenadj`
++- `cpufreq`: universal Linux `scaling_max_freq` fallback for any Intel/AMD CPU
++- `none`: disable CPU actuation (GPU clock cap / NVMe APST / PPD only)
++"""
++from __future__ import annotations
++
++import argparse
++import ctypes
++import glob
++import json
++import os
++import shutil
++import signal
++import subprocess
++import sys
++import time
++from dataclasses import dataclass
++from pathlib import Path
++
++VALID_PPD = {"performance", "balanced", "power-saver"}
++CPU_BACKENDS = ("auto", "rapl", "ryzenadj", "cpufreq", "none")
++
++STOP = False
++
++
++@dataclass(frozen=True)
++class SystemPaths:
++    proc_dir: Path = Path("/proc")
++    rapl_pkg: Path = Path("/sys/class/powercap/intel-rapl:0")
++    ac_glob: str = "/sys/class/power_supply/AC*/online"
++    nvme_glob: str = "/sys/class/nvme/nvme[0-9]*"
++    cpufreq_glob: str = "/sys/devices/system/cpu/cpu[0-9]*/cpufreq"
++    state_dir: Path = Path("/run/basalt-power-budget")
++
++    @property
++    def saved_ppd_file(self) -> Path:
++        return self.state_dir / "saved_ppd"
++
++    @property
++    def apst_backup_dir(self) -> Path:
++        return self.state_dir / "apst"
++
++    @property
++    def rapl_backup_dir(self) -> Path:
++        return self.state_dir / "rapl"
++
++    @property
++    def cpufreq_backup_dir(self) -> Path:
++        return self.state_dir / "cpufreq"
++
++
++def _handle_sig(_signum: int, _frame: object) -> None:
++    global STOP
++    STOP = True
++
++
++def _rd(path: str | Path, default: str = "") -> str:
++    try:
++        return Path(path).read_text().strip()
++    except OSError:
++        return default
++
++
++def _wr(path: str | Path, val: str, dry_run: bool) -> None:
++    if dry_run:
++        return
++    try:
++        Path(path).write_text(str(val))
++    except OSError:
++        pass
++
++
++def _ac_online(paths: SystemPaths = SystemPaths()) -> bool:
++    ac_paths = sorted(glob.glob(paths.ac_glob))
++    if not ac_paths:
++        return True
++    return any(_rd(p, "0") == "1" for p in ac_paths)
++
++
++def _get_ppd() -> str | None:
++    try:
++        out = subprocess.check_output(["powerprofilesctl", "get"], text=True, timeout=2.0).strip()
++        return out if out in VALID_PPD else None
++    except Exception:
++        return None
++
++
++def _set_ppd(profile: str | None, dry_run: bool) -> None:
++    if dry_run or profile not in VALID_PPD:
++        return
++    try:
++        subprocess.run(
++            ["powerprofilesctl", "set", profile],
++            stdout=subprocess.DEVNULL,
++            stderr=subprocess.DEVNULL,
++            timeout=3.0,
++        )
++    except Exception:
++        pass
++
++
++def _set_gpu_cap(mhz: int | None, gpu_index: int, dry_run: bool) -> None:
++    if dry_run:
++        return
++    cmd = ["nvidia-smi", "-i", str(gpu_index), "-rgc"] if mhz is None else [
++        "nvidia-smi", "-i", str(gpu_index), "-lgc", f"210,{int(mhz)}"
++    ]
++    try:
++        subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=3.0)
++    except Exception:
++        pass
++
++
++class CpuPowerBackend:
++    """Abstract CPU power/frequency actuation backend."""
++
++    name: str = "none"
++
++    def save_stock(self, dry_run: bool) -> None:
++        pass
++
++    def apply(self, target_w: int, min_w: int, max_w: int, dry_run: bool) -> None:
++        pass
++
++    def restore(self, fallback_watts: int, dry_run: bool) -> None:
++        pass
++
++
++class RaplBackend(CpuPowerBackend):
++    name = "rapl"
++    CONSTRAINTS = ("constraint_0_power_limit_uw", "constraint_1_power_limit_uw")
++
++    def __init__(self, paths: SystemPaths) -> None:
++        self.paths = paths
++
++    def save_stock(self, dry_run: bool) -> None:
++        if dry_run:
++            return
++        try:
++            self.paths.rapl_backup_dir.mkdir(parents=True, exist_ok=True)
++        except OSError:
++            return
++        for cname in self.CONSTRAINTS:
++            src = self.paths.rapl_pkg / cname
++            bak = self.paths.rapl_backup_dir / cname
++            if src.exists() and not bak.exists():
++                cur = _rd(src)
++                if cur.isdigit():
++                    _wr(bak, cur, dry_run=False)
++
++    def apply(self, target_w: int, min_w: int, max_w: int, dry_run: bool) -> None:
++        uw = str(int(target_w * 1_000_000))
++        for cname in self.CONSTRAINTS:
++            p = self.paths.rapl_pkg / cname
++            if p.exists() and _rd(p) != uw:
++                _wr(p, uw, dry_run)
++
++    def restore(self, fallback_watts: int, dry_run: bool) -> None:
++        restored_any = False
++        for cname in self.CONSTRAINTS:
++            p = self.paths.rapl_pkg / cname
++            bak = self.paths.rapl_backup_dir / cname
++            if bak.exists():
++                val = _rd(bak)
++                if p.exists() and val.isdigit():
++                    _wr(p, val, dry_run)
++                    restored_any = True
++                if not dry_run:
++                    bak.unlink(missing_ok=True)
++        if not restored_any and fallback_watts > 0:
++            self.apply(fallback_watts, fallback_watts, fallback_watts, dry_run)
++
++
++class RyzenAdjBackend(CpuPowerBackend):
++    name = "ryzenadj"
++
++    def __init__(self, binary: str = "ryzenadj") -> None:
++        self.binary = binary
++
++    def _run_mw(self, mw: int, dry_run: bool) -> None:
++        if dry_run:
++            return
++        try:
++            subprocess.run(
++                [self.binary, f"--stapm-limit={mw}", f"--fast-limit={mw}", f"--slow-limit={mw}"],
++                stdout=subprocess.DEVNULL,
++                stderr=subprocess.DEVNULL,
++                timeout=3.0,
++            )
++        except Exception:
++            pass
++
++    def apply(self, target_w: int, min_w: int, max_w: int, dry_run: bool) -> None:
++        self._run_mw(int(target_w * 1000), dry_run)
++
++    def restore(self, fallback_watts: int, dry_run: bool) -> None:
++        if fallback_watts > 0:
++            self._run_mw(int(fallback_watts * 1000), dry_run)
++
++
++class CpufreqBackend(CpuPowerBackend):
++    """Universal Linux fallback scaling `scaling_max_freq` proportionally to target CPU watts."""
++
++    name = "cpufreq"
++
++    def __init__(self, paths: SystemPaths) -> None:
++        self.paths = paths
++
++    def _cpu_dirs(self) -> list[Path]:
++        return [Path(p) for p in sorted(glob.glob(self.paths.cpufreq_glob))]
++
++    def save_stock(self, dry_run: bool) -> None:
++        if dry_run:
++            return
++        try:
++            self.paths.cpufreq_backup_dir.mkdir(parents=True, exist_ok=True)
++        except OSError:
++            return
++        for d in self._cpu_dirs():
++            cpu_name = d.parent.name
++            src = d / "scaling_max_freq"
++            bak = self.paths.cpufreq_backup_dir / f"{cpu_name}.max"
++            if src.exists() and not bak.exists():
++                cur = _rd(src)
++                if cur.isdigit():
++                    _wr(bak, cur, dry_run=False)
++
++    def apply(self, target_w: int, min_w: int, max_w: int, dry_run: bool) -> None:
++        frac = 1.0 if max_w <= min_w else max(0.0, min(1.0, (target_w - min_w) / float(max_w - min_w)))
++        for d in self._cpu_dirs():
++            lo_s = _rd(d / "cpuinfo_min_freq")
++            hi_s = _rd(d / "cpuinfo_max_freq")
++            dst = d / "scaling_max_freq"
++            if not (lo_s.isdigit() and hi_s.isdigit() and dst.exists()):
++                continue
++            lo, hi = int(lo_s), int(hi_s)
++            if hi < lo:
++                continue
++            khz = str(int(round(lo + frac * (hi - lo))))
++            if _rd(dst) != khz:
++                _wr(dst, khz, dry_run)
++
++    def restore(self, fallback_watts: int, dry_run: bool) -> None:
++        for d in self._cpu_dirs():
++            cpu_name = d.parent.name
++            dst = d / "scaling_max_freq"
++            bak = self.paths.cpufreq_backup_dir / f"{cpu_name}.max"
++            if bak.exists():
++                val = _rd(bak)
++                if dst.exists() and val.isdigit():
++                    _wr(dst, val, dry_run)
++                if not dry_run:
++                    bak.unlink(missing_ok=True)
++            else:
++                hi_s = _rd(d / "cpuinfo_max_freq")
++                if dst.exists() and hi_s.isdigit() and _rd(dst) != hi_s:
++                    _wr(dst, hi_s, dry_run)
++
++
++def select_cpu_backend(kind: str, paths: SystemPaths = SystemPaths()) -> CpuPowerBackend:
++    if kind == "none":
++        return CpuPowerBackend()
++    if kind == "rapl":
++        return RaplBackend(paths)
++    if kind == "ryzenadj":
++        return RyzenAdjBackend()
++    if kind == "cpufreq":
++        return CpufreqBackend(paths)
++    if (paths.rapl_pkg / "constraint_0_power_limit_uw").exists():
++        return RaplBackend(paths)
++    if shutil.which("ryzenadj"):
++        return RyzenAdjBackend()
++    if any((Path(p) / "scaling_max_freq").exists() for p in glob.glob(paths.cpufreq_glob)):
++        return CpufreqBackend(paths)
++    return CpuPowerBackend()
++
++
++class NvmlReader:
++    def __init__(self, gpu_index: int = 0) -> None:
++        self.gpu_index = gpu_index
++        self.lib = None
++        self.handle = None
++        try:
++            lib = ctypes.CDLL("libnvidia-ml.so.1")
++            if lib.nvmlInit_v2() == 0:
++                h = ctypes.c_void_p()
++                if lib.nvmlDeviceGetHandleByIndex_v2(gpu_index, ctypes.byref(h)) == 0:
++                    self.lib = lib
++                    self.handle = h
++                else:
++                    try:
++                        lib.nvmlShutdown()
++                    except Exception:
++                        pass
++        except Exception:
++            self.lib = None
++
++    def read(self) -> tuple[float, float]:
++        if self.lib is not None:
++            try:
++                pwr = ctypes.c_uint()
++
++                class _Util(ctypes.Structure):
++                    _fields_ = [("gpu", ctypes.c_uint), ("memory", ctypes.c_uint)]
++
++                u = _Util()
++                r1 = self.lib.nvmlDeviceGetPowerUsage(self.handle, ctypes.byref(pwr))
++                r2 = self.lib.nvmlDeviceGetUtilizationRates(self.handle, ctypes.byref(u))
++                if r1 == 0 and r2 == 0:
++                    return float(u.gpu), float(pwr.value) / 1000.0
++            except Exception:
++                pass
++        try:
++            out = subprocess.check_output(
++                [
++                    "nvidia-smi", "-i", str(self.gpu_index),
++                    "--query-gpu=utilization.gpu,power.draw",
++                    "--format=csv,noheader,nounits",
++                ],
++                text=True,
++                timeout=2.0,
++            ).strip()
++            parts = [x.strip() for x in out.split(",")]
++            return float(parts[0]), float(parts[1])
++        except Exception:
++            return 0.0, 0.0
++
++    def close(self) -> None:
++        if self.lib is not None:
++            try:
++                self.lib.nvmlShutdown()
++            except Exception:
++                pass
++            self.lib = None
++
++
++def _set_nvme_apst(enable: bool, dry_run: bool, paths: SystemPaths = SystemPaths()) -> None:
++    if dry_run:
++        return
++    try:
++        paths.apst_backup_dir.mkdir(parents=True, exist_ok=True)
++    except OSError:
++        return
++    for d in sorted(glob.glob(paths.nvme_glob)):
++        name = os.path.basename(d)
++        qos_path = Path(d) / "power" / "pm_qos_latency_tolerance_us"
++        ctl_path = Path(d) / "power" / "control"
++        bak_qos = paths.apst_backup_dir / f"{name}.qos"
++        bak_ctl = paths.apst_backup_dir / f"{name}.ctl"
++        try:
++            if not enable:
++                if not bak_qos.exists() and qos_path.exists():
++                    cur = _rd(qos_path)
++                    if cur:
++                        bak_qos.write_text(cur)
++                if not bak_ctl.exists() and ctl_path.exists():
++                    cur = _rd(ctl_path)
++                    if cur:
++                        bak_ctl.write_text(cur)
++                _wr(qos_path, "0", dry_run)
++                _wr(ctl_path, "on", dry_run)
++            else:
++                if bak_qos.exists():
++                    _wr(qos_path, bak_qos.read_text().strip(), dry_run)
++                    bak_qos.unlink(missing_ok=True)
++                if bak_ctl.exists():
++                    _wr(ctl_path, bak_ctl.read_text().strip(), dry_run)
++                    bak_ctl.unlink(missing_ok=True)
++        except OSError:
++            continue
++
++
++def _detect_basalt_cmdline(paths: SystemPaths = SystemPaths()) -> str | None:
++    if not paths.proc_dir.exists():
++        return None
++    with os.scandir(paths.proc_dir) as entries:
++        for entry in entries:
++            if not entry.name.isdigit():
++                continue
++            try:
++                comm = Path(entry.path, "comm").read_text().strip()
++                if comm != "basalt":
++                    continue
++                cmd = Path(entry.path, "cmdline").read_bytes().decode("utf-8", errors="replace")
++                if "--model" in cmd or "--serve" in cmd:
++                    return cmd
++            except OSError:
++                continue
++    return None
++
++
++def _normalize_budget(cfg: dict) -> dict:
++    out = dict(cfg)
++    raw_clk = out.get("gpu_clock_mhz")
++    out["gpu_clock_mhz"] = int(raw_clk) if raw_clk else None
++    return out
++
++
++def _select_budget(cmd: str, default_cfg: dict, overrides: dict[str, dict]) -> dict:
++    for needle, cfg in overrides.items():
++        if needle and needle in cmd:
++            merged = dict(default_cfg)
++            merged.update(cfg)
++            return _normalize_budget(merged)
++    return _normalize_budget(default_cfg)
++
++
++def _restore_stock(
++    args: argparse.Namespace,
++    backend: CpuPowerBackend,
++    paths: SystemPaths = SystemPaths(),
++    saved_ppd: str | None = None,
++    force_all: bool = False,
++) -> None:
++    if saved_ppd is None and paths.saved_ppd_file.exists():
++        saved_ppd = _rd(paths.saved_ppd_file)
++    _set_gpu_cap(None, args.gpu, args.dry_run)
++    backend.restore(args.restore_cpu_watts, args.dry_run)
++    if args.guard_nvme_apst or (force_all and paths.apst_backup_dir.exists()):
++        _set_nvme_apst(True, args.dry_run, paths)
++    if (args.lift_ppd or force_all) and saved_ppd in VALID_PPD:
++        _set_ppd(saved_ppd, args.dry_run)
++    if not args.dry_run and (args.lift_ppd or force_all):
++        paths.saved_ppd_file.unlink(missing_ok=True)
++
++
++def compute_target_pl(
++    gpu_util: float,
++    gpu_w: float,
++    gpu_w_ema: float,
++    low_gpu_streak: int,
++    *,
++    total_w: float,
++    base_pl: int,
++    max_pl: int,
++    min_pl: int = 16,
++    gpu_heavy_w: float = 76.0,
++) -> tuple[int, float, int]:
++    """Closed-loop bidirectional shared-TDP target CPU power budget (watts)."""
++    if gpu_util < 15.0:
++        next_ema = 0.2 * max(gpu_w, gpu_heavy_w - 1.0) + 0.8 * gpu_w_ema
++        return base_pl, next_ema, 0
++    if gpu_w >= gpu_heavy_w:
++        next_ema = 0.8 * gpu_w + 0.2 * gpu_w_ema
++        raw_pl = (total_w - 4.0) - next_ema
++        dyn_pl = int(max(min_pl, min(base_pl, round(raw_pl / 2.0) * 2)))
++        return dyn_pl, next_ema, 0
++    streak = low_gpu_streak + 1
++    alpha = 0.7 if gpu_w > gpu_w_ema else 0.35
++    next_ema = alpha * gpu_w + (1.0 - alpha) * gpu_w_ema
++    if streak < 3:
++        return base_pl, next_ema, streak
++    raw_pl = total_w - next_ema
++    dyn_pl = int(max(base_pl, min(max_pl, round(raw_pl / 2.0) * 2)))
++    return dyn_pl, next_ema, streak
++
++
++def parse_args(argv: list[str]) -> argparse.Namespace:
++    ap = argparse.ArgumentParser(description="Opt-in shared-TDP CPU/GPU power budget companion for Basalt.")
++    ap.add_argument("--config", type=str, default="", help="Optional JSON file with default and per-model budgets")
++    ap.add_argument("--cpu-backend", choices=CPU_BACKENDS, default="auto", help="CPU power backend (default: auto)")
++    ap.add_argument("--gpu", type=int, default=0, help="NVML GPU index (default: 0)")
++    ap.add_argument("--total-watts", type=float, default=108.0, help="Combined CPU+GPU target envelope in watts")
++    ap.add_argument("--min-cpu-watts", type=int, default=16, help="Minimum CPU budget during heavy GPU prefill")
++    ap.add_argument("--base-cpu-watts", type=int, default=26, help="Baseline CPU budget during idle/GPU-heavy phases")
++    ap.add_argument("--max-cpu-watts", type=int, default=60, help="Maximum CPU budget during CPU-expert-heavy decode")
++    ap.add_argument("--gpu-heavy-watts", type=float, default=76.0, help="GPU power threshold separating GPU-heavy vs CPU-bound phases")
++    ap.add_argument("--gpu-clock-mhz", type=int, default=0, help="Optional max GPU clock lock in MHz while active (0 = unlocked)")
++    ap.add_argument("--restore-cpu-watts", type=int, default=0, help="Fallback CPU watts on restore if stock value was not saved (0 = saved stock only)")
++    ap.add_argument("--holdover-seconds", type=float, default=12.0, help="Idle holdover before restoring stock defaults")
++    ap.add_argument("--guard-nvme-apst", action="store_true", help="Disable NVMe APST deep sleep via pm_qos while active")
++    ap.add_argument("--lift-ppd", action="store_true", help="Switch power-profiles-daemon to performance while active on AC")
++    ap.add_argument("--dry-run", action="store_true", help="Log computed decisions without writing sysfs or calling external tools")
++    ap.add_argument("--once", action="store_true", help="Run a single poll iteration and exit (useful for testing)")
++    ap.add_argument("--restore", action="store_true", help="Restore stock defaults and exit")
++    args = ap.parse_args(argv)
++    if args.gpu < 0:
++        ap.error("--gpu must be >= 0")
++    if args.total_watts <= 0 or args.gpu_heavy_watts <= 0:
++        ap.error("--total-watts and --gpu-heavy-watts must be > 0")
++    if args.min_cpu_watts <= 0 or args.base_cpu_watts < args.min_cpu_watts or args.max_cpu_watts < args.base_cpu_watts:
++        ap.error("require 0 < --min-cpu-watts <= --base-cpu-watts <= --max-cpu-watts")
++    if args.holdover_seconds < 0:
++        ap.error("--holdover-seconds must be >= 0")
++    return args
++
++
++def main(
++    argv: list[str] | None = None,
++    *,
++    paths: SystemPaths = SystemPaths(),
++    nvml_reader: NvmlReader | None = None,
++) -> int:
++    global STOP
++    STOP = False
++    args = parse_args(sys.argv[1:] if argv is None else argv)
++    backend = select_cpu_backend(args.cpu_backend, paths)
++    if args.restore:
++        _restore_stock(args, backend, paths, force_all=True)
++        return 0
++
++    default_cfg = {
++        "total_watts": args.total_watts,
++        "min_cpu_watts": args.min_cpu_watts,
++        "base_cpu_watts": args.base_cpu_watts,
++        "max_cpu_watts": args.max_cpu_watts,
++        "gpu_heavy_watts": args.gpu_heavy_watts,
++        "gpu_clock_mhz": args.gpu_clock_mhz or None,
++    }
++    overrides: dict[str, dict] = {}
++    if args.config:
++        raw = json.loads(Path(args.config).read_text())
++        if isinstance(raw.get("default"), dict):
++            default_cfg.update(raw["default"])
++        if isinstance(raw.get("models"), dict):
++            overrides = raw["models"]
++    default_cfg = _normalize_budget(default_cfg)
++
++    signal.signal(signal.SIGTERM, _handle_sig)
++    signal.signal(signal.SIGINT, _handle_sig)
++    nvml = nvml_reader if nvml_reader is not None else NvmlReader(args.gpu)
++    owns_nvml = nvml_reader is None
++
++    active = False
++    active_lgc: int | None = None
++    active_pl: int | None = None
++    saved_ppd: str | None = None
++    last_busy_t = -float("inf")
++    gpu_w_ema = float(default_cfg["gpu_heavy_watts"])
++    low_gpu_streak = 0
++
++    print(
++        f"basalt_power_budget started (backend={backend.name}, dry_run={args.dry_run}, "
++        f"total={default_cfg['total_watts']}W, cpu=[{default_cfg['base_cpu_watts']}W..{default_cfg['max_cpu_watts']}W])",
++        flush=True,
++    )
++    try:
++        while not STOP:
++            cmd = _detect_basalt_cmdline(paths)
++            now = time.monotonic()
++            gpu_util, gpu_w = nvml.read() if (cmd is not None or args.once) else (0.0, 0.0)
++            if cmd is not None and (gpu_util >= 3.0 or gpu_w >= 20.0):
++                last_busy_t = now
++
++            want_active = _ac_online(paths) and (cmd is not None) and ((now - last_busy_t) <= args.holdover_seconds)
++            if want_active:
++                cfg = _select_budget(cmd, default_cfg, overrides)
++                if not active:
++                    active = True
++                    backend.save_stock(args.dry_run)
++                    if args.lift_ppd:
++                        if paths.saved_ppd_file.exists():
++                            saved_ppd = _rd(paths.saved_ppd_file)
++                        else:
++                            saved_ppd = _get_ppd()
++                            if saved_ppd and not args.dry_run:
++                                paths.state_dir.mkdir(parents=True, exist_ok=True)
++                                _wr(paths.saved_ppd_file, saved_ppd, False)
++                        _set_ppd("performance", args.dry_run)
++                    if args.guard_nvme_apst:
++                        _set_nvme_apst(False, args.dry_run, paths)
++                    gpu_w_ema = max(gpu_w, float(cfg["gpu_heavy_watts"]))
++                    low_gpu_streak = 0
++                if cfg["gpu_clock_mhz"] != active_lgc:
++                    _set_gpu_cap(cfg["gpu_clock_mhz"], args.gpu, args.dry_run)
++                    active_lgc = cfg["gpu_clock_mhz"]
++                dyn_pl, gpu_w_ema, low_gpu_streak = compute_target_pl(
++                    gpu_util,
++                    gpu_w,
++                    gpu_w_ema,
++                    low_gpu_streak,
++                    total_w=float(cfg["total_watts"]),
++                    base_pl=int(cfg["base_cpu_watts"]),
++                    max_pl=int(cfg["max_cpu_watts"]),
++                    min_pl=int(cfg["min_cpu_watts"]),
++                    gpu_heavy_w=float(cfg["gpu_heavy_watts"]),
++                )
++                if dyn_pl != active_pl:
++                    backend.apply(dyn_pl, int(cfg["min_cpu_watts"]), int(cfg["max_cpu_watts"]), args.dry_run)
++                    if active_pl is None or abs(dyn_pl - active_pl) >= 8:
++                        print(
++                            f"rebalance backend={backend.name} util={gpu_util:.0f}% gpu={gpu_w_ema:.1f}W -> cpu={dyn_pl}W",
++                            flush=True,
++                        )
++                    active_pl = dyn_pl
++            elif active:
++                _restore_stock(args, backend, paths, saved_ppd)
++                print("idle -> restored stock defaults", flush=True)
++                active = False
++                active_lgc = None
++                active_pl = None
++                saved_ppd = None
++
++            if args.once:
++                print(
++                    f"once: backend={backend.name} basalt_running={cmd is not None} ac={_ac_online(paths)} "
++                    f"gpu_util={gpu_util:.0f}% gpu_w={gpu_w:.1f}W",
++                    flush=True,
++                )
++                break
++            time.sleep(0.25 if want_active else (1.0 if cmd is not None else 2.5))
++    finally:
++        if active:
++            _restore_stock(args, backend, paths, saved_ppd)
++        if owns_nvml:
++            nvml.close()
++    return 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/tools/power_budget/test_power_budget.py b/tools/power_budget/test_power_budget.py
+new file mode 100644
+index 000000000..f213eafdd
+--- /dev/null
++++ b/tools/power_budget/test_power_budget.py
+@@ -0,0 +1,213 @@
++"""Unit tests for tools/power_budget/basalt_power_budget.py (hermetic, no root or GPU required)."""
++from __future__ import annotations
++
++import json
++import sys
++import tempfile
++import unittest
++from pathlib import Path
++from unittest import mock
++
++sys.path.insert(0, str(Path(__file__).resolve().parent))
++import basalt_power_budget as pb
++
++
++class FakeNvml:
++    def __init__(self, util: float = 0.0, watts: float = 0.0) -> None:
++        self.util = util
++        self.watts = watts
++
++    def read(self) -> tuple[float, float]:
++        return self.util, self.watts
++
++    def close(self) -> None:
++        pass
++
++
++class PowerBudgetStateMachineTests(unittest.TestCase):
++    def test_idle_holds_base_and_resets_streak(self) -> None:
++        pl, ema, streak = pb.compute_target_pl(
++            5.0, 20.0, 60.0, 5, total_w=108.0, base_pl=26, max_pl=60, gpu_heavy_w=76.0
++        )
++        self.assertEqual(pl, 26)
++        self.assertEqual(streak, 0)
++        self.assertGreater(ema, 60.0)
++
++    def test_gpu_heavy_prefill_sheds_cpu_budget_with_floor(self) -> None:
++        pl, ema, streak = pb.compute_target_pl(
++            98.0, 92.0, 80.0, 4, total_w=108.0, base_pl=26, max_pl=60, min_pl=16, gpu_heavy_w=76.0
++        )
++        self.assertEqual(streak, 0)
++        self.assertGreaterEqual(pl, 16)
++        self.assertLessEqual(pl, 26)
++        self.assertAlmostEqual(ema, 0.8 * 92.0 + 0.2 * 80.0)
++
++        # Extreme GPU draw clamps cleanly at min_pl.
++        pl_min, _, _ = pb.compute_target_pl(
++            99.0, 120.0, 120.0, 0, total_w=108.0, base_pl=26, max_pl=60, min_pl=16, gpu_heavy_w=76.0
++        )
++        self.assertEqual(pl_min, 16)
++
++    def test_decode_hysteresis_and_ramp(self) -> None:
++        ema = 76.0
++        streak = 0
++        # Ticks 1 and 2 stay at base_pl while confirming decode phase.
++        for expected_streak in (1, 2):
++            pl, ema, streak = pb.compute_target_pl(
++                45.0, 48.0, ema, streak, total_w=108.0, base_pl=26, max_pl=60, gpu_heavy_w=76.0
++            )
++            self.assertEqual(streak, expected_streak)
++            self.assertEqual(pl, 26)
++        # Tick 3+ shifts unused envelope to CPU, bounded by max_pl.
++        pl, ema, streak = pb.compute_target_pl(
++            45.0, 48.0, ema, streak, total_w=108.0, base_pl=26, max_pl=60, gpu_heavy_w=76.0
++        )
++        self.assertEqual(streak, 3)
++        self.assertGreater(pl, 26)
++        self.assertLessEqual(pl, 60)
++        self.assertEqual(pl % 2, 0)
++
++
++class BackendAndSysfsTests(unittest.TestCase):
++    def _make_paths(self, root: Path) -> pb.SystemPaths:
++        return pb.SystemPaths(
++            proc_dir=root / "proc",
++            rapl_pkg=root / "rapl",
++            ac_glob=str(root / "ac" / "AC*" / "online"),
++            nvme_glob=str(root / "nvme" / "nvme[0-9]*"),
++            cpufreq_glob=str(root / "cpufreq" / "cpu[0-9]*" / "cpufreq"),
++            state_dir=root / "state",
++        )
++
++    def test_rapl_save_apply_restore(self) -> None:
++        with tempfile.TemporaryDirectory() as td:
++            paths = self._make_paths(Path(td))
++            paths.rapl_pkg.mkdir(parents=True)
++            c0 = paths.rapl_pkg / "constraint_0_power_limit_uw"
++            c1 = paths.rapl_pkg / "constraint_1_power_limit_uw"
++            c0.write_text("115000000\n")
++            c1.write_text("160000000\n")
++
++            backend = pb.select_cpu_backend("auto", paths)
++            self.assertEqual(backend.name, "rapl")
++            backend.save_stock(dry_run=False)
++            backend.apply(48, 16, 60, dry_run=False)
++            self.assertEqual(c0.read_text(), "48000000")
++            self.assertEqual(c1.read_text(), "48000000")
++
++            backend.restore(fallback_watts=100, dry_run=False)
++            self.assertEqual(c0.read_text(), "115000000")
++            self.assertEqual(c1.read_text(), "160000000")
++
++    def test_cpufreq_fallback_and_restore(self) -> None:
++        with tempfile.TemporaryDirectory() as td:
++            paths = self._make_paths(Path(td))
++            cpu0 = Path(td) / "cpufreq" / "cpu0" / "cpufreq"
++            cpu0.mkdir(parents=True)
++            (cpu0 / "cpuinfo_min_freq").write_text("1000000\n")
++            (cpu0 / "cpuinfo_max_freq").write_text("5000000\n")
++            (cpu0 / "scaling_max_freq").write_text("4800000\n")
++
++            with mock.patch("shutil.which", return_value=None):
++                backend = pb.select_cpu_backend("auto", paths)
++            self.assertEqual(backend.name, "cpufreq")
++            backend.save_stock(dry_run=False)
++            backend.apply(38, 16, 60, dry_run=False)
++            self.assertEqual((cpu0 / "scaling_max_freq").read_text(), "3000000")
++
++            backend.restore(fallback_watts=0, dry_run=False)
++            self.assertEqual((cpu0 / "scaling_max_freq").read_text(), "4800000")
++
++    def test_ryzenadj_backend_invokes_cli(self) -> None:
++        backend = pb.RyzenAdjBackend("ryzenadj")
++        with mock.patch("subprocess.run") as run_mock:
++            backend.apply(45, 16, 60, dry_run=False)
++            run_mock.assert_called_once_with(
++                ["ryzenadj", "--stapm-limit=45000", "--fast-limit=45000", "--slow-limit=45000"],
++                stdout=pb.subprocess.DEVNULL,
++                stderr=pb.subprocess.DEVNULL,
++                timeout=3.0,
++            )
++            run_mock.reset_mock()
++            backend.restore(80, dry_run=False)
++            run_mock.assert_called_once_with(
++                ["ryzenadj", "--stapm-limit=80000", "--fast-limit=80000", "--slow-limit=80000"],
++                stdout=pb.subprocess.DEVNULL,
++                stderr=pb.subprocess.DEVNULL,
++                timeout=3.0,
++            )
++
++    def test_auto_falls_back_to_none(self) -> None:
++        with tempfile.TemporaryDirectory() as td:
++            paths = self._make_paths(Path(td))
++            with mock.patch("shutil.which", return_value=None):
++                backend = pb.select_cpu_backend("auto", paths)
++            self.assertEqual(backend.name, "none")
++
++    def test_proc_detection_and_ac_online(self) -> None:
++        with tempfile.TemporaryDirectory() as td:
++            paths = self._make_paths(Path(td))
++            p1 = paths.proc_dir / "101"
++            p1.mkdir(parents=True)
++            (p1 / "comm").write_text("basalt\n")
++            (p1 / "cmdline").write_bytes(b"basalt\x00--help\x00")
++            self.assertIsNone(pb._detect_basalt_cmdline(paths))
++
++            p2 = paths.proc_dir / "102"
++            p2.mkdir(parents=True)
++            (p2 / "comm").write_text("basalt\n")
++            (p2 / "cmdline").write_bytes(b"basalt\x00--model\x00DeepSeek.basalt\x00")
++            self.assertIn("DeepSeek.basalt", pb._detect_basalt_cmdline(paths) or "")
++
++            # No AC files -> desktop default True.
++            self.assertTrue(pb._ac_online(paths))
++            ac0 = Path(td) / "ac" / "AC0"
++            ac0.mkdir(parents=True)
++            (ac0 / "online").write_text("0\n")
++            self.assertFalse(pb._ac_online(paths))
++            (ac0 / "online").write_text("1\n")
++            self.assertTrue(pb._ac_online(paths))
++
++    def test_nvme_apst_save_and_restore(self) -> None:
++        with tempfile.TemporaryDirectory() as td:
++            paths = self._make_paths(Path(td))
++            pwr = Path(td) / "nvme" / "nvme0" / "power"
++            pwr.mkdir(parents=True)
++            (pwr / "pm_qos_latency_tolerance_us").write_text("25000\n")
++            (pwr / "control").write_text("auto\n")
++
++            pb._set_nvme_apst(False, dry_run=False, paths=paths)
++            self.assertEqual((pwr / "pm_qos_latency_tolerance_us").read_text(), "0")
++            self.assertEqual((pwr / "control").read_text(), "on")
++
++            pb._set_nvme_apst(True, dry_run=False, paths=paths)
++            self.assertEqual((pwr / "pm_qos_latency_tolerance_us").read_text(), "25000")
++            self.assertEqual((pwr / "control").read_text(), "auto")
++
++    def test_config_override_and_gpu_clock_zero_normalization(self) -> None:
++        default = {"total_watts": 108.0, "base_cpu_watts": 26, "max_cpu_watts": 60, "gpu_clock_mhz": 1800}
++        overrides = {"DeepSeek": {"base_cpu_watts": 36, "gpu_clock_mhz": 0}}
++        sel = pb._select_budget("basalt --model DeepSeek.basalt", default, overrides)
++        self.assertEqual(sel["base_cpu_watts"], 36)
++        self.assertIsNone(sel["gpu_clock_mhz"])
++
++    def test_cli_validation_and_dry_run_once(self) -> None:
++        with self.assertRaises(SystemExit):
++            pb.parse_args(["--base-cpu-watts", "70", "--max-cpu-watts", "60"])
++        with self.assertRaises(SystemExit):
++            pb.parse_args(["--total-watts", "0"])
++
++        with tempfile.TemporaryDirectory() as td:
++            paths = self._make_paths(Path(td))
++            cfg_path = Path(td) / "cfg.json"
++            cfg_path.write_text(json.dumps({"default": {"total_watts": 110.0}}))
++            rc = pb.main(
++                ["--config", str(cfg_path), "--cpu-backend", "none", "--dry-run", "--once"],
++                paths=paths,
++                nvml_reader=FakeNvml(util=42.0, watts=55.0),
++            )
++            self.assertEqual(rc, 0)
++
++
++if __name__ == "__main__":
++    unittest.main()
 -- 
 2.53.0
 
