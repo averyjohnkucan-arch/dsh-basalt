@@ -6,7 +6,7 @@
   "license": "MIT",
   "engines": {
     "node": ">=24.9.0",
-    "dsh": ">=0.2.2-rc.4 <0.2.3-0 || >=0.3.0-rc.1 <0.3.1-0 || >=0.3.0 <1.0.0-0"
+    "dsh": "*"
   },
   "repository": {
     "type": "git",
@@ -68,10 +68,10 @@
     "prepack": "python3 scripts/release-assets.py"
   },
   "peerDependencies": {
-    "@deepseek-ai/schemastery": ">=3.19.0 <4.0.0",
-    "@deepseek-ai/dsh-llm": ">=0.2.2-rc.4 <0.2.3-0 || >=0.3.0-rc.1 <0.3.1-0 || >=0.3.0 <1.0.0-0",
-    "@deepseek-ai/dsh-llm-pi-ai": ">=0.2.2-rc.4 <0.2.3-0 || >=0.3.0-rc.1 <0.3.1-0 || >=0.3.0 <1.0.0-0",
-    "@earendil-works/pi-ai": "^1.3.0"
+    "@deepseek-ai/schemastery": "*",
+    "@deepseek-ai/dsh-llm": "*",
+    "@deepseek-ai/dsh-llm-pi-ai": "*",
+    "@earendil-works/pi-ai": "*"
   },
   "devDependencies": {
     "esbuild": "0.28.2",

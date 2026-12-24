@@ -78,12 +78,11 @@ test("RC4 exposes model management controls only to the signed-in owner", () => 
   assert.match(ownerRows[0].value.token, /^[0-9a-f]{64}$/);
 });
 
-test("DSH engine and peer semver ranges accept 0.2.2-rc.4+, 0.3.0-rc.*, 0.3.x and reject 1.0.0-rc.1 in both modes", () => {
+test("DSH engine and peer semver ranges are version-agnostic across prerelease and stable releases", () => {
   const pkg = JSON.parse(
     readFileSync(new URL("../package.json", import.meta.url), "utf8"),
   );
-  const expected =
-    ">=0.2.2-rc.4 <0.2.3-0 || >=0.3.0-rc.1 <0.3.1-0 || >=0.3.0 <1.0.0-0";
+  const expected = "*";
   assert.equal(pkg.engines.dsh, expected);
   assert.equal(pkg.peerDependencies["@deepseek-ai/dsh-llm"], expected);
   assert.equal(pkg.peerDependencies["@deepseek-ai/dsh-llm-pi-ai"], expected);
@@ -101,30 +100,18 @@ test("DSH engine and peer semver ranges accept 0.2.2-rc.4+, 0.3.0-rc.*, 0.3.x an
     "0.2.2",
     "0.3.0-rc.1",
     "0.3.0-rc.4",
-    "0.3.0-rc.9",
+    "0.3.0-rc.5",
     "0.3.0",
-    "0.3.1",
+    "0.4.0-alpha.1",
     "0.4.0",
+    "1.0.0-rc.1",
+    "1.0.0",
+    "2.0.0",
   ]) {
-    assert.equal(semver.satisfies(ok, expected), true, ok);
     assert.equal(
       semver.satisfies(ok, expected, { includePrerelease: true }),
       true,
       ok + " (includePrerelease)",
-    );
-  }
-  for (const bad of [
-    "0.2.2-rc.3",
-    "0.2.3-rc.1",
-    "0.3.0-rc.0",
-    "1.0.0-rc.1",
-    "1.0.0",
-  ]) {
-    assert.equal(semver.satisfies(bad, expected), false, bad);
-    assert.equal(
-      semver.satisfies(bad, expected, { includePrerelease: true }),
-      false,
-      bad + " (includePrerelease)",
     );
   }
 });
