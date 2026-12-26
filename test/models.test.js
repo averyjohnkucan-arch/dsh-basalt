@@ -281,8 +281,20 @@ test("1214 steering is explicitly off for every ordinary effort", async () => {
     thinkingInfo({ model, maxRunning }).efforts.find(
       (e) => e.id === "uncensored",
     ).description;
-  assert.match(description(1), /neutral prefill/);
-  assert.match(description(4), /neutral prefill/);
+  assert.match(description(1), /prompt reading and generation/);
+  assert.match(description(4), /prompt reading and generation/);
+  const neutralEfforts = thinkingInfo({
+    model,
+    engineOptions: { "cvec-decode-only": true },
+  }).efforts;
+  assert.match(
+    neutralEfforts.find((e) => e.id === "uncensored").description,
+    /neutral prefill/,
+  );
+  assert.match(
+    neutralEfforts.find((e) => e.id === "uncensored-max").description,
+    /neutral prefill/,
+  );
   for (const effort of ["off", "low", "medium", "high", "max"]) {
     assert.equal(
       thinkingPayload(profile, effort).experimental_speed_projection,
