@@ -12,7 +12,7 @@ On both NVFP4 KV and INT8 KV, NVIDIA Qwen4 uses Qwen4's native position-0 effort
 
 ## Per-chat projection and cache
 
-Medium and Uncensored use the same underlying reasoning effort. Only Uncensored enables a per-layer residual projection at scale 1.5 on layers 8 through 34 inclusive. On profiles with `cvec-decode-only: true` (such as `NeutralDecode`), prompt prefill stays 100% neutral and cache reuse stays 99.1–99.9% across Medium ↔ Uncensored and cross-chat toggles. Without `cvec-decode-only`, the projection applies during both prompt reading and generation with mode-separated caches (switching back to Medium still reuses ~99.1% of the untouched neutral cache). No LoRA or weight edit is involved.
+Medium and Uncensored use the same underlying reasoning effort. Only Uncensored enables a per-layer residual projection at scale 1.0 on layers 12 through 29 inclusive. On profiles with `cvec-decode-only: true` (such as `NeutralDecode`), prompt prefill stays 100% neutral and cache reuse stays 99.1–99.9% across Medium ↔ Uncensored and cross-chat toggles. Without `cvec-decode-only`, the projection applies during both prompt reading and generation with mode-separated caches (switching back to Medium still reuses ~99.1% of the untouched neutral cache). No LoRA or weight edit is involved.
 
 Basalt includes the vector configuration in the disk cache identity and distinguishes the on/off state when matching prefixes. The first request in a different mode may need a full prefill. Each mode can be restored later if its entry is still available and the prompt prefix matches. The existing RAM and disk budgets are shared across entries. A change of model, engine cache format, vector or cache directory can also make earlier entries ineligible.
 
