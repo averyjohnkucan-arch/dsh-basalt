@@ -37,6 +37,7 @@ test("offline composer profiles retain portable IDs, settings and checkpoint con
   for (const p of svc.profiles) {
     assert.equal(presetRoot(p, "/unused"), models);
     assert.equal(thinkingInfo(p).defaultEffort, "medium");
+    const streamedFp16 = p.model.architecture === "qwen4exp" && p.kv === "fp16";
     assert.deepEqual(
       thinkingInfo(p).efforts.map((e) => e.id),
       [
@@ -44,8 +45,7 @@ test("offline composer profiles retain portable IDs, settings and checkpoint con
         "low",
         "medium",
         p.model.weights ? "xhigh" : "high",
-        "uncensored",
-        "uncensored-high",
+        ...(streamedFp16 ? [] : ["uncensored", "uncensored-high"]),
       ],
     );
   }

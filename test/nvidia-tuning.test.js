@@ -63,10 +63,7 @@ test("NVIDIA Qwen4 uses native position-0 effort without trailing system turns",
     assert.equal(body.enable_thinking, effort !== "off");
     if (effort === "off")
       assert.equal(body.chat_template_kwargs.enable_thinking, false);
-    assert.equal(
-      body.experimental_speed_projection,
-      effort === "uncensored" || effort === "uncensored-high",
-    );
+    assert.equal(body.experimental_speed_projection, undefined);
   }
   assert.deepEqual(messages, original);
 });
@@ -91,9 +88,47 @@ test("Qwen 3.8 Flash Next exposes Uncensored High (xhigh) without trailing turns
   const uncHigh = thinkingPayload(profile, "uncensored-high");
   assert.equal(uncHigh.reasoning_effort, "xhigh");
   assert.equal(uncHigh.enable_thinking, true);
-  assert.equal(uncHigh.experimental_speed_projection, true);
+  assert.equal(uncHigh.experimental_speed_projection, undefined);
   const body = { messages: [{ role: "user", content: "Hi" }], ...uncHigh };
   assert.equal(withTurnEffort(flashNext, body), body);
+  // Streamed fp16 KV on qwen4exp omits the :steered adapter entry and uncensored efforts.
+  const hybrid = { ...profile, kv: "fp16", kvResident: 20480 };
+  assert.equal(
+    thinkingInfo(hybrid).efforts.some((e) => e.id === "uncensored"),
+    false,
+  );
+  const hybridCfg = serverConfig(hybrid, 3181, "/cache", {
+    adapter: { file: "/vec.gguf", scale: 1, layers: [4, 44], mode: "project" },
+  });
+  assert.equal(hybridCfg.models.length, 1);
+  // k8v4 KV on qwen4exp also lacks batch kernels and omits the :steered adapter entry.
+  const k8v4 = { ...profile, kv: "k8v4", kvResident: 0 };
+  assert.equal(
+    thinkingInfo(k8v4).efforts.some((e) => e.id === "uncensored"),
+    false,
+  );
+  const k8v4Cfg = serverConfig(k8v4, 3181, "/cache", {
+    adapter: { file: "/vec.gguf", scale: 1, layers: [4, 44], mode: "project" },
+  });
+  assert.equal(k8v4Cfg.models.length, 1);
+  const residentCfg = serverConfig(
+    { ...profile, kv: "int8", kvResident: 0 },
+    3181,
+    "/cache",
+    {
+      adapter: {
+        file: "/vec.gguf",
+        scale: 1,
+        layers: [4, 44],
+        mode: "project",
+      },
+    },
+  );
+  assert.equal(residentCfg.models.length, 2);
+  assert.equal(residentCfg.models[1].alias, profile.id + ":steered");
+  assert.equal(residentCfg.models[1].base, profile.id);
+  assert.equal(residentCfg.models[1]["fit-max-tokens"], true);
+  assert.equal(residentCfg.models[1]["answer-room"], 0);
 });
 
 test("arrangePrefix promotes stable DSH snapshots ahead of the first user turn on NVIDIA Qwen4", () => {
@@ -139,15 +174,12 @@ test("arrangePrefix promotes stable DSH snapshots ahead of the first user turn o
   const titleOptions = { ...options, purpose: "title" };
   assert.equal(arrangePrefix(profile, titleOptions), titleOptions);
 });
-test("NVIDIA vector is a checked per-layer projection in both phases", async () => {
+test("NVIDIA vector is a checked per-layer adapter projection in both phases", async () => {
   const conf = await projectionConfig(nvidia);
-  assert.equal(conf["cvec-mode"], "project");
-  assert.equal(conf["cvec-dir"], "per-layer");
-  assert.deepEqual(conf["control-vector-layer-range"], [8, 34]);
-  assert.match(
-    conf["control-vector-scaled"],
-    /qwen4-35b-lilcheaty-projection\.gguf:1\.5$/,
-  );
+  assert.equal(conf.adapter.mode, "project");
+  assert.equal(conf.adapter.scale, 1.5);
+  assert.deepEqual(conf.adapter.layers, [8, 34]);
+  assert.match(conf.adapter.file, /qwen4-35b-lilcheaty-projection\.gguf$/);
   const p = { model: nvidia };
   assert.match(
     thinkingInfo(p).efforts.find((x) => x.id === "uncensored").description,
@@ -164,10 +196,7 @@ test("NVIDIA vector is a checked per-layer projection in both phases", async () 
     "medium",
   ]) {
     const body = thinkingPayload(p, mode);
-    assert.equal(
-      body.experimental_speed_projection,
-      mode === "uncensored" || mode === "uncensored-high",
-    );
+    assert.equal(body.experimental_speed_projection, undefined);
     if (mode === "uncensored") assert.equal(body.reasoning_effort, "medium");
     if (mode === "uncensored-high")
       assert.equal(body.reasoning_effort, "xhigh");

@@ -117,9 +117,12 @@ test("real DSH adapter preserves messages, streams tools + reasoning, honors out
         effort ??
         "medium",
     );
+    assert.equal(body.experimental_speed_projection, undefined);
     assert.equal(
-      body.experimental_speed_projection,
-      effort === "uncensored" || effort === "uncensored-high",
+      body.model,
+      effort === "uncensored" || effort === "uncensored-high"
+        ? "q:steered"
+        : "q",
     );
     assert.equal(body.max_completion_tokens ?? body.max_tokens, 47);
     assert.deepEqual(
@@ -236,7 +239,8 @@ test("failed/aborted streams always release GPU admission", async () => {
 test("first request applies the mode for a newly identified checkpoint and releases on error", async () => {
   let p = { id: "offline", model: { architecture: "qwen4exp" } },
     released = 0,
-    wire;
+    wire,
+    wireModel;
   const service = {
     profile: () => p,
     shutdown: new AbortController(),
@@ -259,18 +263,27 @@ test("first request applies the mode for a newly identified checkpoint and relea
     },
   };
   const adapter = new BasaltAdapter({}, service);
-  adapter.delegate = (_provider, _profile, _state, payload) => ({
+  adapter.delegate = (
+    _provider,
+    _profile,
+    _state,
+    payload,
+    _effort,
+    model,
+  ) => ({
     resolveModel: async () => ({}),
     prepareCall: async () => ({
       async *stream() {
         wire = payload;
+        wireModel = model;
         yield { type: "finish" };
       },
     }),
   });
   const call = await adapter.prepareCall("basalt", p.id);
   await Array.fromAsync(call.stream({ reasoningEffort: "medium" }));
-  assert.equal(wire.experimental_speed_projection, false);
+  assert.equal(wire.experimental_speed_projection, undefined);
+  assert.equal(wireModel, "offline");
   await assert.rejects(
     Array.fromAsync(call.stream({ reasoningEffort: "invalid" })),
   );
@@ -337,7 +350,7 @@ test("DeepSeek reconnected before model resolution or during acquisition preserv
   }
 });
 
-test("DeepSeek 1214 adapter forwards refusal and refusal-max for Uncensored and Uncensored Max", async () => {
+test("DeepSeek 1214 adapter routes Uncensored and Uncensored Max to the :steered alias with native efforts", async () => {
   const p = {
     id: "ds1214",
     model: {
@@ -355,11 +368,19 @@ test("DeepSeek 1214 adapter forwards refusal and refusal-max for Uncensored and 
     acquire: async () => ({ state: {}, release() {} }),
   };
   const adapter = new BasaltAdapter({}, service);
-  adapter.delegate = (_provider, _profile, _state, payload) => ({
+  adapter.delegate = (
+    _provider,
+    _profile,
+    _state,
+    payload,
+    _effort,
+    model,
+  ) => ({
     resolveModel: async () => ({}),
     prepareCall: async () => ({
       async *stream(opts) {
         seen.push({
+          model,
           wire: payload.reasoning_effort,
           pi: opts.reasoningEffort,
           proj: payload.experimental_speed_projection,
@@ -374,8 +395,8 @@ test("DeepSeek 1214 adapter forwards refusal and refusal-max for Uncensored and 
   await Array.fromAsync(call.stream({ reasoningEffort: "uncensored-max" }));
   await Array.fromAsync(call.stream({ reasoningEffort: "max" }));
   assert.deepEqual(seen, [
-    { wire: "refusal", pi: "high", proj: undefined },
-    { wire: "refusal-max", pi: "xhigh", proj: undefined },
-    { wire: "max", pi: "xhigh", proj: false },
+    { model: "ds1214:steered", wire: "high", pi: "high", proj: undefined },
+    { model: "ds1214:steered", wire: "max", pi: "xhigh", proj: undefined },
+    { model: "ds1214", wire: "max", pi: "xhigh", proj: undefined },
   ]);
 });

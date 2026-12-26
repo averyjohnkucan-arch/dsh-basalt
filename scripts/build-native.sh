@@ -35,7 +35,7 @@ test "$(git -C "$source_dir" rev-parse HEAD)" = "$(manifest_field nativeRevision
 if [[ $1 == --apply-only ]]; then exit 0; fi
 cmake -S "$build_root/source" -B "$build_root/build" -G Ninja -DCMAKE_BUILD_TYPE=Release \
   -DBASALT_MODELS=all -DCMAKE_CUDA_ARCHITECTURES=120a -DBUILD_TESTING=ON -DBASALT_PYTHON_ENV=OFF
-cmake --build "$build_root/build" --target basalt cvec_parity expert_tier_test tier_policy_test engram_rows_test conversation_store_test native_expert_parity --parallel "${CMAKE_BUILD_PARALLEL_LEVEL:-4}"
+cmake --build "$build_root/build" --target basalt adapter_read_test decode_only_adapter_test adapter_parity expert_tier_test tier_policy_test engram_rows_test conversation_store_test native_expert_parity --parallel "${CMAKE_BUILD_PARALLEL_LEVEL:-4}"
 cp "$build_root/source/bin/basalt" "$build_root/basalt"
 patchelf --remove-rpath "$build_root/basalt"
 python3.12 "$plugin/scripts/package-native.py" "$build_root/source" "$build_root/basalt" "$build_root/native" "$(manifest_field version)"

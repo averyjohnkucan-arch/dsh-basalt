@@ -231,22 +231,18 @@ test("matched checkpoints have persistent defaults, and a different DeepSeek rev
       ["off", "low", "medium", "high", "uncensored", "uncensored-high"],
     );
     assert.equal(thinkingInfo(p).defaultEffort, "medium");
-    assert.deepEqual(thinkingPayload(p, "uncensored"), {
-      ...thinkingPayload(p),
-      experimental_speed_projection: true,
-    });
+    assert.deepEqual(thinkingPayload(p, "uncensored"), thinkingPayload(p));
     assert.deepEqual(thinkingPayload(p, "uncensored-high"), {
       reasoning_effort: "xhigh",
       enable_thinking: true,
-      experimental_speed_projection: true,
     });
     assert.equal(thinkingPayload(p, "high").reasoning_effort, "xhigh");
     const config = await projectionConfig(model);
     assert.deepEqual(
-      config["control-vector-layer-range"],
+      config.adapter.layers,
       model.architecture === "deepseek41" ? [1, 32] : [4, 44],
     );
-    assert.equal(config["cvec-mode"], "project");
+    assert.equal(config.adapter.mode, "project");
     const incompatible = { model: { ...model, embeddingLength: 1 } };
     assert.throws(
       () => thinkingPayload(incompatible, "uncensored"),
@@ -290,15 +286,15 @@ test("1214 steering is explicitly off for every ordinary effort", async () => {
   for (const effort of ["off", "low", "medium", "high", "max"]) {
     assert.equal(
       thinkingPayload(profile, effort).experimental_speed_projection,
-      false,
+      undefined,
     );
   }
   assert.deepEqual(thinkingPayload(profile, "uncensored"), {
-    reasoning_effort: "refusal",
+    reasoning_effort: "high",
     enable_thinking: true,
   });
   assert.deepEqual(thinkingPayload(profile, "uncensored-max"), {
-    reasoning_effort: "refusal-max",
+    reasoning_effort: "max",
     enable_thinking: true,
   });
   assert.deepEqual(thinkingPayload(profile, "off").chat_template_kwargs, {
@@ -306,6 +302,6 @@ test("1214 steering is explicitly off for every ordinary effort", async () => {
   });
   assert.equal(
     thinkingPayload(profile, "high").experimental_speed_projection,
-    false,
+    undefined,
   );
 });
