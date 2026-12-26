@@ -1,6 +1,6 @@
 # Tuned Basalt Model Profile Packages (`.zip`)
 
-All **10 tuned Basalt profiles** for DeepSeek Harness (DSH), hill-climbed and verified across the full warm 5% & 95% agentic benchmark protocol, packaged as individual self-contained `.zip` bundles.
+All **11 tuned Basalt profiles** for DeepSeek Harness (DSH), hill-climbed and verified across the full warm 5% & 95% agentic benchmark protocol, packaged as individual self-contained `.zip` bundles.
 
 Each `.zip` package contains:
 - `<profile>.json` — DSH-importable portable profile manifest (exact verified pack sizes & MD5 hashes; no weights or secrets)
@@ -22,6 +22,7 @@ Each `.zip` package contains:
 | **QFN GPTQ · INT8 KV · 15E+1E** | 262,144 | INT8 | `8-23` | 2 | 5%: `3288.1` PF / `233.7` Cnt / `98.4` Pr · 95%: `3042.6` PF / `84.5` Pr (`3845.4` bulk) | [`qwen38-flash-next-gptq-int8.zip`](qwen38-flash-next-gptq-int8.zip) |
 | **QFN Hybrid · FP16 KV · 15E+1E** | 262,144 | FP16 | `8-23` | 1 | 5%: `2490.5` PF / `124.3` Cnt / `56.8` Pr · 95%: `1980.5` PF / `52.3` Pr (`2663.6` bulk) | [`qwen38-flash-next-hybrid-fp16.zip`](qwen38-flash-next-hybrid-fp16.zip) |
 | **Qwen4-35B · NVFP4 KV · 8P+1E** | 1,048,576 | NVFP4 | `0-8` | 4 | 5%: `10185.5` PF / `567.4` Cnt / `166.6` Pr · 95%: `4692.4` PF / `143.2` Pr (`6360.5` bulk) | [`nvidia-qwen4-35b-a3b-nvfp4.zip`](nvidia-qwen4-35b-a3b-nvfp4.zip) |
+| **Qwen4-35B (8x) · NVFP4 KV · 8P+1E** | 1,048,576 | NVFP4 | `0-8` | 8 | 5%: `10185.5` PF / `567.4` Cnt / `166.6` Pr · 95%: `4692.4` PF / `143.2` Pr (`6360.5` bulk) | [`nvidia-qwen4-35b-a3b-nvfp4-8x.zip`](nvidia-qwen4-35b-a3b-nvfp4-8x.zip) |
 
 ## Quick Import
 

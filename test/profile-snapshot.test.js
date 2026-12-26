@@ -34,7 +34,7 @@ with zipfile.ZipFile(sys.argv[1]) as zf:
 test("every tuned Basalt profile has a valid self-contained .zip package", async () => {
   const entries = (await readdir(profilesDir)).sort();
   const zips = entries.filter((f) => f.endsWith(".zip"));
-  assert.equal(zips.length, 10);
+  assert.equal(zips.length, 11);
   assert.ok(entries.includes("README.md"));
   assert.ok(entries.includes("SHA256SUMS.txt"));
   // Legacy profile directories were replaced by individual .zip bundles.
@@ -109,6 +109,9 @@ test("every tuned Basalt profile has a valid self-contained .zip package", async
       if (slug === "nvidia-qwen4-35b-a3b-nvfp4") {
         assert.equal(imported.maxRunning, 4, slug);
         assert.match(imported.name, /^4x - /, slug);
+      } else if (slug === "nvidia-qwen4-35b-a3b-nvfp4-8x") {
+        assert.equal(imported.maxRunning, 8, slug);
+        assert.match(imported.name, /^8x - /, slug);
       } else {
         assert.equal(imported.maxRunning, 1, slug);
       }
