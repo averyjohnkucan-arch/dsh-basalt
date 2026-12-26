@@ -237,12 +237,20 @@ test("matched checkpoints have persistent defaults, and a different DeepSeek rev
       enable_thinking: true,
     });
     assert.equal(thinkingPayload(p, "high").reasoning_effort, "xhigh");
-    const config = await projectionConfig(model);
-    assert.deepEqual(
-      config.adapter.layers,
-      model.architecture === "deepseek41" ? [1, 32] : [4, 44],
-    );
-    assert.equal(config.adapter.mode, "project");
+    if (model.architecture === "deepseek41") {
+      const config = await projectionConfig(model);
+      assert.deepEqual(config.adapter.layers, [1, 32]);
+      assert.equal(config.adapter.mode, "project");
+    } else {
+      const { projectionFor } = await import("../lib/projection.js");
+      const asset = projectionFor(model);
+      assert.equal(asset.kind, "lora");
+      assert.equal(asset.mode, undefined);
+      assert.equal(asset.layers, undefined);
+      assert.equal(asset.strength, 1);
+      assert.equal(asset.requiredFeature, "lora-ple-value");
+      assert.match(asset.file, /^qwen3\.8-flash-next-orcarouter-r1\.gguf$/);
+    }
     const incompatible = { model: { ...model, embeddingLength: 1 } };
     assert.throws(
       () => thinkingPayload(incompatible, "uncensored"),
@@ -264,6 +272,46 @@ test("a Basalt pack renamed to .gguf gives a remedy before the server starts", a
   await assert.rejects(inspectModel(path), /Rename.*\.basalt/);
 });
 
+test("ensureAdapterFile downloads remote LoRA atomically and verifies SHA-256", async (t) => {
+  const { createHash } = await import("node:crypto");
+  const { ensureAdapterFile } = await import("../lib/projection.js");
+  const root = await temporary(t);
+  const payload = Buffer.from("GGUF-fake-lora-payload");
+  const sha256 = createHash("sha256").update(payload).digest("hex");
+  let calls = 0;
+  const fetcher = async () => {
+    calls++;
+    return new Response(payload, { status: 200 });
+  };
+  const asset = {
+    kind: "lora",
+    file: "test-lora.gguf",
+    url: "https://example.com/test-lora.gguf",
+    size: payload.length,
+    sha256,
+  };
+  const p1 = await ensureAdapterFile(asset, root, { fetcher });
+  const p2 = await ensureAdapterFile(asset, root, { fetcher });
+  assert.equal(p1, p2);
+  assert.equal(calls, 1);
+  await assert.rejects(
+    ensureAdapterFile(
+      { ...asset, url: "http://example.com/insecure.gguf" },
+      root,
+      { fetcher },
+    ),
+    /Refusing non-HTTPS/,
+  );
+  await assert.rejects(
+    ensureAdapterFile(
+      { ...asset, file: "bad.gguf", sha256: "0".repeat(64) },
+      root,
+      { fetcher },
+    ),
+    /SHA-256 mismatch/,
+  );
+});
+
 test("1214 steering is explicitly off for every ordinary effort", async () => {
   const model = {
     architecture: "deepseek41",
@@ -281,19 +329,19 @@ test("1214 steering is explicitly off for every ordinary effort", async () => {
     thinkingInfo({ model, maxRunning }).efforts.find(
       (e) => e.id === "uncensored",
     ).description;
-  assert.match(description(1), /prompt reading and generation/);
-  assert.match(description(4), /prompt reading and generation/);
+  assert.match(description(1), /OpenUncensored LoRA/);
+  assert.match(description(4), /OpenUncensored LoRA/);
   const neutralEfforts = thinkingInfo({
     model,
     engineOptions: { "cvec-decode-only": true },
   }).efforts;
   assert.match(
     neutralEfforts.find((e) => e.id === "uncensored").description,
-    /neutral prefill/,
+    /OpenUncensored LoRA.*mode-keyed cache/,
   );
   assert.match(
     neutralEfforts.find((e) => e.id === "uncensored-max").description,
-    /neutral prefill/,
+    /OpenUncensored LoRA.*mode-keyed cache/,
   );
   for (const effort of ["off", "low", "medium", "high", "max"]) {
     assert.equal(

@@ -1,7 +1,7 @@
 From 1d08a58270c6c10c5fd5df83e2a26e41660ed4a0 Mon Sep 17 00:00:00 2001
 From: Avery Kucan <averyjohnkucan-arch@users.noreply.github.com>
 Date: Wed, 23 Dec 2026 02:48:24 -0800
-Subject: [PATCH 1/3] deepseek41: support external Engram table via
+Subject: [PATCH 1/5] deepseek41: support external Engram table via
  --deepseek-engram-gguf
 
 ---
@@ -527,7 +527,7 @@ index 5483d3998..f39962532 100644
 From 93681e86d3420ff16dcdf81e42bd259d5dee0205 Mon Sep 17 00:00:00 2001
 From: Avery Kucan <averyjohnkucan-arch@users.noreply.github.com>
 Date: Thu, 24 Dec 2026 06:02:00 -0800
-Subject: [PATCH 2/3] tools: add opt-in shared-TDP CPU/GPU power budget
+Subject: [PATCH 2/5] tools: add opt-in shared-TDP CPU/GPU power budget
  companion (RFC)
 
 ---
@@ -1485,7 +1485,7 @@ index 000000000..f213eafdd
 From a6320f2c7f08c76bb860d75d486f2c2f9ba73f0c Mon Sep 17 00:00:00 2001
 From: Avery Kucan <averyjohnkucan-arch@users.noreply.github.com>
 Date: Fri, 25 Dec 2026 18:06:22 -0800
-Subject: [PATCH 3/3] dsh: restore 4-slot KV cap, A3B blocking sync, workflow
+Subject: [PATCH 3/5] dsh: restore 4-slot KV cap, A3B blocking sync, workflow
  guards, and fork notes
 
 ---
@@ -3569,6 +3569,453 @@ index 1cf6499bc..9b5e0b628 100644
              if (dense_pack) {   // nothing of the expert machinery exists: its options mean nothing
                  o.expert_cache = 0;
                  o.no_pool = true;
+-- 
+2.53.0
+
+
+From 2e2479a632c1cc4b7257883af5cbf94af37d52d0 Mon Sep 17 00:00:00 2001
+From: averyjohnkucan-arch <averyjohnkucan-arch@users.noreply.github.com>
+Date: Sat, 26 Dec 2026 11:19:12 -0800
+Subject: [PATCH 4/5] adapter: raise max rank to 512 and support qwen4exp
+ blk.1.ple_value LoRA
+
+---
+ docs/configuration/adapters.md                  |  4 ++--
+ include/basalt/adapter/adapter.hpp              |  2 +-
+ include/basalt/models/qwen4exp/adapters.hpp     |  4 ++--
+ .../basalt/models/qwen4exp/decode/layout.hpp    |  3 ++-
+ include/basalt/models/qwen4exp/kernels/ple.hpp  |  2 +-
+ src/models/qwen4exp/adapters.cpp                |  2 ++
+ .../qwen4exp/decode/verify/record_layer.cpp     |  2 ++
+ src/models/qwen4exp/kernels/ple.cu              | 17 ++++++++++++-----
+ src/models/qwen4exp/meta.hpp                    |  5 ++++-
+ src/models/qwen4exp/prefill/adapter.cpp         |  7 +++++++
+ src/models/qwen4exp/prefill/ple.cpp             | 13 +++++++++++--
+ src/models/qwen4exp/prefill/run.hpp             |  1 +
+ tests/adapter/adapter_read_test.cpp             | 10 +++++++++-
+ tests/models/qwen4exp/adapters_test.cpp         | 12 +++++++++++-
+ 14 files changed, 67 insertions(+), 17 deletions(-)
+
+diff --git a/docs/configuration/adapters.md b/docs/configuration/adapters.md
+index 34ee2d9f8..11b45032a 100644
+--- a/docs/configuration/adapters.md
++++ b/docs/configuration/adapters.md
+@@ -55,7 +55,7 @@ Without a config file, `--adapter FILE[,scale=S][,layers=A-B][,mode=add|project]
+ 
+ | Model | An adapter may change |
+ |---|---|
+-| Qwen3.8-Flash-Next, Qwen4-35B-A3B | The attention and DeltaNet projections, the shared expert, the routed experts' down projection, the output head, the token embedding |
++| Qwen3.8-Flash-Next, Qwen4-35B-A3B | The attention and DeltaNet projections, the shared expert, the routed experts' down projection, the PLE value projection, the output head, the token embedding |
+ | Muse Glimmer 1.5 | The attention projections with their gate, the MLP, the token embedding |
+ | Mistral 5 Nano | The attention and DeltaProduct projections, the dense MLP, the shared expert, the routed experts' two latent projections |
+ | DeepSeek 4.1 | The attention's latent, query and output projections, the shared expert, the Engram projection |
+@@ -68,7 +68,7 @@ its weights. For Mistral 5 Nano and DeepSeek 4.1, `python3 tools/edit_to_gguf.py
+ 
+ A file that changes anything else stops the start with a line that names it: the router, the routed experts' gate and up
+ projections, the hyper-connection matrices, normalization layers, the vision encoder. So do DoRA, a trained bias, whole modules
+-saved beside the factors, a rank above 256, pickled files (`.bin`, `.pt`) and an adapter made for another model. Nothing is skipped silently.
++saved beside the factors, a rank above 512, pickled files (`.bin`, `.pt`) and an adapter made for another model. Nothing is skipped silently.
+ 
+ `basalt config check FILE` finds a wrong entry without starting anything: an unknown `base`, a `base` that is an adapter entry, an
+ engine setting in an adapter entry, a wrong value under `adapter`. The adapter files themselves are read at the start.
+diff --git a/include/basalt/adapter/adapter.hpp b/include/basalt/adapter/adapter.hpp
+index 7293d0c10..36d8e7a88 100644
+--- a/include/basalt/adapter/adapter.hpp
++++ b/include/basalt/adapter/adapter.hpp
+@@ -67,7 +67,7 @@ struct Factors {
+     std::vector<float> bias;       ///< [out], scaled; empty: none
+ };
+ 
+-inline constexpr int kMaxRank = 256;   ///< at one place, stacked files together
++inline constexpr int kMaxRank = 512;   ///< at one place, stacked files together
+ 
+ struct Adapter {
+     /// A plain hash of the factors, their scales and places; never 0, which is the base model. The conversation caches keep
+diff --git a/include/basalt/models/qwen4exp/adapters.hpp b/include/basalt/models/qwen4exp/adapters.hpp
+index 59575ad68..9120484bf 100644
+--- a/include/basalt/models/qwen4exp/adapters.hpp
++++ b/include/basalt/models/qwen4exp/adapters.hpp
+@@ -7,9 +7,9 @@
+ namespace basalt::models::qwen4exp {
+ 
+ /// A layer's projections. Attention layers have the first four, DeltaNet layers the next five, every layer the next three.
+-/// ExpertDown is the routed experts' (none in a dense model). Stream: the residual streams after the layer, a control vector's.
++/// ExpertDown is the routed experts' (none in a dense model). PleValue is layer 1's PLE value projection. Stream: the residual streams after the layer, a control vector's.
+ /// Q holds each head's query and gate.
+-enum class Proj : int { Q, K, V, O, Qkv, Z, Alpha, Beta, Out, Gate, Up, Down, ExpertDown, Stream, kCount };
++enum class Proj : int { Q, K, V, O, Qkv, Z, Alpha, Beta, Out, Gate, Up, Down, ExpertDown, PleValue, Stream, kCount };
+ 
+ inline int adapter_place(int64_t layer, Proj p) { return (int) layer * (int) Proj::kCount + (int) p; }
+ 
+diff --git a/include/basalt/models/qwen4exp/decode/layout.hpp b/include/basalt/models/qwen4exp/decode/layout.hpp
+index 028e4a3fe..3e1dc5135 100644
+--- a/include/basalt/models/qwen4exp/decode/layout.hpp
++++ b/include/basalt/models/qwen4exp/decode/layout.hpp
+@@ -72,7 +72,8 @@ struct ModelGeometry {
+ 
+     bool gdn_gate_silu = false;    ///< the GDN output gate is silu(z); false: sigmoid(z) (`ssm.output_gate_activation`)
+ 
+-    // per-layer embeddings (PLE): the layer it feeds, the table's row width and the id that ends a document
++    // per-layer embeddings (PLE): whether present, the layer it feeds, the table's row width and the id that ends a document
++    bool has_ple = true;
+     int64_t ple_layer = 1;
+     int64_t ple_dim = 160;
+     int64_t ple_eos = 248044;
+diff --git a/include/basalt/models/qwen4exp/kernels/ple.hpp b/include/basalt/models/qwen4exp/kernels/ple.hpp
+index 631638c06..a973ddc5f 100644
+--- a/include/basalt/models/qwen4exp/kernels/ple.hpp
++++ b/include/basalt/models/qwen4exp/kernels/ple.hpp
+@@ -90,7 +90,7 @@ struct PleOut {
+ uint64_t ple_block_scratch_bytes();
+ 
+ void ple_block(const float* emb, const float* hidden, const float* hist_rows, const PleWeights& w,
+-               PleOut& out, void* scratch, void* stream);
++               PleOut& out, void* scratch, void* stream, const float* value_override = nullptr);
+ 
+ void ple_block_projected(const float* projected_key, const float* projected_value, const float* hidden,
+                          const float* hist_rows, const PleWeights& w, PleOut& out, void* scratch, void* stream);
+diff --git a/src/models/qwen4exp/adapters.cpp b/src/models/qwen4exp/adapters.cpp
+index 9f5e2ed83..b9edffaa3 100644
+--- a/src/models/qwen4exp/adapters.cpp
++++ b/src/models/qwen4exp/adapters.cpp
+@@ -53,6 +53,8 @@ Places adapter_places(const core::ModelGeometry& g) {
+             put(Proj::ExpertDown, (int) g.n_ff, N, {whole(b + "ffn_down_exps.weight")}, {whole(h + "mlp.experts.down_proj")});
+             p.list[(size_t) adapter_place(l, Proj::ExpertDown)].experts = (int) g.n_expert;
+         }
++        if (g.has_ple && l == g.ple_layer)
++            put(Proj::PleValue, N, N, {whole(b + "ple_value.weight")}, {whole(h + "ple.value_proj")});
+         put(Proj::Stream, N, N, {}, {});
+         p.list[(size_t) adapter_place(l, Proj::Stream)].kind = Place::Kind::Residual;
+     }
+diff --git a/src/models/qwen4exp/decode/verify/record_layer.cpp b/src/models/qwen4exp/decode/verify/record_layer.cpp
+index a183bd3aa..e4617e1e0 100644
+--- a/src/models/qwen4exp/decode/verify/record_layer.cpp
++++ b/src/models/qwen4exp/decode/verify/record_layer.cpp
+@@ -103,6 +103,8 @@ bool Verifier::WindowRecorder::pre(int64_t l) {
+                 return false;
+             }
+         }
++        if (touched(1, basalt::models::qwen4exp::Proj::PleValue))
++            adapt(1, {{basalt::models::qwen4exp::Proj::PleValue, ple_side ? v_.ple_val_ : v_.z_, N}}, v_.ple_, N, kAdMain, cs);
+         PleWindowArgs pa;
+         pa.R = Rt(0); pa.block_out = v_.bo_; pa.inject = v_.inj2_;
+         pa.key = ple_side ? v_.ple_key_ : v_.xn_;
+diff --git a/src/models/qwen4exp/kernels/ple.cu b/src/models/qwen4exp/kernels/ple.cu
+index a79ddaf3a..d988009b0 100644
+--- a/src/models/qwen4exp/kernels/ple.cu
++++ b/src/models/qwen4exp/kernels/ple.cu
+@@ -82,7 +82,7 @@ uint64_t ple_block_scratch_bytes() {
+ }
+ 
+ void ple_block(const float* emb, const float* hidden, const float* hist_rows, const PleWeights& w,
+-               PleOut& out, void* scratch, void* stream) {
++               PleOut& out, void* scratch, void* stream, const float* value_override) {
+     const bool native_key = w.key_native_data != nullptr && w.key_bf16 == nullptr;
+     if (native_key && (!emb || !hidden || !hist_rows || !out.result || !scratch || !stream ||
+                        !w.key_native_q8_1 ||
+@@ -109,6 +109,8 @@ void ple_block(const float* emb, const float* hidden, const float* hist_rows, co
+         {out.normalized, (size_t) hc_dim, "normalized"}, {out.conv, (size_t) hc_dim, "conv"},
+         {out.result, (size_t) hc_dim, "result"}
+     };
++    if (overlap(value_override, (size_t) n_embd * sizeof(float), scratch, (size_t) ple_block_scratch_bytes()))
++        throw std::invalid_argument("ple_block: value_override overlaps scratch");
+     for (const auto& item : exports) {
+         if (overlap(item.pointer, item.count * sizeof(float), scratch, (size_t) ple_block_scratch_bytes()))
+             throw std::invalid_argument(std::string("ple_block: output ") + item.name + " overlaps scratch");
+@@ -121,6 +123,7 @@ void ple_block(const float* emb, const float* hidden, const float* hist_rows, co
+             throw std::invalid_argument("ple_block: native key buffers require four-byte alignment");
+         const struct Region { const void* pointer; size_t bytes; } regions[] = {
+             {scratch, (size_t) ple_block_scratch_bytes()}, {emb, (size_t) n_embd * 4},
++            {value_override, (size_t) n_embd * 4},
+             {hidden, (size_t) hc_dim * 4}, {hist_rows, (size_t) NG_HIST * hc_dim * 4},
+             {w.key_native_data, weight_bytes}, {w.value_bf16, (size_t) n_embd * n_embd * 2},
+             {w.norm_key, (size_t) hc_dim * 4}, {w.norm_query, (size_t) hc_dim * 4},
+@@ -155,20 +158,24 @@ void ple_block(const float* emb, const float* hidden, const float* hist_rows, co
+         quantize_q8_0(emb, d_act, n_embd, st);
+         s2_gemv_q8(d_act, w.key_codes, w.key_scales, d_key, n_embd, hc_dim, 8, st);
+     }
+-    bf16_gemv_fp32_mmvf(emb, w.value_bf16, d_value, n_embd, n_embd, stream);
++    const float* value_src = value_override;
++    if (value_src == nullptr) {
++        bf16_gemv_fp32_mmvf(emb, w.value_bf16, d_value, n_embd, n_embd, stream);
++        value_src = d_value;
++    }
+ 
+     // The key norm has a distinct destination; temporary query storage is reused for the normalized gated values
+     // after the gate consumes it.
+     NativePlePostopsBuffers buffers{d_query,d_norm,d_gate,d_gated,d_norm,d_conv,out.result};
+-    native_ple_postops(d_key,hidden,d_value,hist_rows,w,buffers,stream);
++    native_ple_postops(d_key,hidden,value_src,hist_rows,w,buffers,stream);
+     const float* normalized_key = d_query;
+ 
+     // ---- the intermediates the oracle comparison needs.  `key` is the NORMALISED key, because the source's
+     //      `cb(key, ...)` capture is after `gnorm`; `value` is the projection before the gate.  Each stage the
+     //      oracle records is reproduced here so a mismatch can be attributed instead of guessed at.
+     if (out.key) ck(cudaMemcpyAsync(out.key, normalized_key, hc_dim * sizeof(float), cudaMemcpyDeviceToDevice, st), "key");
+-    if (out.value)
+-        ck(cudaMemcpyAsync(out.value, d_value, n_embd * sizeof(float), cudaMemcpyDeviceToDevice, st), "value");
++    if (out.value && out.value != value_src)
++        ck(cudaMemcpyAsync(out.value, value_src, n_embd * sizeof(float), cudaMemcpyDeviceToDevice, st), "value");
+     if (out.gate) ck(cudaMemcpyAsync(out.gate, d_gate, hc * sizeof(float), cudaMemcpyDeviceToDevice, st), "gate");
+     if (out.gated)
+         ck(cudaMemcpyAsync(out.gated, d_gated, hc_dim * sizeof(float), cudaMemcpyDeviceToDevice, st), "gated");
+diff --git a/src/models/qwen4exp/meta.hpp b/src/models/qwen4exp/meta.hpp
+index 635ba5780..b6dac1489 100644
+--- a/src/models/qwen4exp/meta.hpp
++++ b/src/models/qwen4exp/meta.hpp
+@@ -111,12 +111,15 @@ inline std::string geometry_from_meta(const Meta& g, core::ModelGeometry& out) {
+                        "', the engine knows sigmoid and silu";
+     }
+     // the per-layer embeddings: one layer, a row width and an end id, all the pack's own
++    out.has_ple = false;
+     if (const MetaValue* v = g.get("qwen4exp.ple.layers")) {
+         if (v->items.size() > 1)
+             refused += std::string(refused.empty() ? "" : "; ") + "qwen4exp.ple.layers names " +
+                        std::to_string(v->items.size()) + " layers, the engine feeds one";
+-        else if (v->items.size() == 1)
++        else if (v->items.size() == 1) {
++            out.has_ple = true;
+             out.ple_layer = (int64_t) v->items[0].u;
++        }
+     }
+     if (const MetaValue* v = g.get("qwen4exp.embedding_length_per_layer_input")) out.ple_dim = (int64_t) v->u;
+     if (const MetaValue* v = g.get("qwen4exp.ple.eos_token_id")) out.ple_eos = (int64_t) v->u;
+diff --git a/src/models/qwen4exp/prefill/adapter.cpp b/src/models/qwen4exp/prefill/adapter.cpp
+index d5a90f8dc..f141c71cd 100644
+--- a/src/models/qwen4exp/prefill/adapter.cpp
++++ b/src/models/qwen4exp/prefill/adapter.cpp
+@@ -37,6 +37,13 @@ void Prefill::Run::Chunk::adapt_embedding(int64_t t, int64_t rows) {
+                                           rows, m.cs);
+ }
+ 
++void Prefill::Run::Chunk::adapt_ple_value(const float* x, float* y, int64_t rows) {
++    if (!adapted(1, Proj::PleValue)) return;
++    const basalt::adapter::Step step{adapter_place(1, Proj::PleValue), y, N};
++    basalt::adapter::chunk(*g.adapters, m.device, owner.adapter_, {&step, 1}, x, basalt::adapter::Num::F32,
++                           basalt::adapter::Num::F32, rows, m.ad_z, m.cs);
++}
++
+ bool Prefill::adapted_experts() const {
+     if (adapter_ < 0) return false;
+     const core::ModelGeometry& g = *impl_->g;
+diff --git a/src/models/qwen4exp/prefill/ple.cpp b/src/models/qwen4exp/prefill/ple.cpp
+index 722908d76..225272fa2 100644
+--- a/src/models/qwen4exp/prefill/ple.cpp
++++ b/src/models/qwen4exp/prefill/ple.cpp
+@@ -1,6 +1,7 @@
+ #include "run.hpp"
+ #include "basalt/models/qwen4exp/prefill/prefill.hpp"
+ #include "basalt/models/qwen4exp/decode/mtp.hpp"
++#include "basalt/kernels/bf16_gemv.hpp"
+ #include "basalt/models/qwen4exp/kernels/ngram.hpp"
+ #include "basalt/models/qwen4exp/kernels/ple.hpp"
+ #include "basalt/models/qwen4exp/kernels/tp_allreduce.hpp"
+@@ -200,6 +201,7 @@ bool Prefill::Run::Chunk::ple_rows() {
+                 to_bf16(emb, e16, nb * N, m.cs);
+             }
+             m.gemm.bf16(e16, pw.value_bf16, val, nb, N, N);
++            adapt_ple_value(emb, val, nb);
+             try {
+                 basalt::kernels::native_ple_postops_batch(key, m.R + s0 * D, val, ss.ple.hist, pw, qn, gate, (int) nb, m.cs);
+             } catch (const std::exception& e) { err = std::string("prefill PLE: ") + e.what(); return false; }
+@@ -207,13 +209,20 @@ bool Prefill::Run::Chunk::ple_rows() {
+         owner.stats_.ms_ple += ms_since(tp);
+     } else {
+         const auto tp = Clock::now();
++        const bool adapt_val = adapted(1, basalt::models::qwen4exp::Proj::PleValue);
++        float* val_buf = adapt_val ? reinterpret_cast<float*>(m.region) : nullptr;
+         for (int64_t t = 0; t < T; ++t) {
++            const float* emb = m.ple_emb + t * N;
++            if (adapt_val) {
++                basalt::kernels::bf16_gemv_fp32_mmvf(emb, ss.ple.w.value_bf16, val_buf, (int) N, (int) N, m.cs);
++                adapt_ple_value(emb, val_buf, 1);
++            }
+             basalt::kernels::PleOut po;
+             po.normalized = m.ple_norm;
+             po.result = m.R + t * D;
+             try {
+-                basalt::kernels::ple_block(m.ple_emb + t * N, m.R + t * D, ss.ple.hist, ss.ple.w, po,
+-                                           ss.ple.scratch, m.cs);
++                basalt::kernels::ple_block(emb, m.R + t * D, ss.ple.hist, ss.ple.w, po,
++                                           ss.ple.scratch, m.cs, val_buf);
+             } catch (const std::exception& e) { err = std::string("prefill PLE: ") + e.what(); return false; }
+             basalt::kernels::ple_history_advance(ss.ple.hist, m.ple_norm, m.cs);
+         }
+diff --git a/src/models/qwen4exp/prefill/run.hpp b/src/models/qwen4exp/prefill/run.hpp
+index 30775770f..a173709a0 100644
+--- a/src/models/qwen4exp/prefill/run.hpp
++++ b/src/models/qwen4exp/prefill/run.hpp
+@@ -105,6 +105,7 @@ struct Prefill::Run::Chunk {
+     bool adapted(int64_t l, basalt::models::qwen4exp::Proj at) const;
+     void adapt_streams(int64_t l);                   // the residual streams after layer l, in FP32
+     void adapt_embedding(int64_t t, int64_t rows);   // the token rows emb [t, t + rows) of tok_dev, before they are broadcast
++    void adapt_ple_value(const float* x, float* y, int64_t rows);   // layer 1's PLE value projection, FP32 -> FP32
+     /// What the adapter adds to the outputs of `n` experts whose rows [bounds[i], bounds[i + 1]) (device; null: one expert's, from row 0) the down product
+     /// took from h, whose first row is h_start, and wrote to `down`; `rows`: about how many in all. down_scale[i]: a scale folded
+     /// into h (device), null: none.
+diff --git a/tests/adapter/adapter_read_test.cpp b/tests/adapter/adapter_read_test.cpp
+index 9363b5d83..e6c2aabe8 100644
+--- a/tests/adapter/adapter_read_test.cpp
++++ b/tests/adapter/adapter_read_test.cpp
+@@ -517,7 +517,15 @@ int main() {
+     bad("a target without a place", {{"blk.1.hc_attn_up.weight.lora_a", {H, R}, ah}, {"blk.1.hc_attn_up.weight.lora_b", {R, V}, bh}}, "blk.1.hc_attn_up.weight is not supported");
+     bad("another width", {{"output.weight.lora_a", {Q, R}, bq}, lb}, "made for another model (16 wide, this model's is 24)");
+     bad("ranks that differ", {la, {"output.weight.lora_b", {1, V}, random(1, V)}}, "do not fit each other");
+-    bad("rank 300", {{"output.weight.lora_a", {H, 300}, random(300, H)}, {"output.weight.lora_b", {300, V}, random(300, V)}}, "rank 300, at most 256");
++    bad("rank 520", {{"output.weight.lora_a", {H, 520}, random(520, H)}, {"output.weight.lora_b", {520, V}, random(520, V)}}, "rank 520, at most 512");
++    {
++        const fs::path p = dir() / "rank304.gguf";
++        write(p, gguf({{"output.weight.lora_a", {H, 304}, random(304, H)}, {"output.weight.lora_b", {304, V}, random(304, V)}},
++                      {{"general.architecture", "toy"}, {"general.type", "adapter"}, {"adapter.type", "lora"}}, 1.0));
++        ad::Adapter a;
++        check(ad::read(files(p.string()), places, 16 << 20, a, err) && a.at.size() == 1 && a.at[0].rank == 304,
++              "rank 304 adapter reads cleanly");
++    }
+     bad("a tensor that is no factor", {la, lb, {"output.bias", {V}, random(1, V)}}, "output.bias is not supported");
+     bad("a name with control characters", {{"a\nb\x1b.lora_a", {H, R}, ah}, {"a\nb\x1b.lora_b", {R, V}, bh}}, "a?b? is not supported");
+     {
+diff --git a/tests/models/qwen4exp/adapters_test.cpp b/tests/models/qwen4exp/adapters_test.cpp
+index ba99fecec..4e74fee62 100644
+--- a/tests/models/qwen4exp/adapters_test.cpp
++++ b/tests/models/qwen4exp/adapters_test.cpp
+@@ -57,7 +57,10 @@ int main(int argc, char** argv) {
+     for (int64_t l = 0; l < g.n_layers; ++l)
+         for (int k = 0; k < (int) Proj::Stream; ++k) {
+             const basalt::adapter::Place& q = p.list[(size_t) adapter_place(l, (Proj) k)];
+-            const bool attn = basalt::core::is_qsa_layer(g, l), has = (k > (int) Proj::Out && (k != (int) Proj::ExpertDown || !g.dense())) || (k <= (int) Proj::Out && (k <= (int) Proj::O) == attn);
++            const bool attn = basalt::core::is_qsa_layer(g, l);
++            const bool has = k == (int) Proj::PleValue ? (g.has_ple && l == g.ple_layer)
++                             : (k > (int) Proj::Out && (k != (int) Proj::ExpertDown || !g.dense())) ||
++                               (k <= (int) Proj::Out && (k <= (int) Proj::O) == attn);
+             sets = sets && q.gguf.empty() == !has && q.peft.empty() == !has;
+             if (has) layers = layers && q.layer == l && q.in > 0 && q.out > 0 && q.gguf[0].name.rfind("blk." + std::to_string(l) + ".", 0) == 0;
+         }
+@@ -69,6 +72,13 @@ int main(int argc, char** argv) {
+           "the head, the embedding and the streams after a layer");
+     check(sets, "attention and DeltaNet layers have their own projections");
+     check(layers, "a place's layer, sizes and name are its index's");
++    {
++        basalt::core::ModelGeometry no_ple = g;
++        no_ple.has_ple = false;
++        const basalt::adapter::Places np = adapter_places(no_ple);
++        const basalt::adapter::Place& pv = np.list[(size_t) adapter_place(no_ple.ple_layer, Proj::PleValue)];
++        check(pv.gguf.empty() && pv.peft.empty(), "models without PLE expose no PleValue adapter place");
++    }
+     int64_t gdn = 0;
+     while (basalt::core::is_qsa_layer(g, gdn)) ++gdn;
+     const basalt::adapter::Blocks& z = p.list[(size_t) adapter_place(gdn, Proj::Z)].peft[0].out;
+-- 
+2.53.0
+
+
+From 164c21b096f1557cecb587bb8ca494e49c037ca0 Mon Sep 17 00:00:00 2001
+From: averyjohnkucan-arch <averyjohnkucan-arch@users.noreply.github.com>
+Date: Sat, 26 Dec 2026 11:19:12 -0800
+Subject: [PATCH 5/5] tools/edit_to_gguf: support OpenUncensored
+ basis.layer/strength.layer safetensors
+
+---
+ tools/edit_to_gguf.py      | 33 +++++++++++++++++++++++++++++----
+ tools/test_edit_to_gguf.py | 31 +++++++++++++++++++++++++++++++
+ 2 files changed, 60 insertions(+), 4 deletions(-)
+
+diff --git a/tools/edit_to_gguf.py b/tools/edit_to_gguf.py
+index 3427cf29c..200ba4ff3 100644
+--- a/tools/edit_to_gguf.py
++++ b/tools/edit_to_gguf.py
+@@ -7,6 +7,7 @@ EDIT is one of the published forms, and PACK the model it is for:
+   .npz          Q [n_embd, k] with scales [n_layers, 2] (attention, shared expert)
+   .npz          Q [n_embd, k] with blocks, kinds ("mix" or "ffn") and scales, one entry each
+   .safetensors  B.<layer> [n_embd, k] and s.<layer> [k], for all that writes the residual in the layer
++  .safetensors  basis.layer<L> [n_embd, k] with strength.layer<L>.attn.wo_b and/or strength.layer<L>.ffn.shared_experts.w2
+ 
+ The edit is a step on a projection's output, y - s Q (Q^T y): no weight is read or changed.
+ """
+@@ -59,10 +60,34 @@ def edits(path: pathlib.Path):
+     """(layer, "mix" or "ffn", Q [n_embd, k], strengths [k]) of the file's entries."""
+     if path.suffix == ".safetensors":
+         t = safetensors(path)
+-        for name in sorted(t):
+-            if name.startswith("B."):
+-                for kind in ("mix", "ffn"):
+-                    yield int(name[2:]), kind, t[name], t["s." + name[2:]]
++        has_legacy = any(name.startswith("B.") for name in t)
++        has_basis = any(name.startswith("basis.layer") or name.startswith("strength.layer") for name in t)
++        if has_legacy:
++            for name in sorted(t):
++                if name.startswith("B."):
++                    for kind in ("mix", "ffn"):
++                        yield int(name[2:]), kind, t[name], t["s." + name[2:]]
++            return
++        if has_basis:
++            suffix_to_kind = {".attn.wo_b": "mix", ".ffn.shared_experts.w2": "ffn"}
++            for name in sorted(t):
++                if not name.startswith("strength.layer"):
++                    continue
++                m = re.fullmatch(r"strength\.layer(\d+)(\..+)", name)
++                if not m or m.group(2) not in suffix_to_kind:
++                    raise SystemExit(f"{path}: unsupported strength tensor {name}")
++                layer = int(m.group(1))
++                bkey = f"basis.layer{layer}"
++                if bkey not in t:
++                    raise SystemExit(f"{path}: {name} has no matching {bkey}")
++                q = t[bkey]
++                if q.ndim != 2:
++                    raise SystemExit(f"{path}: {bkey} must be 2D, got shape {q.shape}")
++                raw_s = t[name].reshape(-1)
++                if raw_s.size not in (1, q.shape[1]):
++                    raise SystemExit(f"{path}: {name} has {raw_s.size} strengths for rank {q.shape[1]}")
++                s = np.broadcast_to(raw_s, (q.shape[1],))
++                yield layer, suffix_to_kind[m.group(2)], q, s
+         return
+     with np.load(path, allow_pickle=False) as z:
+         q, scales = z["Q"], z["scales"]
+diff --git a/tools/test_edit_to_gguf.py b/tools/test_edit_to_gguf.py
+index 197702cbd..17a410201 100644
+--- a/tools/test_edit_to_gguf.py
++++ b/tools/test_edit_to_gguf.py
+@@ -58,6 +58,28 @@ def test_safetensors_by_layer(tmp_path):
+     np.testing.assert_allclose(change(steps(tmp_path / "e.gguf"), "blk.1.attn_output"), -Q @ np.diag([1, 2]) @ Q.T)
+ 
+ 
++def test_safetensors_basis_strength(tmp_path):
++    parts = {
++        "basis.layer0": Q,
++        "basis.layer1": Q,
++        "strength.layer0.attn.wo_b": np.float32([1.5]),
++        "strength.layer1.attn.wo_b": np.float32([0.5, 2.0]),
++        "strength.layer1.ffn.shared_experts.w2": np.float32([0.75]),
++    }
++    head, body = {}, b""
++    for name, a in parts.items():
++        head[name] = {"dtype": "F32", "shape": list(a.shape), "data_offsets": [len(body), len(body) + a.nbytes]}
++        body += a.tobytes()
++    text = json.dumps(head).encode()
++    (tmp_path / "ou.safetensors").write_bytes(struct.pack("<Q", len(text)) + text + body)
++    deepseek = {"arch": "deepseek41", "gguf_kv": {"deepseek41.block_count": 2}}
++    assert edit_to_gguf.convert(tmp_path / "ou.safetensors", deepseek, tmp_path / "ou.gguf") == 3
++    got = steps(tmp_path / "ou.gguf")
++    np.testing.assert_allclose(change(got, "blk.0.attn_output_b"), -1.5 * Q @ Q.T)
++    np.testing.assert_allclose(change(got, "blk.1.attn_output_b"), -Q @ np.diag([0.5, 2.0]) @ Q.T)
++    np.testing.assert_allclose(change(got, "blk.1.ffn_down_shexp"), -0.75 * Q @ Q.T)
++
++
+ def test_refusals(tmp_path):
+     np.savez(tmp_path / "skew.npz", Q=Q + 1, blocks=[0], kinds=["ffn"], scales=np.float32([1]))
+     with pytest.raises(SystemExit, match="not orthonormal"):
+@@ -67,3 +89,12 @@ def test_refusals(tmp_path):
+         edit_to_gguf.convert(tmp_path / "far.npz", MISTRAL, tmp_path / "e.gguf")
+     with pytest.raises(SystemExit, match="takes no such edit"):
+         edit_to_gguf.convert(tmp_path / "far.npz", {"arch": "ernie55"}, tmp_path / "e.gguf")
++    bad = {"basis.layer0": Q, "strength.layer0.unknown": np.float32([1.0])}
++    head, body = {}, b""
++    for name, a in bad.items():
++        head[name] = {"dtype": "F32", "shape": list(a.shape), "data_offsets": [len(body), len(body) + a.nbytes]}
++        body += a.tobytes()
++    text = json.dumps(head).encode()
++    (tmp_path / "bad.safetensors").write_bytes(struct.pack("<Q", len(text)) + text + body)
++    with pytest.raises(SystemExit, match="unsupported strength tensor"):
++        edit_to_gguf.convert(tmp_path / "bad.safetensors", {"arch": "deepseek41", "gguf_kv": {"deepseek41.block_count": 2}}, tmp_path / "bad.gguf")
 -- 
 2.53.0
 

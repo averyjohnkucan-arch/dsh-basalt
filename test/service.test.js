@@ -362,3 +362,29 @@ test("auto-migrates historical 0.11.0-dsh.1214.2 runtimeDir while preserving cus
   );
   await service.dispose();
 });
+test("auto-migrates historical 0.11.0-dsh.1214.4 runtimeDir while preserving custom parent dir", async (t) => {
+  const root = await temporary(t);
+  const stateDir = join(root, "state");
+  const customOldDir = join(root, "external", "runtime", "v0.11.0-dsh.1214.4");
+  await mkdir(stateDir, { recursive: true });
+  await mkdir(customOldDir, { recursive: true });
+  await writeFile(
+    join(customOldDir, "dsh-engine.json"),
+    JSON.stringify({
+      version: "0.11.0-dsh.1214.4",
+      nativeSha256:
+        "a8e88565484e2bd43b016cdec8c93851d9565610fa3752d9aaccdc474c77939e",
+    }),
+  );
+  await writeFile(
+    join(stateDir, "settings.json"),
+    JSON.stringify({ runtimeDir: customOldDir }),
+  );
+  const service = new BasaltService({ dataDir: stateDir });
+  await service.init();
+  assert.equal(
+    service.settings.runtimeDir,
+    join(root, "external", "runtime", "v" + engineVersion),
+  );
+  await service.dispose();
+});

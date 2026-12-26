@@ -174,16 +174,18 @@ test("arrangePrefix promotes stable DSH snapshots ahead of the first user turn o
   const titleOptions = { ...options, purpose: "title" };
   assert.equal(arrangePrefix(profile, titleOptions), titleOptions);
 });
-test("NVIDIA vector is a checked per-layer adapter projection in both phases", async () => {
-  const conf = await projectionConfig(nvidia);
-  assert.equal(conf.adapter.mode, "project");
-  assert.equal(conf.adapter.scale, 1);
-  assert.deepEqual(conf.adapter.layers, [12, 29]);
-  assert.match(conf.adapter.file, /qwen4-35b-lilcheaty-projection\.gguf$/);
+test("NVIDIA checkpoint uses Heretic v3 LoRA without control-vector mode or decode-only", async () => {
+  const asset = projectionFor(nvidia);
+  assert.equal(asset.kind, "lora");
+  assert.equal(asset.mode, undefined);
+  assert.equal(asset.layers, undefined);
+  assert.equal(asset.strength, 1);
+  assert.equal(asset.requiredFeature, "lora-rank-512");
+  assert.match(asset.file, /^Qwen4-35B-A3B-Uncensored-Heretic-v3-LoRA\.gguf$/);
   const p = { model: nvidia };
   assert.match(
     thinkingInfo(p).efforts.find((x) => x.id === "uncensored").description,
-    /cached/,
+    /Heretic v3 LoRA.*cached/,
   );
   for (const mode of [
     "medium",

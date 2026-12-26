@@ -86,18 +86,19 @@ test("a v3 checkpoint imports once with its own vision and both portable files",
   assert.equal(p.context, 1048576);
   assert.equal(presetId(m), undefined);
   const direction = await projectionConfig(m);
-  assert.equal(direction.adapter.mode, "project");
+  assert.equal(direction.adapter.mode, undefined);
   assert.equal(direction.adapter["decode-only"], undefined);
+  assert.equal(direction.adapter.layers, undefined);
   assert.equal(direction.adapter.scale, 1);
-  assert.deepEqual(direction.adapter.layers, [4, 36]);
   assert.match(
     direction.adapter.file,
-    /deepseek-1214-openuncensored-projection[.]gguf$/,
+    /deepseek-1214-openuncensored-lora[.]gguf$/,
   );
-  const decodeOnlyDirection = await projectionConfig(m, {
+  const withDecodeFlag = await projectionConfig(m, {
     engineOptions: { "cvec-decode-only": true },
   });
-  assert.equal(decodeOnlyDirection.adapter["decode-only"], true);
+  assert.equal(withDecodeFlag.adapter["decode-only"], undefined);
+  assert.equal(withDecodeFlag.adapter.mode, undefined);
   const config = serverConfig({ ...p, residentBudgetGiB: 96 }, 17001, root)
     .models[0];
   assert.equal(config.vision, "dynamic");
