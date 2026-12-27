@@ -34,7 +34,7 @@ with zipfile.ZipFile(sys.argv[1]) as zf:
 test("every tuned Basalt profile has a valid self-contained .zip package", async () => {
   const entries = (await readdir(profilesDir)).sort();
   const zips = entries.filter((f) => f.endsWith(".zip"));
-  assert.equal(zips.length, 11);
+  assert.equal(zips.length, 12);
   assert.ok(entries.includes("README.md"));
   assert.ok(entries.includes("SHA256SUMS.txt"));
   // Legacy profile directories were replaced by individual .zip bundles.
@@ -72,25 +72,46 @@ test("every tuned Basalt profile has a valid self-contained .zip package", async
     // Reconstruct minimal inspected model metadata to verify importedProfile + validateProfile.
     const isDeepSeek = slug.startsWith("deepseek-");
     const isNvidia = slug.includes("nvidia-qwen4-35b");
+    const isMuseGlimmer = slug.startsWith("muse-glimmer-");
     const model = {
       path: `/models/${validated.files[0].name}`,
       size: validated.files.reduce((a, f) => a + f.size, 0),
       formatVersion: isDeepSeek || isNvidia ? 3 : 2,
-      architecture: isDeepSeek ? "deepseek41" : "qwen4exp",
+      architecture: isDeepSeek
+        ? "deepseek41"
+        : isMuseGlimmer
+          ? "museglimmer"
+          : "qwen4exp",
       checkpointName: isDeepSeek
         ? "DeepSeek-V4.1-Flash-1214"
-        : isNvidia
-          ? "NVIDIA-Qwen4-35B-A3B-NVFP4"
-          : "Qwen3.8-Flash-Next-NVFP4-GPTQ",
-      layerCount: isDeepSeek || isNvidia ? 40 : 48,
-      embeddingLength: isDeepSeek ? 5120 : isNvidia ? 2048 : 2560,
+        : isMuseGlimmer
+          ? "Muse Glimmer 1.5 30B NVFP4"
+          : isNvidia
+            ? "NVIDIA-Qwen4-35B-A3B-NVFP4"
+            : "Qwen3.8-Flash-Next-NVFP4-GPTQ",
+      layerCount: isMuseGlimmer ? 52 : isDeepSeek || isNvidia ? 40 : 48,
+      embeddingLength: isMuseGlimmer
+        ? 6656
+        : isDeepSeek
+          ? 5120
+          : isNvidia
+            ? 2048
+            : 2560,
       name: validated.name,
       vision: true,
     };
     const imported = importedProfile(model, validated);
     validateProfile(imported);
 
-    if (slug.startsWith("qwen38-flash-next-")) {
+    if (isMuseGlimmer) {
+      assert.equal(imported.context, 1048576, slug);
+      assert.equal(imported.kv, "nvfp4", slug);
+      assert.equal(imported.maxRunning, 8, slug);
+      assert.equal(imported.specWindow, 16, slug);
+      assert.equal(imported.vramReserveMiB, 512, slug);
+      assert.equal(imported.vision, true, slug);
+      assert.match(imported.name, /^8x - /, slug);
+    } else if (slug.startsWith("qwen38-flash-next-")) {
       assert.equal(imported.cpuSet, "8-23", slug);
       assert.equal(imported.hybridCpuPlacement, "fixed", slug);
       assert.equal(imported.engineOptions?.["pool-workers"], 15, slug);
@@ -131,5 +152,5 @@ test("every tuned Basalt profile has a valid self-contained .zip package", async
       assert.equal(imported.cpuSet, "0,8-23", slug);
     }
   }
-  assert.equal(fileDigests.size, 6);
+  assert.equal(fileDigests.size, 7);
 });

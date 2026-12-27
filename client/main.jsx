@@ -23,6 +23,7 @@ const repos = [
   "jesdga/Qwen3.8-Flash-Next-Basalt",
   "jesdga/DeepSeek-V4.1-Flash-1017-Basalt",
   "jesdga/Qwen3.8-27B-Basalt",
+  "jesdga/Muse-Glimmer-1.5-Basalt",
 ];
 const gib = (bytes) => (bytes / 2 ** 30).toFixed(1) + " GiB";
 
@@ -220,8 +221,19 @@ function Profile({ profile, architectures, busy, act }) {
           <label>
             Speculation window
             <select
-              value={p.engineOptions?.spec ?? ""}
-              onChange={(e) => editEngine("spec", e.target.value)}
+              value={p.engineOptions?.spec ?? (p.specWindow || "")}
+              onChange={(e) => {
+                const value = e.target.value;
+                set((old) => {
+                  const engineOptions = { ...old.engineOptions };
+                  if (value === "") {
+                    delete engineOptions.spec;
+                    return { ...old, specWindow: 0, engineOptions };
+                  }
+                  engineOptions.spec = Number(value);
+                  return { ...old, engineOptions };
+                });
+              }}
             >
               <option value="">Automatic</option>
               {[
@@ -230,7 +242,9 @@ function Profile({ profile, architectures, busy, act }) {
                 4,
                 6,
                 8,
-                ...(p.model.architecture === "qwen35" ? [12, 16] : []),
+                ...(["qwen35", "museglimmer"].includes(p.model.architecture)
+                  ? [12, 16]
+                  : []),
               ].map((value) => (
                 <option key={value} value={value}>
                   {value === 0 ? "Off" : value}
@@ -238,7 +252,7 @@ function Profile({ profile, architectures, busy, act }) {
               ))}
             </select>
           </label>
-          {p.model.architecture !== "qwen35" && (
+          {!["qwen35", "museglimmer"].includes(p.model.architecture) && (
             <label>
               CPU workers
               <input

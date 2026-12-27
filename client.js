@@ -105,13 +105,13 @@ var engine_panel_default = '.dsh-engine-panel[class] {\n  box-sizing: border-box
 // package.json
 var package_default = {
   name: "dsh-basalt",
-  version: "0.6.0-rc.1",
+  version: "0.6.0-rc.7",
   description: "Basalt Blackwell model provider for DSH: native model packs, saved profiles, reasoning controls, CPU reservation and shared GPU scheduling.",
   type: "module",
   license: "MIT",
   engines: {
     node: ">=24.9.0",
-    dsh: ">=0.2.2-rc.4 <0.2.3-0 || >=0.3.0-rc.1 <0.3.1-0 || >=0.3.0 <1.0.0-0"
+    dsh: "*"
   },
   repository: {
     type: "git",
@@ -173,10 +173,10 @@ var package_default = {
     prepack: "python3 scripts/release-assets.py"
   },
   peerDependencies: {
-    "@deepseek-ai/schemastery": ">=3.19.0 <4.0.0",
-    "@deepseek-ai/dsh-llm": ">=0.2.2-rc.4 <0.2.3-0 || >=0.3.0-rc.1 <0.3.1-0 || >=0.3.0 <1.0.0-0",
-    "@deepseek-ai/dsh-llm-pi-ai": ">=0.2.2-rc.4 <0.2.3-0 || >=0.3.0-rc.1 <0.3.1-0 || >=0.3.0 <1.0.0-0",
-    "@earendil-works/pi-ai": "^1.3.0"
+    "@deepseek-ai/schemastery": "*",
+    "@deepseek-ai/dsh-llm": "*",
+    "@deepseek-ai/dsh-llm-pi-ai": "*",
+    "@earendil-works/pi-ai": "*"
   },
   devDependencies: {
     esbuild: "0.28.2",
@@ -248,7 +248,8 @@ async function request(action, payload = {}) {
 var repos = [
   "jesdga/Qwen3.8-Flash-Next-Basalt",
   "jesdga/DeepSeek-V4.1-Flash-1017-Basalt",
-  "jesdga/Qwen3.8-27B-Basalt"
+  "jesdga/Qwen3.8-27B-Basalt",
+  "jesdga/Muse-Glimmer-1.5-Basalt"
 ];
 var gib = (bytes) => (bytes / 2 ** 30).toFixed(1) + " GiB";
 function Profile({ profile, architectures, busy, act }) {
@@ -367,8 +368,19 @@ function Profile({ profile, architectures, busy, act }) {
     ), /* @__PURE__ */ import_react3.default.createElement("small", null, "0 keeps native thinking uncapped by an answer reserve.")), /* @__PURE__ */ import_react3.default.createElement("label", null, "Speculation window", /* @__PURE__ */ import_react3.default.createElement(
       "select",
       {
-        value: p.engineOptions?.spec ?? "",
-        onChange: (e) => editEngine("spec", e.target.value)
+        value: p.engineOptions?.spec ?? (p.specWindow || ""),
+        onChange: (e) => {
+          const value = e.target.value;
+          set((old) => {
+            const engineOptions = { ...old.engineOptions };
+            if (value === "") {
+              delete engineOptions.spec;
+              return { ...old, specWindow: 0, engineOptions };
+            }
+            engineOptions.spec = Number(value);
+            return { ...old, engineOptions };
+          });
+        }
       },
       /* @__PURE__ */ import_react3.default.createElement("option", { value: "" }, "Automatic"),
       [
@@ -377,9 +389,9 @@ function Profile({ profile, architectures, busy, act }) {
         4,
         6,
         8,
-        ...p.model.architecture === "qwen35" ? [12, 16] : []
+        ...["qwen35", "museglimmer"].includes(p.model.architecture) ? [12, 16] : []
       ].map((value) => /* @__PURE__ */ import_react3.default.createElement("option", { key: value, value }, value === 0 ? "Off" : value))
-    )), p.model.architecture !== "qwen35" && /* @__PURE__ */ import_react3.default.createElement("label", null, "CPU workers", /* @__PURE__ */ import_react3.default.createElement(
+    )), !["qwen35", "museglimmer"].includes(p.model.architecture) && /* @__PURE__ */ import_react3.default.createElement("label", null, "CPU workers", /* @__PURE__ */ import_react3.default.createElement(
       "input",
       {
         type: "number",
