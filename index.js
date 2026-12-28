@@ -28,6 +28,16 @@ export async function apply(ctx, config) {
     throw error;
   }
   ctx.effect(() => () => service.dispose());
+  ctx.provide("basalt", {
+    getModelCapabilities(modelId) {
+      return service.modelCapabilities(modelId);
+    },
+    supportsNativeVideo(modelId) {
+      return Boolean(
+        service.modelCapabilities(modelId)?.nativeVideo?.supported,
+      );
+    },
+  });
   ctx.effect(() => {
     const owned = ctx.llm.registerAdapter(
       ["basalt"],
