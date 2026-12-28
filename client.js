@@ -105,7 +105,7 @@ var engine_panel_default = '.dsh-engine-panel[class] {\n  box-sizing: border-box
 // package.json
 var package_default = {
   name: "dsh-basalt",
-  version: "0.6.0-rc.7",
+  version: "0.6.0-rc.10",
   description: "Basalt Blackwell model provider for DSH: native model packs, saved profiles, reasoning controls, CPU reservation and shared GPU scheduling.",
   type: "module",
   license: "MIT",
@@ -391,6 +391,25 @@ function Profile({ profile, architectures, busy, act }) {
         8,
         ...["qwen35", "museglimmer"].includes(p.model.architecture) ? [12, 16] : []
       ].map((value) => /* @__PURE__ */ import_react3.default.createElement("option", { key: value, value }, value === 0 ? "Off" : value))
+    )), /* @__PURE__ */ import_react3.default.createElement("label", null, "Script guard", /* @__PURE__ */ import_react3.default.createElement(
+      "select",
+      {
+        value: p.engineOptions?.["script-filter"] ?? "auto",
+        onChange: (e) => {
+          const value = e.target.value;
+          set((old) => ({
+            ...old,
+            engineOptions: {
+              ...old.engineOptions,
+              "script-filter": value
+            }
+          }));
+        }
+      },
+      /* @__PURE__ */ import_react3.default.createElement("option", { value: "auto" }, "Auto (default \xB7 -10 on stray scripts)"),
+      /* @__PURE__ */ import_react3.default.createElement("option", { value: "off" }, "Off"),
+      /* @__PURE__ */ import_react3.default.createElement("option", { value: "ban-cjk" }, "Ban CJK / Hangul (-inf)"),
+      /* @__PURE__ */ import_react3.default.createElement("option", { value: "ban-latin" }, "Ban Latin (keep code)")
     )), !["qwen35", "museglimmer"].includes(p.model.architecture) && /* @__PURE__ */ import_react3.default.createElement("label", null, "CPU workers", /* @__PURE__ */ import_react3.default.createElement(
       "input",
       {

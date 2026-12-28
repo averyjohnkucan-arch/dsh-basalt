@@ -252,6 +252,29 @@ function Profile({ profile, architectures, busy, act }) {
               ))}
             </select>
           </label>
+          <label>
+            Script guard
+            <select
+              value={p.engineOptions?.["script-filter"] ?? "auto"}
+              onChange={(e) => {
+                const value = e.target.value;
+                set((old) => ({
+                  ...old,
+                  engineOptions: {
+                    ...old.engineOptions,
+                    "script-filter": value,
+                  },
+                }));
+              }}
+            >
+              <option value="auto">
+                Auto (default · -10 on stray scripts)
+              </option>
+              <option value="off">Off</option>
+              <option value="ban-cjk">Ban CJK / Hangul (-inf)</option>
+              <option value="ban-latin">Ban Latin (keep code)</option>
+            </select>
+          </label>
           {!["qwen35", "museglimmer"].includes(p.model.architecture) && (
             <label>
               CPU workers

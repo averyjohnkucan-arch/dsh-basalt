@@ -11,6 +11,7 @@ export async function basaltCommand(c, root, runtime, session, port, alias) {
   const engine = {
     'answer-room': 0,
     'thinking-loop-tokens': 0,
+    'script-filter': 'auto',
     ...c.profile.options,
     kv: checkpointKv(c.weights, c.targetKv),
     'max-context': c.context,

@@ -31,8 +31,25 @@ test("native v2 header + metadata inspection handles every supported architectur
     assert.equal(cfg.models[0].alias, p.id);
     assert.equal(cfg.models[0]["answer-room"], 0);
     assert.equal(cfg.models[0]["fit-max-tokens"], true);
+    assert.equal(cfg.models[0]["script-filter"], "auto");
     assert.equal(cfg.server.host, "127.0.0.1");
   }
+});
+
+test("script-filter defaults to auto, accepts valid modes, and rejects invalid values", async (t) => {
+  const root = await temporary(t);
+  const model = await inspectModel(
+    await modelFile(join(root, "sf.basalt"), "qwen4exp", { vision: true }),
+  );
+  const p = newProfile(model);
+  assert.equal(serverConfig(p, 18081, root).models[0]["script-filter"], "auto");
+  for (const mode of ["off", "auto", "ban-cjk", "ban-latin"]) {
+    p.engineOptions = { "script-filter": mode };
+    assert.equal(validateProfile(p), p);
+    assert.equal(serverConfig(p, 18081, root).models[0]["script-filter"], mode);
+  }
+  p.engineOptions = { "script-filter": "bogus" };
+  assert.throws(() => validateProfile(p), /native engine option/);
 });
 
 test("tuned native options preserve values and reject flags belonging to another model or service", async (t) => {
