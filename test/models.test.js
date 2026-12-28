@@ -217,15 +217,12 @@ test("Qwen defaults to Medium, all models expose Off, and native effort payloads
     assert.equal("messages" in thinkingPayload(p), false);
     assert.throws(() => thinkingPayload(p, "invented"), /Unsupported/);
     p.defaultEffort = "off";
-    assert.equal(
-      thinkingInfo(p).defaultEffort,
-      arch === "deepseek41" ? "off" : "medium",
-    );
-    assert.equal(thinkingPayload(p).enable_thinking, arch !== "deepseek41");
+    assert.equal(thinkingInfo(p).defaultEffort, "off");
+    assert.equal(thinkingPayload(p).enable_thinking, false);
   }
 });
 
-test("matched checkpoints have persistent defaults, and a different DeepSeek revision never receives the 1017 vector", async () => {
+test("all models expose only standard reasoning efforts and reject uncensored efforts", async () => {
   const { projectionConfig } = await import("../lib/projection.js");
   const models = [
     {
@@ -243,36 +240,15 @@ test("matched checkpoints have persistent defaults, and a different DeepSeek rev
   ];
   for (const model of models) {
     const p = { model };
+    const isDs = model.architecture === "deepseek41";
     assert.deepEqual(
       thinkingInfo(p).efforts.map((x) => x.id),
-      ["off", "low", "medium", "high", "uncensored", "uncensored-high"],
+      isDs ? ["off", "low", "medium", "high", "max"] : ["off", "low", "medium", "high"],
     );
-    assert.equal(thinkingInfo(p).defaultEffort, "medium");
-    assert.deepEqual(thinkingPayload(p, "uncensored"), thinkingPayload(p));
-    assert.deepEqual(thinkingPayload(p, "uncensored-high"), {
-      reasoning_effort: "xhigh",
-      enable_thinking: true,
-    });
-    assert.equal(thinkingPayload(p, "high").reasoning_effort, "xhigh");
-    if (model.architecture === "deepseek41") {
-      const config = await projectionConfig(model);
-      assert.deepEqual(config.adapter.layers, [1, 32]);
-      assert.equal(config.adapter.mode, "project");
-    } else {
-      const { projectionFor } = await import("../lib/projection.js");
-      const asset = projectionFor(model);
-      assert.equal(asset.kind, "lora");
-      assert.equal(asset.mode, undefined);
-      assert.equal(asset.layers, undefined);
-      assert.equal(asset.strength, 1);
-      assert.equal(asset.requiredFeature, "lora-ple-value");
-      assert.match(asset.file, /^qwen3\.8-flash-next-orcarouter-r1\.gguf$/);
-    }
-    const incompatible = { model: { ...model, embeddingLength: 1 } };
-    assert.throws(
-      () => thinkingPayload(incompatible, "uncensored"),
-      /Unsupported/,
-    );
+    assert.equal(thinkingInfo(p).defaultEffort, isDs ? "high" : "medium");
+    assert.equal(thinkingPayload(p, "high").reasoning_effort, isDs ? "high" : "xhigh");
+    assert.throws(() => thinkingPayload(p, "uncensored"), /Unsupported/);
+    assert.throws(() => thinkingPayload(p, "uncensored-high"), /Unsupported/);
   }
   assert.deepEqual(
     await projectionConfig({
@@ -329,7 +305,7 @@ test("ensureAdapterFile downloads remote LoRA atomically and verifies SHA-256", 
   );
 });
 
-test("1214 steering is explicitly off for every ordinary effort", async () => {
+test("DeepSeek 1214 exposes only standard native efforts and rejects uncensored efforts", async () => {
   const model = {
     architecture: "deepseek41",
     checkpointName: "DeepSeek-V4.1-Flash-1214",
@@ -340,25 +316,7 @@ test("1214 steering is explicitly off for every ordinary effort", async () => {
   assert.equal(thinkingInfo(profile).defaultEffort, "high");
   assert.deepEqual(
     thinkingInfo(profile).efforts.map((e) => e.id),
-    ["off", "low", "medium", "high", "max", "uncensored", "uncensored-max"],
-  );
-  const description = (maxRunning) =>
-    thinkingInfo({ model, maxRunning }).efforts.find(
-      (e) => e.id === "uncensored",
-    ).description;
-  assert.match(description(1), /OpenUncensored LoRA/);
-  assert.match(description(4), /OpenUncensored LoRA/);
-  const neutralEfforts = thinkingInfo({
-    model,
-    engineOptions: { "cvec-decode-only": true },
-  }).efforts;
-  assert.match(
-    neutralEfforts.find((e) => e.id === "uncensored").description,
-    /OpenUncensored LoRA.*mode-keyed cache/,
-  );
-  assert.match(
-    neutralEfforts.find((e) => e.id === "uncensored-max").description,
-    /OpenUncensored LoRA.*mode-keyed cache/,
+    ["off", "low", "medium", "high", "max"],
   );
   for (const effort of ["off", "low", "medium", "high", "max"]) {
     assert.equal(
@@ -366,19 +324,9 @@ test("1214 steering is explicitly off for every ordinary effort", async () => {
       undefined,
     );
   }
-  assert.deepEqual(thinkingPayload(profile, "uncensored"), {
-    reasoning_effort: "high",
-    enable_thinking: true,
-  });
-  assert.deepEqual(thinkingPayload(profile, "uncensored-max"), {
-    reasoning_effort: "max",
-    enable_thinking: true,
-  });
+  assert.throws(() => thinkingPayload(profile, "uncensored"), /Unsupported/);
+  assert.throws(() => thinkingPayload(profile, "uncensored-max"), /Unsupported/);
   assert.deepEqual(thinkingPayload(profile, "off").chat_template_kwargs, {
     enable_thinking: false,
   });
-  assert.equal(
-    thinkingPayload(profile, "high").experimental_speed_projection,
-    undefined,
-  );
 });

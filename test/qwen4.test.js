@@ -167,15 +167,13 @@ test("Qwen4 cache placement and per-turn samplers", () => {
     "medium",
     "basalt",
   );
-  const unc = sampling({}, "uncensored", "basalt");
-  assert.deepEqual({ ...medium, experimental_speed_projection: true }, unc);
-  const uncHigh = sampling({}, "uncensored-high", "basalt");
-  assert.equal(uncHigh.chat_template_kwargs.reasoning_effort, "xhigh");
-  assert.equal(uncHigh.chat_template_kwargs.dsh_neutral, false);
-  assert.equal(uncHigh.experimental_speed_projection, true);
-  const uncHighLlama = sampling({}, "uncensored-high");
-  assert.equal(uncHighLlama.chat_template_kwargs.reasoning_effort, "xhigh");
-  assert.deepEqual(uncHighLlama.lora, [{ id: 0, scale: 1 }]);
+  assert.equal(medium.chat_template_kwargs.dsh_neutral, true);
+  assert.equal(medium.experimental_speed_projection, undefined);
+  const xhigh = sampling({}, "xhigh", "basalt");
+  assert.equal(xhigh.chat_template_kwargs.reasoning_effort, "xhigh");
+  assert.equal(xhigh.chat_template_kwargs.dsh_neutral, false);
+  assert.throws(() => sampling({}, "uncensored", "basalt"), /Unsupported Qwen4 reasoning effort/);
+  assert.throws(() => sampling({}, "uncensored-high", "basalt"), /Unsupported Qwen4 reasoning effort/);
   const off = sampling({}, "off", "basalt");
   assert.deepEqual(
     [
@@ -213,12 +211,8 @@ test("the maintainer download replaces the canonical old pack for both KV choice
       ["model"],
     );
     const medium = sampling({}, "medium", "basalt");
-    const enabled = sampling({}, "uncensored", "basalt");
-    assert.deepEqual(
-      { ...enabled, experimental_speed_projection: false },
-      medium,
-    );
-    assert.equal(enabled.experimental_speed_projection, true);
+    assert.equal(medium.experimental_speed_projection, undefined);
+    assert.throws(() => sampling({}, "uncensored", "basalt"), /Unsupported Qwen4 reasoning effort/);
   }
 });
 

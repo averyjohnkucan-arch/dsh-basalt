@@ -74,16 +74,7 @@ test("real DSH adapter preserves messages, streams tools + reasoning, honors out
       { role: "user", content: [{ type: "text", text: "Say OK" }] },
     ],
     original = structuredClone(messages);
-  for (const effort of [
-    undefined,
-    "off",
-    "low",
-    "medium",
-    "high",
-    "uncensored",
-    "uncensored-high",
-    "medium",
-  ]) {
+  for (const effort of [undefined, "off", "low", "medium", "high", "medium"]) {
     const chunks = [];
     for await (const chunk of call.stream({
       provider: "basalt",
@@ -108,22 +99,10 @@ test("real DSH adapter preserves messages, streams tools + reasoning, honors out
     assert.equal(auth, "Bearer test-private-key");
     assert.equal(
       body.reasoning_effort,
-      {
-        off: "none",
-        high: "xhigh",
-        uncensored: "medium",
-        "uncensored-high": "xhigh",
-      }[effort] ??
-        effort ??
-        "medium",
+      { off: "none", high: "xhigh" }[effort] ?? effort ?? "medium",
     );
     assert.equal(body.experimental_speed_projection, undefined);
-    assert.equal(
-      body.model,
-      effort === "uncensored" || effort === "uncensored-high"
-        ? "q:steered"
-        : "q",
-    );
+    assert.equal(body.model, "q");
     assert.equal(body.max_completion_tokens ?? body.max_tokens, 47);
     assert.deepEqual(
       body.messages.filter((m) => m.role === "system"),
@@ -140,7 +119,7 @@ test("real DSH adapter preserves messages, streams tools + reasoning, honors out
       assert.equal(body.chat_template_kwargs.enable_thinking, false);
   }
   assert.deepEqual(messages, original);
-  assert.equal(releases, 8);
+  assert.equal(releases, 6);
 
   // Exercise the real DSH image conversion into OpenAI content blocks.
   const png = Buffer.from(
@@ -198,7 +177,7 @@ test("real DSH adapter preserves messages, streams tools + reasoning, honors out
     user.content.find((c) => c.type === "image_url").image_url.url,
     "data:image/png;base64," + png.toString("base64"),
   );
-  assert.equal(releases, 9);
+  assert.equal(releases, 7);
 });
 
 test("failed/aborted streams always release GPU admission", async () => {
@@ -331,33 +310,34 @@ test("DeepSeek reconnected before model resolution or during acquisition preserv
     const call = await adapter.prepareCall("basalt", p.id);
     assert.equal(p.model, pack);
     const info = call.model.reasoning;
-    assert.equal(info.defaultEffort, online ? "medium" : "high");
-    assert.equal(
-      info.efforts.some((e) => e.id === "medium"),
-      true,
+    assert.equal(info.defaultEffort, "high");
+    assert.deepEqual(
+      info.efforts.map((e) => e.id),
+      ["off", "low", "medium", "high", "max"],
     );
-    // Harness fills in the advertised default before entering the stream.
     await Array.fromAsync(call.stream({ reasoningEffort: info.defaultEffort }));
-    assert.equal(wire.reasoning_effort, online ? "medium" : "high");
-    await Array.fromAsync(
-      call.stream({ reasoningEffort: online ? "high" : "max" }),
-    );
-    assert.equal(wire.reasoning_effort, "xhigh");
+    assert.equal(wire.reasoning_effort, "high");
+    await Array.fromAsync(call.stream({ reasoningEffort: "max" }));
+    assert.equal(wire.reasoning_effort, "max");
     const next = await adapter.prepareCall("basalt", p.id);
-    assert.equal(next.model.reasoning.defaultEffort, "medium");
+    assert.equal(next.model.reasoning.defaultEffort, "high");
     await Array.fromAsync(next.stream({ reasoningEffort: "high" }));
-    assert.equal(wire.reasoning_effort, "xhigh");
+    assert.equal(wire.reasoning_effort, "high");
   }
 });
 
-test("DeepSeek 1214 adapter routes Uncensored and Uncensored Max to the :steered alias with native efforts", async () => {
+test("DeepSeek 1214 profile with loraAdapter routes all standard efforts to the :adapted alias", async () => {
   const p = {
-    id: "ds1214",
+    id: "ds1214-cyber",
     model: {
       architecture: "deepseek41",
       checkpointName: "DeepSeek-V4.1-Flash-1214",
       layerCount: 40,
       embeddingLength: 5120,
+    },
+    loraAdapter: {
+      file: "/adapters/deepseek-1214-near-ai-cyber-lora.gguf",
+      scale: 1,
     },
   };
   const seen = [];
@@ -391,12 +371,20 @@ test("DeepSeek 1214 adapter routes Uncensored and Uncensored Max to the :steered
   });
   const call = await adapter.prepareCall("basalt", p.id);
   assert.equal(call.model.reasoning.defaultEffort, "high");
-  await Array.fromAsync(call.stream({ reasoningEffort: "uncensored" }));
-  await Array.fromAsync(call.stream({ reasoningEffort: "uncensored-max" }));
+  assert.deepEqual(
+    call.model.reasoning.efforts.map((e) => e.id),
+    ["off", "low", "medium", "high", "max"],
+  );
+  await Array.fromAsync(call.stream({ reasoningEffort: "medium" }));
+  await Array.fromAsync(call.stream({ reasoningEffort: "high" }));
   await Array.fromAsync(call.stream({ reasoningEffort: "max" }));
   assert.deepEqual(seen, [
-    { model: "ds1214:steered", wire: "high", pi: "high", proj: undefined },
-    { model: "ds1214:steered", wire: "max", pi: "xhigh", proj: undefined },
-    { model: "ds1214", wire: "max", pi: "xhigh", proj: undefined },
+    { model: "ds1214-cyber:adapted", wire: "medium", pi: "medium", proj: undefined },
+    { model: "ds1214-cyber:adapted", wire: "high", pi: "high", proj: undefined },
+    { model: "ds1214-cyber:adapted", wire: "max", pi: "xhigh", proj: undefined },
   ]);
+  await assert.rejects(
+    Array.fromAsync(call.stream({ reasoningEffort: "uncensored" })),
+    /Unsupported Basalt reasoning effort/,
+  );
 });

@@ -42,8 +42,6 @@ test("NVIDIA Qwen4 uses native position-0 effort without trailing system turns",
     low: "low",
     medium: "medium",
     high: "xhigh",
-    uncensored: "medium",
-    "uncensored-high": "xhigh",
   })) {
     const options = thinkingPayload(profile, effort);
     const input = {
@@ -68,7 +66,7 @@ test("NVIDIA Qwen4 uses native position-0 effort without trailing system turns",
   assert.deepEqual(messages, original);
 });
 
-test("Qwen 3.8 Flash Next exposes Uncensored High (xhigh) without trailing turns", () => {
+test("Qwen 3.8 Flash Next exposes only standard efforts and attaches :adapted only when loraAdapter is set", () => {
   const flashNext = {
     architecture: "qwen4exp",
     checkpointName: "Qwen3.8-Flash-Next-NVFP4-GPTQ",
@@ -82,53 +80,29 @@ test("Qwen 3.8 Flash Next exposes Uncensored High (xhigh) without trailing turns
     serverConfig(profile, 3181, "/cache").models[0]["tail-role-token"],
     undefined,
   );
-  assert.ok(
-    thinkingInfo(profile).efforts.some((e) => e.id === "uncensored-high"),
+  assert.deepEqual(
+    thinkingInfo(profile).efforts.map((e) => e.id),
+    ["off", "low", "medium", "high"],
   );
-  const uncHigh = thinkingPayload(profile, "uncensored-high");
-  assert.equal(uncHigh.reasoning_effort, "xhigh");
-  assert.equal(uncHigh.enable_thinking, true);
-  assert.equal(uncHigh.experimental_speed_projection, undefined);
-  const body = { messages: [{ role: "user", content: "Hi" }], ...uncHigh };
-  assert.equal(withTurnEffort(flashNext, body), body);
-  // Streamed fp16 KV on qwen4exp omits the :steered adapter entry and uncensored efforts.
-  const hybrid = { ...profile, kv: "fp16", kvResident: 20480 };
-  assert.equal(
-    thinkingInfo(hybrid).efforts.some((e) => e.id === "uncensored"),
-    false,
-  );
-  const hybridCfg = serverConfig(hybrid, 3181, "/cache", {
-    adapter: { file: "/vec.gguf", scale: 1, layers: [4, 44], mode: "project" },
-  });
-  assert.equal(hybridCfg.models.length, 1);
-  // k8v4 KV on qwen4exp also lacks batch kernels and omits the :steered adapter entry.
-  const k8v4 = { ...profile, kv: "k8v4", kvResident: 0 };
-  assert.equal(
-    thinkingInfo(k8v4).efforts.some((e) => e.id === "uncensored"),
-    false,
-  );
-  const k8v4Cfg = serverConfig(k8v4, 3181, "/cache", {
-    adapter: { file: "/vec.gguf", scale: 1, layers: [4, 44], mode: "project" },
-  });
-  assert.equal(k8v4Cfg.models.length, 1);
-  const residentCfg = serverConfig(
+  const highPayload = thinkingPayload(profile, "high");
+  assert.equal(highPayload.reasoning_effort, "xhigh");
+  assert.equal(highPayload.enable_thinking, true);
+  assert.equal(highPayload.experimental_speed_projection, undefined);
+  assert.throws(() => thinkingPayload(profile, "uncensored"), /Unsupported/);
+  assert.throws(() => thinkingPayload(profile, "uncensored-high"), /Unsupported/);
+  const baseCfg = serverConfig({ ...profile, kv: "int8", kvResident: 0 }, 3181, "/cache");
+  assert.equal(baseCfg.models.length, 1);
+  const adaptedCfg = serverConfig(
     { ...profile, kv: "int8", kvResident: 0 },
     3181,
     "/cache",
-    {
-      adapter: {
-        file: "/vec.gguf",
-        scale: 1,
-        layers: [4, 44],
-        mode: "project",
-      },
-    },
+    { adapter: { file: "/vec.gguf", scale: 1 } },
   );
-  assert.equal(residentCfg.models.length, 2);
-  assert.equal(residentCfg.models[1].alias, profile.id + ":steered");
-  assert.equal(residentCfg.models[1].base, profile.id);
-  assert.equal(residentCfg.models[1]["fit-max-tokens"], true);
-  assert.equal(residentCfg.models[1]["answer-room"], 0);
+  assert.equal(adaptedCfg.models.length, 2);
+  assert.equal(adaptedCfg.models[1].alias, profile.id + ":adapted");
+  assert.equal(adaptedCfg.models[1].base, profile.id);
+  assert.equal(adaptedCfg.models[1]["fit-max-tokens"], true);
+  assert.equal(adaptedCfg.models[1]["answer-room"], 0);
 });
 
 test("arrangePrefix promotes stable DSH snapshots ahead of the first user turn on NVIDIA Qwen4", () => {
@@ -174,35 +148,22 @@ test("arrangePrefix promotes stable DSH snapshots ahead of the first user turn o
   const titleOptions = { ...options, purpose: "title" };
   assert.equal(arrangePrefix(profile, titleOptions), titleOptions);
 });
-test("NVIDIA checkpoint uses Heretic v3 LoRA without control-vector mode or decode-only", async () => {
+test("NVIDIA checkpoint exposes only standard efforts and rejects uncensored efforts", async () => {
   const asset = projectionFor(nvidia);
   assert.equal(asset.kind, "lora");
-  assert.equal(asset.mode, undefined);
-  assert.equal(asset.layers, undefined);
-  assert.equal(asset.strength, 1);
   assert.equal(asset.requiredFeature, "lora-rank-512");
   assert.match(asset.file, /^Qwen4-35B-A3B-Uncensored-Heretic-v3-LoRA\.gguf$/);
   const p = { model: nvidia };
-  assert.match(
-    thinkingInfo(p).efforts.find((x) => x.id === "uncensored").description,
-    /Heretic v3 LoRA.*cached/,
+  assert.deepEqual(
+    thinkingInfo(p).efforts.map((x) => x.id),
+    ["off", "low", "medium", "high"],
   );
-  for (const mode of [
-    "medium",
-    "uncensored",
-    "uncensored-high",
-    "high",
-    "off",
-    "low",
-    "uncensored",
-    "medium",
-  ]) {
+  for (const mode of ["medium", "high", "off", "low"]) {
     const body = thinkingPayload(p, mode);
     assert.equal(body.experimental_speed_projection, undefined);
-    if (mode === "uncensored") assert.equal(body.reasoning_effort, "medium");
-    if (mode === "uncensored-high")
-      assert.equal(body.reasoning_effort, "xhigh");
   }
+  assert.throws(() => thinkingPayload(p, "uncensored"), /Unsupported/);
+  assert.throws(() => thinkingPayload(p, "uncensored-high"), /Unsupported/);
 });
 test("preserve older packs and do not apply NVIDIA direction to an unknown checkpoint", () => {
   const old = {

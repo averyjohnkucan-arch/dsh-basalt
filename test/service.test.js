@@ -254,26 +254,22 @@ test("qwen4exp multi-slot admits concurrent same-cvec requests and isolates mixe
   assert.equal(service.answering, 0);
   assert.equal(state.active, 0);
 
-  // 2) Concurrent same-steering requests run in parallel; mixed steering queues cleanly.
+  // 2) Concurrent requests up to maxRunning=2 run in parallel; 3rd queues until one releases.
   const [n1, n2] = await Promise.all([
-    service.acquire("q2", undefined, undefined, { steered: false }),
-    service.acquire("q2", undefined, undefined, { steered: false }),
+    service.acquire("q2"),
+    service.acquire("q2"),
   ]);
-  let steeredAdmitted = false;
-  const steeredPromise = service
-    .acquire("q2", undefined, undefined, { steered: true })
-    .then((lease) => {
-      steeredAdmitted = true;
-      return lease;
-    });
+  let thirdAdmitted = false;
+  const thirdPromise = service.acquire("q2").then((lease) => {
+    thirdAdmitted = true;
+    return lease;
+  });
   await new Promise((r) => setTimeout(r, 15));
-  assert.equal(steeredAdmitted, false);
+  assert.equal(thirdAdmitted, false);
   n1.release();
-  await new Promise((r) => setTimeout(r, 15));
-  assert.equal(steeredAdmitted, false);
+  const s1 = await thirdPromise;
+  assert.equal(thirdAdmitted, true);
   n2.release();
-  const s1 = await steeredPromise;
-  assert.equal(steeredAdmitted, true);
   s1.release();
   assert.equal(service.answering, 0);
 

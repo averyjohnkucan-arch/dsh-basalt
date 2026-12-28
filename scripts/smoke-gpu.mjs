@@ -69,7 +69,8 @@ try {
     console.error("Loading " + id + " (" + p.name + ")");
     const model = await adapter.resolveModel("basalt", p.id);
     assert.equal(model.reasoning.defaultEffort, "medium");
-    assert.ok(model.reasoning.efforts.some((e) => e.id === "uncensored"));
+    assert.ok(model.reasoning.efforts.some((e) => e.id === "medium"));
+    assert.ok(!model.reasoning.efforts.some((e) => e.id.startsWith("uncensored")));
     const messages = [
       {
         role: "user",
