@@ -38,6 +38,7 @@ export function sampling(payload, effort = reasoning.defaultEffort, engine) {
   delete kwargs.reasoning_effort;
   if (!neutral) kwargs.reasoning_effort = effort;
   if (effort === 'off') kwargs.enable_thinking = false;
+  else if (kwargs.preserve_reasoning === undefined) kwargs.preserve_reasoning = true;
   const result = {
     ...payload,
     ...modelSampling(effort === 'off' ? 'nonThinking' : 'thinking', engine),
